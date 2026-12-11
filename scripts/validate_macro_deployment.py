@@ -26,11 +26,21 @@ def validate_archive(archive, run_id):
         members = bundle.getmembers()
         if not members:
             raise ValueError("Empty release archive")
+        paths = {}
         for member in members:
             parts = Path(member.name).parts
             if (not parts or parts[0] != run_id or ".." in parts
                     or Path(member.name).is_absolute() or not (member.isfile() or member.isdir())):
                 raise ValueError("Invalid release archive layout")
+            if parts in paths:
+                raise ValueError("Duplicate release archive path")
+            paths[parts] = member.isdir()
+        if paths.get((run_id,)) is not True:
+            raise ValueError("Invalid release archive layout: missing top-level run directory")
+        for parts in paths:
+            for length in range(1, len(parts)):
+                if paths.get(parts[:length]) is False:
+                    raise ValueError("Invalid release archive layout: file is a parent directory")
 
 
 def validate_run(root, run_id):

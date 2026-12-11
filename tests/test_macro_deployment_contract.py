@@ -99,6 +99,9 @@ def test_archive_rejects_wrong_root_and_links(tmp_path):
     archive = tmp_path / 'bundle.tar.gz'
     def make(name, link=False):
         with tarfile.open(archive, 'w:gz') as bundle:
+            root = tarfile.TarInfo('run_1')
+            root.type = tarfile.DIRTYPE
+            bundle.addfile(root)
             entry = tarfile.TarInfo(name)
             if link:
                 entry.type = tarfile.SYMTYPE
@@ -113,3 +116,55 @@ def test_archive_rejects_wrong_root_and_links(tmp_path):
         make(name, link)
         with pytest.raises(ValueError, match='layout'):
             validate_archive(archive, 'run_1')
+
+
+@pytest.mark.parametrize('members', [
+    [('run_1', 'dir'), ('run_1/file', 'file'), ('run_1/./file', 'file')],
+    [('run_1', 'dir'), ('run_1/dir', 'dir'), ('run_1//dir/', 'dir')],
+    [('run_1', 'dir'), ('run_1/path', 'file'), ('run_1/path/', 'dir')],
+    [('run_1', 'dir'), ('run_1/path', 'dir'), ('run_1/path', 'file')],
+    [('run_1', 'dir'), ('run_1/path', 'file'), ('run_1/path/child', 'file')],
+    [('run_1', 'dir'), ('run_1/path/child', 'file'), ('run_1/path', 'file')],
+    [('run_1/file', 'file')],
+    [('run_1', 'file')],
+    [('run_1', 'dir'), ('other', 'dir')],
+    [('run_1', 'dir'), ('run_1/../escape', 'file')],
+    [('run_1', 'dir'), ('/run_1/file', 'file')],
+    [('run_1', 'dir'), ('run_1/link', 'symlink')],
+    [('run_1', 'dir'), ('run_1/link', 'hardlink')],
+    [('run_1', 'dir'), ('run_1/device', 'device')],
+    [],
+])
+def test_malformed_archive_structure(tmp_path, members):
+    import io
+    import tarfile
+    from scripts.validate_macro_deployment import validate_archive
+
+    archive = tmp_path / 'malformed.tar.gz'
+    types = {'dir': tarfile.DIRTYPE, 'file': tarfile.REGTYPE,
+             'symlink': tarfile.SYMTYPE, 'hardlink': tarfile.LNKTYPE,
+             'device': tarfile.CHRTYPE}
+    with tarfile.open(archive, 'w:gz') as bundle:
+        for name, kind in members:
+            entry = tarfile.TarInfo(name)
+            entry.type = types[kind]
+            if kind == 'file':
+                entry.size = 1
+                bundle.addfile(entry, io.BytesIO(b'x'))
+            else:
+                entry.linkname = 'run_1/target' if kind in ('symlink', 'hardlink') else ''
+                bundle.addfile(entry)
+    with pytest.raises(ValueError):
+        validate_archive(archive, 'run_1')
+
+
+def test_recommended_tar_command_produces_valid_archive(tmp_path):
+    from scripts.validate_macro_deployment import validate_archive
+
+    run = tmp_path / 'runs' / 'run_1'
+    (run / 'validation').mkdir(parents=True)
+    (run / 'manifest.json').write_text('{}')
+    (run / 'validation' / 'artifact.parquet').write_bytes(b'data')
+    archive = tmp_path / 'run_1.tar.gz'
+    subprocess.run(['tar', '-czf', str(archive), '-C', str(run.parent), run.name], check=True)
+    validate_archive(archive, run.name)
