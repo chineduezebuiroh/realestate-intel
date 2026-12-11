@@ -57,6 +57,19 @@ fixture, substitutes another run, or creates production evidence.
 
 The release asset is a gzip tar archive with exactly one top-level directory,
 named for the requested run, containing its manifest and all persisted artifacts.
+Create the archive from the directory containing the run, with the asset outside
+that directory's run subtree:
+
+```bash
+COPYFILE_DISABLE=1 tar -czf "$ASSET" -C "$RUN_ROOT" "$RUN_ID"
+sha256sum "$ASSET"
+```
+
+On macOS, `COPYFILE_DISABLE=1` prevents tar from adding AppleDouble metadata
+entries such as `._<run_id>` outside the expected top-level run directory. The
+archive validator rejects those entries; disabling metadata copying preserves
+the single-run layout on both macOS and Linux.
+
 The manual dispatch requires `run_id`, `reporting_month` (YYYY-MM), `release_tag`,
 `release_asset` (a `.tar.gz` filename), and lowercase `release_sha256`. Inputs
 are validated before download; the downloaded digest is checked before extraction.

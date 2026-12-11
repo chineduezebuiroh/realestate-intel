@@ -1,6 +1,7 @@
 import hashlib
 import importlib.util
 import json
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -166,5 +167,6 @@ def test_recommended_tar_command_produces_valid_archive(tmp_path):
     (run / 'manifest.json').write_text('{}')
     (run / 'validation' / 'artifact.parquet').write_bytes(b'data')
     archive = tmp_path / 'run_1.tar.gz'
-    subprocess.run(['tar', '-czf', str(archive), '-C', str(run.parent), run.name], check=True)
+    subprocess.run(['tar', '-czf', str(archive), '-C', str(run.parent), run.name],
+                   check=True, env={**os.environ, 'COPYFILE_DISABLE': '1'})
     validate_archive(archive, run.name)
