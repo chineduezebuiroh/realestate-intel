@@ -593,6 +593,7 @@ def render_county_site(run_dir: Path, counties: list[dict[str, str]], output_dir
     outputs = [{"path": p.relative_to(output_dir).as_posix(), "sha256": _sha256(p), "size_bytes": p.stat().st_size} for p in sorted(files, key=lambda x: x.relative_to(output_dir).as_posix())]
     manifest = {"schema_version": SCHEMA_VERSION, "visualization_version": VISUALIZATION_VERSION,
                 "source_run_id": run_dir.name, "source_run_path": run_dir.name,
+                "reporting_month": reporting_month,
                 "generated_counties": [{"geo_id": x["geo_id"], "market_name": x["market_name"]} for x in summaries],
                 "registry_identities": {"axis_registry": {"path": axis_registry_path.name, "sha256": _sha256(axis_registry_path)},
                   "metric_registry": {"path": metric_registry_path.name, "sha256": _sha256(metric_registry_path)},

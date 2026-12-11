@@ -158,3 +158,25 @@ def test_cli_propagates_month(evidence, tmp_path, monkeypatch):
     assert site.main() == 0
     payload = json.loads((output / "counties" / f"{smoke.GEO_ID}_snapshot.json").read_text())
     assert payload["as_of_date"] == "2026-08-31"
+
+
+def test_deployment_smoke_propagates_month_to_both_builds(evidence, tmp_path, monkeypatch):
+    import sys
+    run, registries = evidence
+    config = tmp_path / 'config'
+    config.mkdir()
+    for registry in registries:
+        (config / registry.name).write_bytes(registry.read_bytes())
+    monkeypatch.setattr(site, 'ROOT', tmp_path)
+    deployment_spec = importlib.util.spec_from_file_location(
+        'deployment_smoke', ROOT / 'scripts/smoke_tests/100_109/108_macro_regime_static_deployment.py')
+    deployment = importlib.util.module_from_spec(deployment_spec)
+    deployment_spec.loader.exec_module(deployment)
+    calls = []
+    def tracked_build(run_dir, output_dir, *, reporting_month=None):
+        calls.append(reporting_month)
+        return site.build(run_dir, output_dir, reporting_month=reporting_month)
+    monkeypatch.setattr(deployment, 'build', tracked_build)
+    monkeypatch.setattr(sys, 'argv', ['smoke', '--run', str(run), '--reporting-month', '2026-08'])
+    assert deployment.main() == 0
+    assert calls == ['2026-08', '2026-08']

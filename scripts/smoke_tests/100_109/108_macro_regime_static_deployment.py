@@ -20,11 +20,12 @@ def digest(path: Path) -> str:
 def main() -> int:
     parser = argparse.ArgumentParser(description="Smoke-test deployment using an explicit authoritative run.")
     parser.add_argument("--run", type=Path, required=True)
+    parser.add_argument("--reporting-month", help="Exact reporting month (YYYY-MM).")
     args = parser.parse_args()
     with TemporaryDirectory(prefix="macro-regime-deploy-smoke-") as temporary:
         first, second = Path(temporary) / "first", Path(temporary) / "second"
-        build(args.run, first)
-        build(args.run, second)
+        build(args.run, first, reporting_month=args.reporting_month)
+        build(args.run, second, reporting_month=args.reporting_month)
         expected = ["index.html", "manifest.json", f"counties/{DC_GEO_ID}.html",
                     f"counties/{DC_GEO_ID}_snapshot.json"]
         assert all((first / path).is_file() for path in expected)
@@ -33,6 +34,10 @@ def main() -> int:
         manifest = json.loads((first / "manifest.json").read_text(encoding="utf-8"))
         snapshot = json.loads((first / expected[-1]).read_text(encoding="utf-8"))
         assert manifest["source_run_id"] == args.run.resolve().name == snapshot["run_id"]
+        if args.reporting_month is not None:
+            from scripts.validate_macro_deployment import validate_site
+            validate_site(first, args.run.resolve().name, args.reporting_month)
+            validate_site(second, args.run.resolve().name, args.reporting_month)
         assert manifest["schema_version"] == SCHEMA_VERSION == snapshot["schema_version"]
         assert manifest["visualization_version"] == VISUALIZATION_VERSION == snapshot["visualization_version"]
         assert manifest["generated_counties"] == [{"geo_id": DC_GEO_ID, "market_name": "Washington DC"}]

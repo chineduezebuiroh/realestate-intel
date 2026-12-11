@@ -55,43 +55,36 @@ workflow therefore **fails closed** until maintainers create a governed GitHub
 Release publish bundle from the authoritative immutable run. It never uses a
 fixture, substitutes another run, or creates production evidence.
 
-The release asset contract is a gzip tar archive whose single top-level
-directory is exactly `capital_markets_f4_production_20260818/` and contains the
-authoritative run files unchanged. Create it locally from the directory that
-contains the run:
-
-```bash
-tar -czf capital_markets_f4_production_20260818.tar.gz \
-  capital_markets_f4_production_20260818
-sha256sum capital_markets_f4_production_20260818.tar.gz
-```
-
-Upload that archive to a protected GitHub Release, record its SHA-256, and set
-these repository Actions variables:
-
-* `MACRO_REGIME_ARTIFACT_RELEASE_TAG` — immutable release tag;
-* `MACRO_REGIME_ARTIFACT_ASSET` — exact archive filename;
-* `MACRO_REGIME_ARTIFACT_SHA256` — reviewed archive digest.
-
-The manually triggered `Deploy Macro Regime site` workflow downloads the named
-release asset with the repository token, verifies the digest before extraction,
-requires the exact run ID, installs pinned repository dependencies, builds and
-smoke-tests the site, uploads a Pages artifact, and deploys it. A missing asset,
-variable, digest match, directory, required parquet, or governed registry stops
-publication. The release is the immutable handoff; the Pages artifact is only a
+The release asset is a gzip tar archive with exactly one top-level directory,
+named for the requested run, containing its manifest and all persisted artifacts.
+The manual dispatch requires `run_id`, `reporting_month` (YYYY-MM), `release_tag`,
+`release_asset` (a `.tar.gz` filename), and lowercase `release_sha256`. Inputs
+are validated before download; the downloaded digest is checked before extraction.
+The workflow requires a complete matching run manifest, verifies all recorded
+artifact hashes with `RegimeArtifactStore.verify_run`, and requires the renderer's
+input artifacts to be recorded. Both the builder and deployment smoke receive the
+requested month. Before uploading, the actual generated manifest and snapshot
+must agree with the requested run and month, including the trajectory cutoff and
+snapshot hash. The release is the immutable handoff; the Pages artifact is a
 derived delivery package.
+
+The legacy monthly refresh orchestrator constructs a normalized tar bundle and a
+four-field publication record, and can create a release and dispatch the workflow.
+It does not supply `reporting_month`, so its publication dispatch is incompatible
+with this five-input contract until separately updated. Do not invoke it for the
+corrected run. This workflow does not itself create or change releases.
 
 Required GitHub configuration is: Pages **Source = GitHub Actions**, Actions
 enabled, read access to the governed release, and deployment approval/protection
 on the `github-pages` environment if the repository requires it. The workflow's
 least-privilege permissions grant read-only contents plus Pages and OIDC deploy
 rights. Publication is manual by design; run it with **Actions → Deploy Macro
-Regime site → Run workflow** after the governed release and variables exist.
+Regime site → Run workflow** after the governed release and all five dispatch values are reviewed.
 
 ## Manifest and browser packaging
 
 `manifest.json` exposes snapshot schema and visualization versions, production
-run ID, generated county identity/name, registry filenames and SHA-256 identities,
+run ID, explicit reporting month (or null for legacy builds), generated county identity/name, registry filenames and SHA-256 identities,
 and the path, size, and SHA-256 for every published content file. The county
 snapshot additionally exposes geography, evaluation date, current persisted
 state, cadence freshness, and provenance identities. Checkout-local absolute
@@ -104,7 +97,7 @@ mail or mobile attachment previewers—are the supported delivery surface.
 
 ## Smoke and acceptance
 
-Deployment Smoke 108 accepts only an explicit run and builds twice into fresh
+Deployment Smoke 108 accepts an explicit run and optional `--reporting-month` and builds twice into fresh
 temporary directories. It verifies the index, county HTML, snapshot, exact
 determinism, manifest identities/hashes/sizes, county-only inventory, production
 identity, schema/version, Plotly inclusion, relative index/county navigation,
@@ -156,8 +149,8 @@ handoff. Missing parquet inputs, contradictory registry membership, non-county
 geography, or provenance reconciliation errors fail in the existing renderer.
 Pages environment rejection and absent release permissions fail before deploy.
 
-Future refresh orchestration can publish a new immutable release asset, update
-the explicit run ID/digest under review, and invoke the same build. Future county
+Future refresh orchestration can publish a new immutable release asset, select
+the explicit run, month, release asset, and digest under review, and invoke the same build. Future county
 expansion should replace the builder's one-county publication list with an
 explicit governed county manifest. CBSA, mutable databases, APIs, authentication,
 forecasting, and static chart fallbacks remain out of scope.
