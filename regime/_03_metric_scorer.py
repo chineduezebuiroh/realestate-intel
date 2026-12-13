@@ -7,11 +7,11 @@ from regime._00_config_loader import load_regime_config
 from regime._02_feature_normalizer import normalize_features
 
 
-def score_metrics(scores: pd.DataFrame | None = None) -> pd.DataFrame:
+def score_metrics(scores: pd.DataFrame | None = None, *, config=None) -> pd.DataFrame:
     if scores is None:
         scores = normalize_features()
 
-    config = load_regime_config(validate=True)
+    config = config if config is not None else load_regime_config(validate=True)
 
     feature_weights = (
         config.features[["feature_key", "feature_weight"]]

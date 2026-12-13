@@ -1,0 +1,4 @@
+metric_key,canonical_metric_key,dimension,subcomponent,metric_weight,demand_block,block_weight,source_priority,merge_strategy,enabled,diagnostic_only,required,macro_enabled,local_enabled,notes
+redfin_median_sale_price,median_sale_price,price,sale_price_pressure,0.5,,,1,direct,true,false,true,true,true,
+redfin_median_ppsf,median_ppsf,price,ppsf_pressure,0.5,,,1,direct,true,false,true,true,true,
+redfin_inventory,active_inventory,supply,active_inventory,1.0,,,1,direct,true,false,true,true,true,Promoted Supply S8 (2026-08-17); available weights renormalize when metrics are missing.

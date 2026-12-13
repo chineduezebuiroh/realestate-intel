@@ -16,11 +16,12 @@ def _truthy(series: pd.Series) -> pd.Series:
     return series.astype(str).str.strip().str.lower().isin({"true", "1", "yes", "y"})
 
 
-def _load_normalization_registry() -> pd.DataFrame:
-    if not NORMALIZATION_REGISTRY.exists():
-        raise FileNotFoundError(f"Missing normalization registry: {NORMALIZATION_REGISTRY}")
+def _load_normalization_registry(path=None) -> pd.DataFrame:
+    path = NORMALIZATION_REGISTRY if path is None else Path(path)
+    if not path.exists():
+        raise FileNotFoundError(f"Missing normalization registry: {path}")
 
-    df = pd.read_csv(NORMALIZATION_REGISTRY, dtype=str).fillna("")
+    df = pd.read_csv(path, dtype=str).fillna("")
 
     required = {
         "policy_scope",
@@ -72,8 +73,8 @@ def _source_family_from_metric_key(metric_key: str) -> str:
     return "unknown"
 
 
-def _feature_source_family_map() -> pd.DataFrame:
-    config = load_regime_config(validate=True)
+def _feature_source_family_map(config=None) -> pd.DataFrame:
+    config = config if config is not None else load_regime_config(validate=True)
 
     feature_map = (
         config.features[["feature_key", "metric_key"]]
@@ -88,9 +89,9 @@ def _feature_source_family_map() -> pd.DataFrame:
     return feature_map[["feature_key", "source_family"]]
 
 
-def _policy_for_features(features: pd.DataFrame, registry: pd.DataFrame) -> pd.DataFrame:
+def _policy_for_features(features: pd.DataFrame, registry: pd.DataFrame, config=None) -> pd.DataFrame:
     base = features[["feature_key"]].drop_duplicates().copy()
-    base = base.merge(_feature_source_family_map(), on="feature_key", how="left")
+    base = base.merge(_feature_source_family_map(config), on="feature_key", how="left")
     base["source_family"] = base["source_family"].fillna("unknown")
 
     global_policy = (
@@ -211,12 +212,12 @@ def _normalize_group(group: pd.DataFrame) -> pd.DataFrame:
     return group
 
 
-def normalize_features(features: pd.DataFrame | None = None) -> pd.DataFrame:
+def normalize_features(features: pd.DataFrame | None = None, *, config=None, normalization_path=None) -> pd.DataFrame:
     if features is None:
         features = build_feature_matrix()
 
-    registry = _load_normalization_registry()
-    policy = _policy_for_features(features, registry)
+    registry = _load_normalization_registry(normalization_path)
+    policy = _policy_for_features(features, registry, config)
 
     df = features.merge(policy, on="feature_key", how="left")
     

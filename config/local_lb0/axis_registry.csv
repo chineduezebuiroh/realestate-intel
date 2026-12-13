@@ -1,0 +1,3 @@
+axis,dimension,dimension_weight,enabled,notes
+demand,price,1.0,true,Price confirms demand expression
+supply,supply,1.0,true,Primary supply pressure signal
