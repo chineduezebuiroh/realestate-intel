@@ -37,6 +37,8 @@ High-level project orientation.
 
 - `project_memory.md`
 - `regime_engine_roadmap.md`
+- [August 2026 Macro production closeout](audit/august_2026_macro_production_closeout.md)
+- [August 2026 data refresh closeout](audit/august_2026_production_refresh_closeout.md)
 - `glossary.md`
 
 ---

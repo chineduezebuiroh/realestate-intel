@@ -30,6 +30,21 @@ Large architectural changes should build upon previously stabilized components r
 
 ---
 
+# Current development sequence (December 2026)
+
+This section governs current priorities. Earlier phase descriptions and sequences below are historical records, not current instructions; their still-relevant items remain candidates for future work. Frozen Macro policies and their governed revisit triggers remain in the ADRs.
+
+1. **August Macro production closeout:** operationally complete; close upon acceptance of the [documentation closeout](audit/august_2026_macro_production_closeout.md). The separate [August data refresh closeout](audit/august_2026_production_refresh_closeout.md) remains authoritative for its own boundary.
+2. **Local Regime engine — next active development workstream:** define geographic hierarchy and local markets; assess source availability and coverage; select and transform local metrics; develop scoring, classification and validation; and develop visualization and interpretation. Prioritize Deanwood and relevant ZIP geography as initial use cases. Reuse Macro infrastructure where justified, without assuming its scoring policies transfer. Preserve immutable run identities, observation dates, publication dates where available, source provenance and configuration versions. Do not implement the full point-in-time reconstruction system yet.
+3. **Shared historical restatement and point-in-time integrity:** support restated and as-published trajectories, reconstruction where historical vintages permit, restatement attribution, initialization and window stability, and source revision monitoring.
+4. **Shared engine hardening and historical validation:** address confidence and coverage policies, initialization stability, calibration, historical backtesting, transition effectiveness, runtime reproducibility, and shared validation and diagnostics.
+5. **Macro and Local forecasting:** begin after relevant historical integrity and validation prerequisites are established; parallel development is permitted where justified.
+6. **Ongoing production operations:** governed refresh automation, health monitoring, artifact lifecycle and retention, deployment maintenance, and product enhancements continue alongside the sequenced development work.
+
+Existing future items remain in scope without a new priority decision: CBSA/metro expansion and labor-source correctness, geography aggregation and inheritance, cadence-aware freshness and visualization refinements, explainability and trace tooling, BPS visual review, row-order invariance, capital flow and cross-market intelligence, and advanced market-balance and market-profile intelligence. Completed calibration campaigns remain closed under their decisions; unresolved items are tracked in the [deferred debt register](audit/august_2026_macro_production_closeout.md#deferred-technical-debt).
+
+---
+
 # Section 3 - Development Timeline
 
 ## Phase A — Foundation
@@ -158,7 +173,7 @@ Planned future work includes:
 
 ---
 
-# Section 4 - Current Status
+# Section 4 - Historical Status
 
 The deterministic Macro Regime Engine is operational through persisted regime assignment.
 
@@ -180,7 +195,7 @@ The project is now in county-level production calibration. Remaining work is foc
 
 ---
 
-# Section 5 - Active Development Priorities
+# Section 5 - Historical Development Priorities
 
 Demand architecture calibration is complete. The human-selected production
 policy is LF-IN, calendar MA9 LAUS construction, B3 40/15/45 LAUS feature weights,
@@ -209,7 +224,7 @@ forensic metric drilldowns secondary, and improve hierarchy and readability
 without weakening transparency. This is a roadmap item, not part of v0.1.x.
 
 
-Current work is sequenced as follows:
+At that stage work was sequenced as follows:
 
 1. Improve production-review tooling.
    - Make Washington, DC county a mandatory review geography.
@@ -283,8 +298,6 @@ Following completion of the current analytical refinement phase, anticipated dev
 - Expand capital-market integration.
 - Continue development of capital flow analytics.
 - Strengthen cross-market comparative intelligence.
-
-## Platform Maturity
 
 ## Platform Maturity
 
@@ -399,7 +412,7 @@ Capital Markets is complete under ADR-014 and the F4 freeze contract:
 
 Human-approved F4 assigns 35% to Long-Term Rates, 10% to Fed Funds, and 55% to Spreads, with equal within-family metric weighting and no automated winner. The corrected F0-F9 rerun—not invalid defect-era evidence—is the decision basis. Preference-driven retuning cannot reopen the freeze.
 
-The active sequence is now:
+The sequence at that stage was:
 
 1. Macro Regime Visualization MVP;
 2. CBSA/metro expansion;

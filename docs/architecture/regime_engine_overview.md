@@ -89,7 +89,9 @@ The suite includes history maturity, freshness and lineage, chronological review
 
 Washington, DC county is mandatory. Automatic targeted reviews are county-first while CBSA labor and income behavior remains under deferred correctness audit.
 
-## Current calibration sequence
+## Historical calibration sequence
+
+This is a historical sequence. Current priorities are in the [canonical roadmap](../regime_engine_roadmap.md#current-development-sequence-december-2026); frozen policies remain governed by their ADRs.
 
 1. Review tooling improvements
 2. Inventory calibration
