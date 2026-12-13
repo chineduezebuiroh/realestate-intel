@@ -99,8 +99,7 @@ Non-blocking technical debt for future governed work:
 2. Review the serving sequence in which pointer advancement precedes final remote
    validation; a post-transition validation failure requires reconciliation.
 
-Macro Regime consumption and any comparison with prior Macro outputs remain to be
-reconciled separately. They are not a condition for closing the August data and
+The later [Macro production closeout](august_2026_macro_production_closeout.md) records downstream consumption, publication and the accepted comparison limitations separately. They are not a condition for closing the August data and
 serving refresh. No material contradiction in the checked repository evidence was
 identified; the provenance and ordering items above remain technical debt, and the
 uninspected execution reports and historical inputs are evidence limitations.
