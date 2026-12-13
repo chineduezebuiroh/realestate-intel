@@ -11,8 +11,8 @@ def _truthy(series: pd.Series) -> pd.Series:
     return series.astype(str).str.strip().str.lower().isin({"true", "1", "yes", "y"})
 
 
-def _build_axis_weights() -> pd.DataFrame:
-    config = load_regime_config(validate=True)
+def _build_axis_weights(config=None) -> pd.DataFrame:
+    config = config if config is not None else load_regime_config(validate=True)
 
     axes = config.axes.copy()
     axes = axes[_truthy(axes["enabled"])].copy()
@@ -77,11 +77,11 @@ def _build_axis_weights() -> pd.DataFrame:
     return axes
 
 
-def score_axes(dimensions: pd.DataFrame | None = None) -> pd.DataFrame:
+def score_axes(dimensions: pd.DataFrame | None = None, *, config=None) -> pd.DataFrame:
     if dimensions is None:
         dimensions = score_dimensions()
 
-    axis_weights = _build_axis_weights()
+    axis_weights = _build_axis_weights(config)
 
     df = dimensions.merge(
         axis_weights,

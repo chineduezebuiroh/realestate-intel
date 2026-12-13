@@ -46,7 +46,7 @@ def _build_evaluation_calendar(metrics: pd.DataFrame) -> pd.DataFrame:
     return pd.DataFrame({"evaluation_date": month_end})
 
 
-def align_metric_scores_asof(metrics: pd.DataFrame | None = None) -> pd.DataFrame:
+def align_metric_scores_asof(metrics: pd.DataFrame | None = None, *, local_geo_ids=None) -> pd.DataFrame:
     """
     Align metric scores onto a monthly evaluation calendar.
 
@@ -65,10 +65,10 @@ def align_metric_scores_asof(metrics: pd.DataFrame | None = None) -> pd.DataFram
     metrics = metrics.copy()
     metrics["date"] = pd.to_datetime(metrics["date"])
 
-    macro_metrics = metrics[_is_macro_geo_id(metrics["geo_id"])].copy()
+    macro_metrics = metrics[_is_macro_geo_id(metrics["geo_id"]) if local_geo_ids is None else metrics["geo_id"].isin(local_geo_ids)].copy()
     
     capital_metrics = metrics[
-        (metrics["geo_id"] == NATIONAL_GEO_ID)
+        (local_geo_ids is None) & (metrics["geo_id"] == NATIONAL_GEO_ID)
         & (metrics["canonical_metric_key"].isin(CAPITAL_MARKET_METRICS))
     ].copy()
     

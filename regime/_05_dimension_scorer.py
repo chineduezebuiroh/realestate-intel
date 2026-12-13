@@ -11,15 +11,15 @@ def _truthy(series: pd.Series) -> pd.Series:
     return series.astype(str).str.strip().str.lower().isin({"true", "1", "yes", "y"})
 
 
-def _build_dimension_weights() -> pd.DataFrame:
+def _build_dimension_weights(config=None, *, model="macro") -> pd.DataFrame:
     """Load and validate active metric governance metadata once."""
-    config = load_regime_config(validate=True)
+    config = config if config is not None else load_regime_config(validate=True)
     df = config.metric_dimensions.copy()
 
     df = df[
         _truthy(df["enabled"])
         & ~_truthy(df["diagnostic_only"])
-        & _truthy(df["macro_enabled"])
+        & _truthy(df[f"{model}_enabled"])
     ].copy()
 
     df["metric_weight"] = pd.to_numeric(df["metric_weight"], errors="coerce")
@@ -68,12 +68,12 @@ def _build_dimension_weights() -> pd.DataFrame:
     ).copy()
 
 
-def score_dimensions(metrics: pd.DataFrame | None = None) -> pd.DataFrame:
+def score_dimensions(metrics: pd.DataFrame | None = None, *, config=None, model="macro") -> pd.DataFrame:
     if metrics is None:
         metrics = align_metric_scores_asof()
 
     # Registry loading and hierarchy validation happen once, before grouping.
-    dimension_weights = _build_dimension_weights()
+    dimension_weights = _build_dimension_weights(config, model=model)
     df = metrics.merge(dimension_weights, on="canonical_metric_key", how="left")
 
     missing = df[

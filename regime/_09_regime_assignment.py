@@ -10,14 +10,14 @@ REGIME_ENGINE_VERSION = "C4.2e_v1"
 REGIME_TYPE = "macro"
 
 
-def assign_regimes(geometry: pd.DataFrame | None = None) -> pd.DataFrame:
+def assign_regimes(geometry: pd.DataFrame | None = None, *, regime_type=REGIME_TYPE) -> pd.DataFrame:
     if geometry is None:
         geometry = assign_geometry()
 
     df = geometry.copy()
     df["date"] = pd.to_datetime(df["date"])
 
-    df["regime_type"] = REGIME_TYPE
+    df["regime_type"] = regime_type
     df["regime_engine_version"] = REGIME_ENGINE_VERSION
     df["regime_strength"] = df["radius"]
 
