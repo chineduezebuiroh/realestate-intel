@@ -195,5 +195,3 @@ def build_supplement(output: Path, responses: list[dict], *, mapping_sha256: str
         lineage=lineage, source_contract_version=CONTRACT_VERSION, artifact_created_at=artifact_created_at,
         identity_context={'experimental': True, 'mapping_sha256': mapping_sha256, 'evidence_sha256': evidence_sha256, 'snapshot_sha256': snapshot_hash},
         raw_source_lineage={'snapshot_sha256': snapshot_hash, 'responses': safe_responses, 'omissions': omissions, 'observation_date_is_not_publication_date': True})
-
-
