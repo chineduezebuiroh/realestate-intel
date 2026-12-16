@@ -8,6 +8,12 @@ The Regime Engine converts heterogeneous real-estate, labor, affordability, supp
 
 The current production target is the county-level Macro Regime Engine. It is distinct from Market Balance, Market Profile, Local Regime, Forecast Regime, and downstream ranking products.
 
+## Future analytical layers
+
+The deferred direction complements the cyclical Macro and Local Regime Engine—models, classifications, trajectories, and turning-point intelligence—with independently accessible Structural Market Profiles of demographic, economic, purchasing-power, and long-term fundamentals, and Cross-Market Opportunity Intelligence for comparative screening, structural–cyclical divergence, and eventual capital-flow and opportunity forecasting. All three layers are intended for Macro and Local scales, using shared infrastructure and geography-appropriate inputs. Numeric values must not be inherited automatically from parent geographies.
+
+The structural–cyclical opportunity matrix in the [roadmap](../regime_engine_roadmap.md#structuralcyclical-opportunity-matrix) is an approved conceptual framework, not a validated scoring or investment recommendation model. Research must distinguish structural strength from improvement and cyclical position from direction. This direction is deferred behind the existing Local integration and shared integrity and validation gates described in the roadmap.
+
 ## Processing architecture
 
 ```text

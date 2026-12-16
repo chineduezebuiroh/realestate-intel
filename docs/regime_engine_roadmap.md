@@ -264,7 +264,17 @@ The emphasis remains on isolated, evidence-driven changes rather than broad feat
 
 # Section 6 - Future Roadmap
 
-Following completion of the current analytical refinement phase, anticipated development areas include:
+The following work is deferred and does not interrupt or reorder active implementation gates. The critical path remains: complete ACS5 ZCTA integration; execute and compare L-B1; complete Local calibration and production integration; and address shared historical integrity and engine validation requirements. These gates govern subsequent research and do not authorize changes to current production policies.
+
+The intended architecture has three complementary layers at both Macro and Local scales, using shared infrastructure and geography-appropriate inputs:
+
+1. **Cyclical Regime Engine:** Macro and Local regime models, classifications, trajectories, and turning-point intelligence.
+2. **Structural Market Profile:** independently accessible demographic, economic, purchasing-power, and long-term market fundamentals.
+3. **Cross-Market Opportunity Intelligence:** comparative screening, structural–cyclical divergence detection, and eventual capital-flow and opportunity forecasting.
+
+These layers are future direction, not a claim that all capabilities are implemented. Geographic relationships must not automatically inherit numeric values from a parent geography.
+
+Anticipated development areas include:
 
 ## Regime Intelligence
 
@@ -276,15 +286,26 @@ Following completion of the current analytical refinement phase, anticipated dev
 ## Geographic Expansion
 
 - Extend macro intelligence to additional geographic resolutions where appropriate.
-- Develop deterministic approaches for geographic aggregation and inheritance.
+- Develop deterministic, governed approaches for geographic aggregation and relationships; do not automatically inherit numeric values from parent geographies.
 
 ## Market Intelligence
 
-- Expand capital-market integration.
-- Continue development of capital flow analytics.
-- Strengthen cross-market comparative intelligence.
+- Expand capital-market integration and develop capital-flow analytics as part of the cross-market layer. Eventual capital-flow and opportunity forecasting should be coordinated with Regime Intelligence forecasting, not built as a duplicate workstream.
+- Develop independently accessible Structural Market Profiles and advanced market-profile intelligence for Macro and Local geographies. Review existing Market Context metrics and their analytical visibility; evaluate cadence-aware structural feature definitions and normalization, including real versus nominal income comparisons. Research additional indicators only through governed metric eligibility review.
+- Develop and validate separate definitions of structural strength (level) and structural improvement or deterioration (direction). Coordinate comparative market screening and divergence research with the opportunity framework below.
+- Benchmark existing market intelligence platforms for visualization and information architecture. Evaluate geographic explorers, interactive opportunity matrices, market profiles, and historical trajectories.
+- Investigate historical predictive effectiveness before using the framework for opportunity rankings or capital allocation.
 
-## Platform Maturity
+### Structural–Cyclical Opportunity Matrix
+
+The following approved conceptual framework relates **cyclical direction** to **structural direction**. It is neither a validated scoring model nor an investment recommendation model. Research must distinguish structural strength from structural improvement, and cyclical regime position from cyclical direction; neither axis substitutes for its corresponding level or position.
+
+| Cyclical conditions | Structurally strengthening | Structurally weakening |
+| --- | --- | --- |
+| Strengthening | Broad-based growth | Potential temporary rebound |
+| Weakening | Potential countercyclical opportunity | Compounding downside risk |
+
+Develop and validate the framework before any operational use. The Local ACS5 investigation provides an illustrative motivation: in ZCTA 20019, median household income rose from $39,874 in the 2020 ACS5 vintage to $58,296 in the 2024 vintage, while population fell from 65,769 to 63,380 and the experimental L-B0 price-based Demand proxy deteriorated over the latest twelve-month review period. These observations motivate investigation of divergence; they do not establish gentrification, causation, or investment attractiveness. The ACS5 estimation periods overlap, the income comparison is nominal, geographic comparability must be assessed, and estimates carry sampling uncertainty.
 
 ## Platform Maturity
 
