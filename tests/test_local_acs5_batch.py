@@ -11,7 +11,7 @@ def mapping(code,year,state='11'):
 
 def test_plan_batches_by_vintage_state_and_chunk():
     rows=[mapping('20001',2019),mapping('20002',2019),mapping('20744',2019,'24'),mapping('20001',2024),mapping('20002',2024)]
-    multi=make_plan(rows,mode='multi',chunk_size=100)
+    multi=make_plan(rows,mode='multi',chunk_size=200)
     assert multi['request_count']==3 and multi['group_count']==3 and multi['maximum_metric_cells']==10
     assert make_plan(list(reversed(rows)),mode='multi')['plan_id']==multi['plan_id']
     assert make_plan(rows,mode='single')['request_count']==5
