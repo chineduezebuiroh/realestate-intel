@@ -62,3 +62,19 @@ PYTHONPATH=. python scripts/probe_local_acs5_batch.py \
 This probe requires `CENSUS_API_KEY` and returns a content-addressed proof only if both exact two-code requests succeed. It is not a full historical acquisition. If the provider rejects the syntax, generate a separate plan with `--mode single`; its printed request count reflects controlled individual-code fallback. A passing two-code probe does not prove larger chunks work: every response must pass strict identity and completeness checks. A failed chunk is left resumable rather than silently treated as no observations or automatically retried as a different request.
 
 A future separately authorized execution requires a reviewed mapping JSON list with every candidate row explicitly marked `reviewer_disposition: approved`, a nonempty `reviewer`, and the verified `acceptance_identity`; the mapping list must cover exactly the preflight plan. Invoke `scripts/build_local_acs5_supplement.py --help` for its arguments, including the probe proof for multi mode. It writes immutable exact-request receipts and per-vintage physical artifacts inside the experimental root, and resumes completed requests only after receipt revalidation. Missing returned identities are recorded explicitly, not synthesized as HTTP 204. Conflicting state-qualified observations fail closed. The final inventory binds every receipt, native artifact, mapping and acceptance identity. No production catalog or accepted serving database is touched.
+
+## Acquisition closeout and read-only composition acceptance
+
+The independently reviewed Mac acquisition at head `88581883bd6aac0f5c0933ef69591eb91336b4db` reports 23 successful batches, 1,476 returned native observations per variable before omission handling, and 2,897 available physical facts: 1,476 population and 1,421 income. The 55 unavailable incomes comprise 54 provider sentinels and one provider null. All 364 expected core facts were available. This report is user-provided; Cloud cannot inspect the Mac-local archive or rerun that review.
+
+Run this one read-only command against the exact accepted R3 and acquired artifacts. It verifies the supplied archive and mapping hashes and inventory identity; recomputes physical values and lineage from all 23 receipts; checks the 139 ZIPs, independent population/income observations, explicit omissions, core coverage, Local price-to-income components, zero-denominator handling and geography-basis carry-forward; and hashes all source files before and after. It prints the acceptance report without writing or scoring regimes.
+
+```sh
+PYTHONPATH=. python scripts/accept_local_acs5_composition.py \
+  --db artifacts/accepted_serving/serving__market__2026-08__r3__ad3ee357861fa93e__ec64d03c751e1117/materialized/market_serving.duckdb \
+  --root artifacts/local_acs5_experimental/lacs2c_august_r3_v1 \
+  --mapping artifacts/lacs2b/approved-mappings-v1.json \
+  --evidence artifacts/local_acs5_experimental/lacs2c_august_r3_v1.zip
+```
+
+`safe_local_percent_change` provides a Local data-contract primitive that preserves source zeroes but returns missing for a zero denominator; it is not wired into the shared scoring engine. Longitudinal feature segmentation at material or unverified geography changes remains a required implementation and validation gate before L-B1 scoring.
