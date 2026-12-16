@@ -52,23 +52,27 @@ def compose_local_acs5(db_path: Path, expected_sha256: str, observations: pd.Dat
     # parent data and permit observations cannot enter the derivation.
     derived, lineage = build_derived_metrics_with_lineage(combined)
     if not set(derived.canonical_metric_key) <= {'price_to_income'}: raise ValueError('unsupported derived input')
+    # Do not carry 2010-basis ACS values into the 2020-basis regime, including
+    # a ZIP whose last native ZCTA observation was discontinued after 2020.
+    income = lineage[lineage.component_metric_key.eq('median_household_income')].copy()
+    if not income.empty:
+        source_year = pd.to_datetime(income.component_source_date).dt.year
+        target_year = pd.to_datetime(income.date).dt.year
+        invalid = income[(source_year <= 2020) & (target_year >= 2021)]
+        bad = set(zip(invalid.geo_id, pd.to_datetime(invalid.date), invalid.derived_metric_key))
+        derived = derived[[ (g, pd.Timestamp(d), k) not in bad for g,d,k in zip(derived.geo_id,derived.date,derived.canonical_metric_key) ]].copy()
+        lineage = lineage[[ (g, pd.Timestamp(d), k) not in bad for g,d,k in zip(lineage.geo_id,lineage.date,lineage.derived_metric_key) ]].copy()
     source_lineage = o[['geo_id','date','canonical_metric_key','native_geo_id','zcta','acs_vintage','geography_vintage','mapping_version']].copy()
+    source_lineage['continuity_status'] = o.get('continuity_status', pd.Series('unverified', index=o.index)).fillna('unverified')
     source_lineage['mapping_sha256'] = mapping_sha256
     source_lineage['income_dollar_year'] = source_lineage.acs_vintage.where(source_lineage.canonical_metric_key.eq('median_household_income'))
     return eligible, combined, derived, (source_lineage, lineage), actual
 
 
-def compose_verified_local_acs5(db_path: Path, expected_sha256: str, artifact_path: Path,
-                                expected_artifact_id: str, mapping_path: Path, expected_mapping_sha256: str):
-    """Verify the source artifact and approved immutable mapping before composition."""
-    import json
-    from core.source_artifacts.hashing import sha256_file, sha256_json
+def _verify_experimental_artifact(artifact_path, expected_artifact_id, expected_mapping_sha256):
+    from core.source_artifacts.hashing import sha256_json
     from core.source_artifacts.models import REFRESH_VERSION
     from core.source_artifacts.validation import validate_artifact
-    if expected_sha256.lower() != '2b488806cdaaa86a9945d600fb1e3d4ff5e78b8348a00f66c1e321307479136c': raise ValueError('frozen August R3 SHA256 required')
-    if sha256_file(mapping_path) != expected_mapping_sha256: raise ValueError('mapping SHA256 mismatch')
-    mappings = json.loads(mapping_path.read_text(encoding='utf-8'))
-    if not isinstance(mappings, list): raise ValueError('mapping must be a reviewed list')
     checked = validate_artifact(artifact_path, expected_source_id='census_acs5')
     manifest = checked['manifest']
     if (manifest['artifact_id'] != expected_artifact_id
@@ -86,5 +90,53 @@ def compose_verified_local_acs5(db_path: Path, expected_sha256: str, artifact_pa
             or sha256_json(lineage.get('responses')) != manifest['identity_context'].get('snapshot_sha256')
             or manifest['source_request_identity'] != manifest['identity_context'].get('snapshot_sha256')):
         raise ValueError('supplement snapshot identity mismatch')
-    data = pd.read_parquet(artifact_path / 'data.parquet')
-    return compose_local_acs5(db_path, expected_sha256, data, mappings, mapping_sha256=expected_mapping_sha256)
+    return manifest
+
+
+def _verified_mapping(db_hash, mapping_path, mapping_hash):
+    import json
+    from core.source_artifacts.hashing import sha256_file
+    if db_hash.lower() != '2b488806cdaaa86a9945d600fb1e3d4ff5e78b8348a00f66c1e321307479136c': raise ValueError('frozen August R3 SHA256 required')
+    if sha256_file(mapping_path) != mapping_hash: raise ValueError('mapping SHA256 mismatch')
+    mappings=json.loads(mapping_path.read_text(encoding='utf-8'))
+    if not isinstance(mappings,list): raise ValueError('mapping must be a reviewed list')
+    return mappings
+
+
+def compose_verified_local_acs5(db_path: Path, expected_sha256: str, artifact_path: Path,
+                                expected_artifact_id: str, mapping_path: Path, expected_mapping_sha256: str):
+    mappings=_verified_mapping(expected_sha256,mapping_path,expected_mapping_sha256)
+    _verify_experimental_artifact(artifact_path,expected_artifact_id,expected_mapping_sha256)
+    data=pd.read_parquet(artifact_path/'data.parquet')
+    return compose_local_acs5(db_path,expected_sha256,data,mappings,mapping_sha256=expected_mapping_sha256)
+
+
+def compose_verified_inventory(db_path: Path, expected_sha256: str, inventory_path: Path,
+                               expected_inventory_id: str, mapping_path: Path, expected_mapping_sha256: str):
+    """Validate and compose all immutable physical vintages in one experiment."""
+    import json
+    from core.source_artifacts.hashing import sha256_file,sha256_json
+    from sources.census_acs.local_zcta_batch import receipt_observations
+    mappings=_verified_mapping(expected_sha256,mapping_path,expected_mapping_sha256)
+    inventory=json.loads(inventory_path.read_text())
+    if inventory.get('inventory_id')!=expected_inventory_id or sha256_json({k:v for k,v in inventory.items() if k!='inventory_id'})!=expected_inventory_id or inventory.get('mapping_sha256')!=expected_mapping_sha256:
+        raise ValueError('supplement inventory identity mismatch')
+    root=inventory_path.parent;frames=[];years=set()
+    receipts=[json.loads(p.read_text()) for p in sorted((root/'receipts').glob('*.json'))]
+    if sorted(r['receipt_sha256'] for r in receipts)!=inventory['receipt_sha256s']:raise ValueError('inventory receipt mismatch')
+    records=receipt_observations(receipts)
+    for item in inventory['artifacts']:
+        year=item['vintage']
+        if type(year) is not int or year in years or not 2011<=year<=2024:raise ValueError('duplicate or invalid artifact vintage')
+        years.add(year);path=root/f'acs5-{year}'
+        manifest=_verify_experimental_artifact(path,item['artifact_id'],expected_mapping_sha256)
+        snapshot=[{k:r[k] for k in ('vintage','zcta','request_state','params','summary_level','http_status','payload','missing_reason','batch_id','receipt_sha256') if k in r} for r in records if r['vintage']==year]
+        snapshot.sort(key=lambda r:json.dumps(r,sort_keys=True,separators=(',',':')))
+        if manifest['identity_context']['snapshot_sha256']!=sha256_json(snapshot):raise ValueError('artifact and receipt snapshot mismatch')
+        if (sha256_file(path/'manifest.json')!=item['manifest_sha256'] or manifest['artifact_content_hash']!=item['artifact_content_hash']
+                or manifest['data_sha256']!=item['data_sha256'] or manifest['lineage_sha256']!=item['lineage_sha256']
+                or manifest['provider_release_id']!=f'acs/acs5:{year}'):
+            raise ValueError('inventory artifact mismatch')
+        frames.append(pd.read_parquet(path/'data.parquet'))
+    if not frames or years!={r['batch']['vintage'] for r in receipts}:raise ValueError('incomplete artifact vintage inventory')
+    return compose_local_acs5(db_path,expected_sha256,pd.concat(frames,ignore_index=True),mappings,mapping_sha256=expected_mapping_sha256)
