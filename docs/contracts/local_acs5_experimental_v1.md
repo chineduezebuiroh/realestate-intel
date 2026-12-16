@@ -49,7 +49,7 @@ PYTHONPATH=. python scripts/plan_local_acs5_acquisition.py \
   --output artifacts/lacs2b/acquisition-preflight.json
 ```
 
-The default `multi` plan groups explicit codes by ACS vintage and request state, with at most 100 codes per chunk. With both historical state groups present and no chunk overflow the theoretical minimum is 23 requests: 18 state-qualified groups for 2011–2019, plus five national groups for 2020–2024. The preflight reports actual groups, chunks and the maximum 2,952 observation cells (1,476 pairs × two variables); actual available cells depend on provider responses. It does not assert provider multi-code support. No ZIP mapping is approved by this command.
+The default `multi` plan groups explicit codes by ACS vintage and request state, with at most 200 codes per chunk. With both historical state groups present and no chunk overflow the theoretical minimum is 23 requests: 18 state-qualified groups for 2011–2019, plus five national groups for 2020–2024. The preflight reports actual groups, chunks and the maximum 2,952 observation cells (1,476 pairs × two variables); actual available cells depend on provider responses. It does not assert provider multi-code support. No ZIP mapping is approved by this command.
 
 For an authorized bounded provider-syntax verification, make at most two representative requests (one historical state-qualified, one national):
 
