@@ -11,7 +11,7 @@ def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument('--acceptance',type=Path,required=True);p.add_argument('--output',type=Path,required=True)
     p.add_argument('--manifest',type=Path,default=Path('config/geo_manifest.generated.csv'))
-    p.add_argument('--mode',choices=('multi','single'),default='multi');p.add_argument('--chunk-size',type=int,default=100)
+    p.add_argument('--mode',choices=('multi','single'),default='multi');p.add_argument('--chunk-size',type=int,default=200)
     a=p.parse_args(); acceptance=load_acceptance(a.acceptance)
     with a.manifest.open(newline='',encoding='utf-8') as f: geos=[r for r in csv.DictReader(f) if r['level']=='zip' and r['include_redfin']=='1']
     if len(geos)!=139:raise ValueError('unexpected Local universe')
