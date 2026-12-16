@@ -54,8 +54,8 @@ def mapping_review(acceptance: dict, manifest: list[dict]) -> list[dict]:
     return output
 
 
-def make_plan(mappings: list[dict], *, mode: str, chunk_size: int = 100) -> dict:
-    if mode not in ('multi','single') or type(chunk_size) is not int or not 1<=chunk_size<=100:
+def make_plan(mappings: list[dict], *, mode: str, chunk_size: int = 200) -> dict:
+    if mode not in ('multi','single') or type(chunk_size) is not int or not 1<=chunk_size<=200:
         raise ValueError('invalid request mode or chunk size')
     groups=defaultdict(set); seen=set()
     for m in mappings:
