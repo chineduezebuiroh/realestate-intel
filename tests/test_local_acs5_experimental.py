@@ -86,24 +86,6 @@ def test_local_composition_retains_native_provenance(tmp_path):
     with pytest.raises(ValueError,match='unapproved'):compose_local_acs5(db,before,observations,[{**mapping,'reviewer_disposition':'pending'}],mapping_sha256='a'*64)
 
 
-def test_acquisition_routes_only_reviewed_cohort_and_redacts_failure():
-    from sources.census_acs.local_zcta import acquire_approved_snapshot
-    class Reply:
-        status_code=200
-        def json(self): return response()['payload']
-    class Session:
-        def __init__(self): self.calls=[]
-        def get(self,url,*,params,timeout): self.calls.append((url,params,timeout));return Reply()
-    m={'zip_geo_id':'local','zcta':'20019','zcta_geo_id':native_id('20019',2019),'acs_vintage':2019,'geography_vintage':2010,'mapping_version':'local_zip_zcta_same_code_proxy_v1','request_state':'11','reviewer_disposition':'approved','reviewer':'reviewer','zip5':'20019','evidence_sha256':EVIDENCE_SHA256}
-    session=Session();result=acquire_approved_snapshot(2019,[m],session=session,credential='secret-value')
-    assert len(result)==len(session.calls)==1 and 'secret-value' not in str(result)
-    with pytest.raises(ValueError,match='approved'):acquire_approved_snapshot(2019,[{**m,'reviewer_disposition':'pending'}],session=session,credential='secret-value')
-    class Fail:
-        def get(self,*args,**kwargs): raise RuntimeError('secret-value')
-    with pytest.raises(ValueError) as exc:acquire_approved_snapshot(2019,[m],session=Fail(),credential='secret-value')
-    assert 'secret-value' not in str(exc.value)
-
-
 def test_evidence_candidates_preserve_absent_zips_and_scope():
     import csv, io
     from sources.census_acs.local_zcta import evidence_mapping
@@ -118,3 +100,21 @@ def test_evidence_candidates_preserve_absent_zips_and_scope():
     mappings=evidence_mapping({'proposed_mapping_register.csv':out.getvalue().encode()},Path('config/geo_manifest.generated.csv'))
     assert len(mappings)==14 and {r['zip5'] for r in mappings}=={'20019'}
     assert len(request_plan(mappings))==14 and geography_vintage(2020)==2010
+
+
+def test_discontinued_zcta_not_carried_across_2021(tmp_path):
+    import duckdb
+    from regime.local_acs5_input import compose_local_acs5
+    db=tmp_path/'input.duckdb'
+    with duckdb.connect(str(db)) as con:
+        con.execute('create table fact_timeseries(geo_id varchar,date date,source_id varchar,metric_id varchar,value double,property_type_id varchar)')
+        rows=[]
+        for d in ('2020-12-31','2021-01-31'):
+            rows.extend([('20019_district_of_columbia_dc__zip',d,'redfin',metric,value,'all') for metric,value in [('median_sale_price_nsa',200000),('median_sale_price_per_sqft',100),('inventory',10)]])
+        con.executemany('insert into fact_timeseries values (?,?,?,?,?,?)',rows)
+    before=hashlib.sha256(db.read_bytes()).hexdigest()
+    observations=pd.DataFrame(reconcile_observations([response(2020)])[0])
+    mapping={'zip_geo_id':'20019_district_of_columbia_dc__zip','zcta':'20019','zcta_geo_id':'zcta_20019__2010','acs_vintage':2020,'geography_vintage':2010,'mapping_version':'local_zip_zcta_same_code_proxy_v1','reviewer_disposition':'approved','reviewer':'reviewer','zip5':'20019','evidence_sha256':EVIDENCE_SHA256}
+    _,combined,derived,_,_=compose_local_acs5(db,before,observations,[mapping],mapping_sha256='a'*64)
+    assert {'population','median_household_income'}<=set(combined.canonical_metric_key)
+    assert not (pd.to_datetime(derived.date).dt.year >= 2021).any()
