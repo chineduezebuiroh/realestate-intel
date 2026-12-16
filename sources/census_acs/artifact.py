@@ -4,6 +4,7 @@ from __future__ import annotations
 import csv
 import hashlib
 import math
+import re
 from datetime import date
 from pathlib import Path
 from typing import Any, Mapping
@@ -43,6 +44,22 @@ def geography_plan(path: Path = Path("config/geo_manifest.generated.csv")) -> tu
 def request_params(item: Mapping[str, str]) -> dict[str, str]:
     level, code = item["level"], item["census_code"]
     base = {"get": "NAME," + ",".join(VARIABLES)}
+    if level == "zcta":
+        # ZCTAs are an explicitly scoped ACS5-only experimental identity. The
+        # shared include_census flag and all existing Macro plans remain unchanged.
+        vintage = item.get("vintage")
+        if item.get("source_id") != "census_acs5" or type(vintage) is not int or not 2011 <= vintage <= 2024:
+            raise ValueError("ZCTA requests require ACS5 and vintage 2011-2024")
+        if not isinstance(code, str) or not re.fullmatch(r"[0-9]{5}", code):
+            raise ValueError("ZCTA code must be a five-digit string")
+        if vintage <= 2019:
+            state = item.get("request_state")
+            if not isinstance(state, str) or not re.fullmatch(r"[0-9]{2}", state):
+                raise ValueError("historical ZCTA requires a two-digit request state")
+            return {**base, "for": f"zip code tabulation area:{code}", "in": f"state:{state}"}
+        if item.get("request_state"):
+            raise ValueError("national ZCTA request must not specify a state")
+        return {**base, "for": f"zip code tabulation area:{code}"}
     if level == "nation": return {**base, "for": "us:1"}
     if level == "state": return {**base, "for": f"state:{code.zfill(2)}"}
     if level == "county":
