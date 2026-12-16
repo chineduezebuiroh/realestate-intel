@@ -124,13 +124,14 @@ def reconcile_observations(responses: list[dict[str, Any]]) -> tuple[list[dict],
                 'source_id': 'census_acs5', 'request_state': r.get('request_state', '')}
         params = request_params(item)
         if r.get('params') != params: raise ValueError('request identity mismatch')
-        if r.get('http_status') == 204:
+        missing_from_200 = r.get('http_status') == 200 and r.get('missing_reason') == 'not_returned_in_200_response' and r.get('payload') is None
+        if r.get('http_status') == 204 or missing_from_200:
             for variable in VARIABLES:
                 k = (native, year, variable)
-                if k in availability and availability[k] != 'provider_no_content': raise ValueError('contradictory duplicate availability')
-                availability[k] = 'provider_no_content'
+                if k in availability and availability[k] != ('not_returned_in_200_response' if missing_from_200 else 'provider_no_content'): raise ValueError('contradictory duplicate availability')
+                availability[k] = 'not_returned_in_200_response' if missing_from_200 else 'provider_no_content'
             if r.get('payload') is not None: raise ValueError('nonempty no-content response')
-            omissions.append({'native_geo_id': native, 'vintage': year, 'classification': 'provider_no_content', 'request_state': item['request_state']})
+            omissions.append({'native_geo_id': native, 'vintage': year, 'classification': 'not_returned_in_200_response' if missing_from_200 else 'provider_no_content', 'request_state': item['request_state']})
             continue
         if r.get('http_status') != 200: raise ValueError('unverified provider response')
         payload = r.get('payload')
@@ -180,7 +181,7 @@ def build_supplement(output: Path, responses: list[dict], *, mapping_sha256: str
     year = years.pop(); frame = pd.DataFrame(rows)
     # Persist only an allowlisted, credential-free snapshot projection. Sort it
     # so identical observations have a stable request identity across ordering.
-    safe_responses = [{k: r[k] for k in ('vintage', 'zcta', 'request_state', 'params', 'summary_level', 'http_status', 'payload')}
+    safe_responses = [{k: r[k] for k in ('vintage', 'zcta', 'request_state', 'params', 'summary_level', 'http_status', 'payload', 'missing_reason', 'batch_id', 'receipt_sha256') if k in r}
                       for r in responses]
     safe_responses.sort(key=lambda r: json.dumps(r, sort_keys=True, separators=(',', ':')))
     snapshot_hash = sha256_json(safe_responses)
@@ -196,44 +197,3 @@ def build_supplement(output: Path, responses: list[dict], *, mapping_sha256: str
         raw_source_lineage={'snapshot_sha256': snapshot_hash, 'responses': safe_responses, 'omissions': omissions, 'observation_date_is_not_publication_date': True})
 
 
-def acquire_approved_snapshot(vintage: int, relationships: list[dict], *, session, credential: str) -> list[dict]:
-    """Acquire only an explicitly reviewed experimental cohort, without publication.
-
-    Credentials exist only in transport parameters. Every returned response is
-    bound to an exact ACS5/860 request and subsequently validated by reconcile.
-    """
-    geography_vintage(vintage)
-    if not credential: raise ValueError('Census credential required')
-    cohort = [m for m in relationships if m['acs_vintage'] == vintage]
-    if not cohort or any(m.get('reviewer_disposition') != 'approved' or not m.get('reviewer')
-                         or m.get('mapping_version') != MAPPING_VERSION or m.get('evidence_sha256') != EVIDENCE_SHA256
-                         or m.get('geography_vintage') != geography_vintage(vintage)
-                         or m.get('zip5') != m.get('zcta') for m in cohort):
-        raise ValueError('explicit approved mapping required')
-    plans = request_plan(cohort); unique = {}
-    for p in plans:
-        key = (p['native_geo_id'], tuple(sorted(p['params'].items())))
-        unique[key] = p
-    results = []
-    for _, p in sorted(unique.items()):
-        params = p['params']; code = params['for'].rsplit(':', 1)[1]
-        state = params.get('in', '').removeprefix('state:')
-        try:
-            response = session.get(f'https://api.census.gov/data/{vintage}/acs/acs5',
-                                   params={**params, 'key': credential}, timeout=60)
-            status = response.status_code
-            if status == 204:
-                if response.content != b'': raise ValueError('nonempty no-content response')
-                payload = None
-            elif status == 200:
-                payload = response.json()
-            else:
-                raise ValueError('Census request failed')
-        except Exception:
-            # Transport exceptions can contain credential-bearing URLs.
-            raise ValueError('Census request failed or returned invalid JSON') from None
-        results.append({'vintage': vintage, 'zcta': code, 'request_state': state,
-                        'params': params, 'summary_level': '860', 'http_status': status,
-                        'payload': payload})
-    reconcile_observations(results)
-    return results
