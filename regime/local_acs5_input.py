@@ -4,6 +4,7 @@ from __future__ import annotations
 import re
 from pathlib import Path
 import pandas as pd
+import numpy as np
 
 from regime.local_lb0 import load_local_config, load_local_input
 from regime.derived_metrics import build_derived_metrics_with_lineage
@@ -52,6 +53,12 @@ def compose_local_acs5(db_path: Path, expected_sha256: str, observations: pd.Dat
     # parent data and permit observations cannot enter the derivation.
     derived, lineage = build_derived_metrics_with_lineage(combined)
     if not set(derived.canonical_metric_key) <= {'price_to_income'}: raise ValueError('unsupported derived input')
+    # Zero income remains a valid source fact but cannot produce a finite ratio.
+    invalid_ratio = derived[~np.isfinite(derived.value.astype(float))]
+    invalid_keys = set(zip(invalid_ratio.geo_id, pd.to_datetime(invalid_ratio.date), invalid_ratio.canonical_metric_key))
+    derived = derived[np.isfinite(derived.value.astype(float))].copy()
+    if invalid_keys:
+        lineage = lineage[[ (g, pd.Timestamp(d), k) not in invalid_keys for g,d,k in zip(lineage.geo_id,lineage.date,lineage.derived_metric_key) ]].copy()
     # Do not carry 2010-basis ACS values into the 2020-basis regime, including
     # a ZIP whose last native ZCTA observation was discontinued after 2020.
     income = lineage[lineage.component_metric_key.eq('median_household_income')].copy()
@@ -81,10 +88,21 @@ def _verify_experimental_artifact(artifact_path, expected_artifact_id, expected_
             or not manifest.get('identity_context', {}).get('experimental')):
         raise ValueError('supplement artifact identity mismatch')
     if not manifest.get('lineage_filename'): raise ValueError('supplement provenance missing')
-    identity = {k: manifest[k] for k in ('source_id','provider_release_id','target_month','revision','data_sha256','lineage_sha256','schema_version','config_hashes','source_contract_version','identity_context')}
+    # create_artifact encodes the revision in the governed artifact ID; its
+    # manifest does not contain a revision field.
+    pattern = r'src__census_acs5__(20(?:1[1-9]|2[0-4])-12)__r([1-9][0-9]*)__([0-9a-f]{16})'
+    match = re.fullmatch(pattern, manifest['artifact_id'])
+    if (not match or match.group(1) != manifest.get('target_month')
+            or manifest.get('provider_release_id') != 'acs/acs5:' + match.group(1)[:4]):
+        raise ValueError('invalid artifact revision or release identity')
+    revision = int(match.group(2))
+    if 'revision' in manifest and (type(manifest['revision']) is not int or manifest['revision'] != revision):
+        raise ValueError('contradictory artifact revision')
+    identity = {k: manifest[k] for k in ('source_id','provider_release_id','target_month','data_sha256','lineage_sha256','schema_version','config_hashes','source_contract_version','identity_context')}
+    identity['revision'] = revision
     identity['refresh_contract'] = REFRESH_VERSION
     content_hash = sha256_json(identity)
-    if manifest['artifact_content_hash'] != content_hash or not expected_artifact_id.endswith(content_hash[:16]): raise ValueError('supplement content identity mismatch')
+    if manifest['artifact_content_hash'] != content_hash or match.group(3) != content_hash[:16]: raise ValueError('supplement content identity mismatch')
     lineage = manifest.get('raw_source_lineage') or {}
     if (manifest['identity_context'].get('evidence_sha256') != EVIDENCE_SHA256
             or sha256_json(lineage.get('responses')) != manifest['identity_context'].get('snapshot_sha256')
@@ -111,13 +129,12 @@ def compose_verified_local_acs5(db_path: Path, expected_sha256: str, artifact_pa
     return compose_local_acs5(db_path,expected_sha256,data,mappings,mapping_sha256=expected_mapping_sha256)
 
 
-def compose_verified_inventory(db_path: Path, expected_sha256: str, inventory_path: Path,
-                               expected_inventory_id: str, mapping_path: Path, expected_mapping_sha256: str):
-    """Validate and compose all immutable physical vintages in one experiment."""
+def verify_supplement_inventory(inventory_path: Path, expected_inventory_id: str, expected_mapping_sha256: str):
+    """Reconcile immutable receipt content, physical facts, and per-row lineage."""
     import json
-    from core.source_artifacts.hashing import sha256_file,sha256_json
+    from core.source_artifacts.hashing import sha256_file, sha256_json
+    from sources.census_acs.local_zcta import reconcile_observations
     from sources.census_acs.local_zcta_batch import receipt_observations
-    mappings=_verified_mapping(expected_sha256,mapping_path,expected_mapping_sha256)
     inventory=json.loads(inventory_path.read_text())
     if inventory.get('inventory_id')!=expected_inventory_id or sha256_json({k:v for k,v in inventory.items() if k!='inventory_id'})!=expected_inventory_id or inventory.get('mapping_sha256')!=expected_mapping_sha256:
         raise ValueError('supplement inventory identity mismatch')
@@ -125,18 +142,54 @@ def compose_verified_inventory(db_path: Path, expected_sha256: str, inventory_pa
     receipts=[json.loads(p.read_text()) for p in sorted((root/'receipts').glob('*.json'))]
     if sorted(r['receipt_sha256'] for r in receipts)!=inventory['receipt_sha256s']:raise ValueError('inventory receipt mismatch')
     records=receipt_observations(receipts)
+    fact_columns=['geo_id','metric_id','date','property_type_id','value','source_id','property_type']
+    lineage_columns=['geo_id','metric_id','date','property_type_id','acs_vintage','geography_vintage','income_dollar_year','request_states','variable']
+    keys=['geo_id','metric_id','date','property_type_id']
     for item in inventory['artifacts']:
         year=item['vintage']
         if type(year) is not int or year in years or not 2011<=year<=2024:raise ValueError('duplicate or invalid artifact vintage')
         years.add(year);path=root/f'acs5-{year}'
         manifest=_verify_experimental_artifact(path,item['artifact_id'],expected_mapping_sha256)
-        snapshot=[{k:r[k] for k in ('vintage','zcta','request_state','params','summary_level','http_status','payload','missing_reason','batch_id','receipt_sha256') if k in r} for r in records if r['vintage']==year]
+        year_records=[r for r in records if r['vintage']==year]
+        snapshot=[{k:r[k] for k in ('vintage','zcta','request_state','params','summary_level','http_status','payload','missing_reason','batch_id','receipt_sha256') if k in r} for r in year_records]
         snapshot.sort(key=lambda r:json.dumps(r,sort_keys=True,separators=(',',':')))
         if manifest['identity_context']['snapshot_sha256']!=sha256_json(snapshot):raise ValueError('artifact and receipt snapshot mismatch')
         if (sha256_file(path/'manifest.json')!=item['manifest_sha256'] or manifest['artifact_content_hash']!=item['artifact_content_hash']
                 or manifest['data_sha256']!=item['data_sha256'] or manifest['lineage_sha256']!=item['lineage_sha256']
                 or manifest['provider_release_id']!=f'acs/acs5:{year}'):
             raise ValueError('inventory artifact mismatch')
-        frames.append(pd.read_parquet(path/'data.parquet'))
+        expected_rows, omissions = reconcile_observations(year_records)
+        if omissions != manifest['raw_source_lineage']['omissions']: raise ValueError('artifact omission lineage mismatch')
+        expected = pd.DataFrame(expected_rows)
+        actual = pd.read_parquet(path/'data.parquet')
+        actual_lineage = pd.read_parquet(path/'lineage.parquet')
+        def compare(left, right, columns):
+            left=left[columns].copy();right=right[columns].copy()
+            left['date']=pd.to_datetime(left.date);right['date']=pd.to_datetime(right.date)
+            left=left.sort_values(keys).reset_index(drop=True);right=right.sort_values(keys).reset_index(drop=True)
+            try: pd.testing.assert_frame_equal(left,right,check_dtype=False,check_exact=True)
+            except AssertionError as exc: raise ValueError('physical observations or lineage differ from receipts') from exc
+        compare(actual, expected, fact_columns);compare(actual_lineage, expected, lineage_columns)
+        frames.append(actual)
     if not frames or years!={r['batch']['vintage'] for r in receipts}:raise ValueError('incomplete artifact vintage inventory')
-    return compose_local_acs5(db_path,expected_sha256,pd.concat(frames,ignore_index=True),mappings,mapping_sha256=expected_mapping_sha256)
+    return inventory, receipts, records, pd.concat(frames,ignore_index=True)
+
+
+def compose_verified_inventory(db_path: Path, expected_sha256: str, inventory_path: Path,
+                               expected_inventory_id: str, mapping_path: Path, expected_mapping_sha256: str):
+    """Validate and compose all immutable physical vintages in one experiment."""
+    mappings=_verified_mapping(expected_sha256,mapping_path,expected_mapping_sha256)
+    _, _, _, data=verify_supplement_inventory(inventory_path,expected_inventory_id,expected_mapping_sha256)
+    return compose_local_acs5(db_path,expected_sha256,data,mappings,mapping_sha256=expected_mapping_sha256)
+
+
+def safe_local_percent_change(values: pd.Series, periods: int = 1) -> pd.Series:
+    """Preserve zero source facts while representing division by zero as missing.
+
+    This utility does not construct or score features; future Local feature
+    integration must also apply the reviewed geographic-continuity segments.
+    """
+    if type(periods) is not int or periods < 1: raise ValueError('positive periods required')
+    numeric = pd.to_numeric(values, errors='raise').astype(float)
+    result = numeric.div(numeric.shift(periods).replace(0.0, np.nan)).sub(1.0)
+    return result.replace([np.inf, -np.inf], np.nan)
