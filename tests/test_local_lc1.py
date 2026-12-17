@@ -141,5 +141,5 @@ def test_missing_months_and_continuity_breaks_do_not_create_events():
 
 def test_reporting_cutoff_and_fixed_recent_window():
     from regime.diagnostics.local_lc1 import _periods,_matched_statistics,CUTOFF
-    q=pd.DataFrame({'date':pd.to_datetime(['2023-08-31','2023-09-30','2026-08-31'])})
-    assert list(dict(_periods(q))['latest_36_months'].date)==[pd.Timestamp('2023-09-30'),CUTOFF]
+    q=pd.DataFrame({'date':pd.to_datetime(['2023-08-31','2023-09-01','2023-09-30','2026-08-31'])})
+    assert list(dict(_periods(q))['latest_36_months'].date)==[pd.Timestamp('2023-09-01'),pd.Timestamp('2023-09-30'),CUTOFF]
