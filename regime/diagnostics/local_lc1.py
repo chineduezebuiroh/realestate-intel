@@ -144,7 +144,7 @@ def _raw_cycle(source,cohorts,events):
 
 def _periods(g):
     return (("full_history",g),("2022_plus",g[g.date.ge("2022-01-01")]),
-            ("latest_36_months",g[g.date.ge(CUTOFF-pd.DateOffset(months=35))]))
+            ("latest_36_months",g[g.date.ge((CUTOFF.to_period("M")-35).to_timestamp())]))
 
 
 def _runs(frame):
