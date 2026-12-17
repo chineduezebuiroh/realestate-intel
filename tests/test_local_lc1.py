@@ -61,7 +61,19 @@ def test_review_and_package_are_collision_safe(tmp_path,campaign):
     candidates=build_candidates(eligible,source,review,config,incumbent=inc)
     ref=review.iloc[:4][['geo_id']].assign(reference_role='core',origin='fixture',selection_reason='fixture',resolution_status='resolved',requested_zip='00000',selection_group='core')
     volume=pd.DataFrame(columns=['geo_id','date','value'])
+    # Future rows must never enter either analytical tables or coverage counts.
+    sid='inventory_ma6'; candidates[sid]=dict(candidates[sid])
+    for stage in ('features','normalized_features','metric_scores','aligned_metric_scores'):
+        q=candidates[sid][stage]; date='evaluation_date' if stage=='aligned_metric_scores' else 'date'
+        future=q[q.canonical_metric_key.eq('active_inventory')].iloc[:1].copy(); future[date]=pd.Timestamp('2026-09-30')
+        candidates[sid][stage]=pd.concat([q,future],ignore_index=True)
     tables=review_tables(candidates,review,ref,volume)
+    assert tables['candidate_metrics'].date.max()<=pd.Timestamp('2026-08-31')
+    for stage in ('features','normalized_features','metric_scores','aligned_metric_scores'):
+        q=candidates[sid][stage];date='evaluation_date' if stage=='aligned_metric_scores' else 'date'
+        expected=q[q.canonical_metric_key.eq('active_inventory') & pd.to_datetime(q[date]).le('2026-08-31')]
+        actual=tables['coverage_maturity'];actual=actual[(actual.scenario_id==sid)&(actual.stage==stage)&(actual.metric=='active_inventory')]
+        assert actual.rows.sum()==len(expected)
     assert set(tables['common_new_lost_metrics'].coverage_status)<= {'common','new','lost'}
     assert tables['coverage_maturity'].groupby(['scenario_id','stage','metric']).eligible_geographies.sum().eq(139).all()
     out=tmp_path/'review';out.mkdir();write_review(tables,out)
@@ -99,3 +111,35 @@ def test_fixture_campaign_reconstructs_incumbent_and_preserves_inputs(tmp_path,m
     assert not info['automatic_winner'] and not info['point_in_time_reconstruction']
     assert (output/'incumbent_reconciliation.parquet').is_file() and (output/'index.html').is_file()
     with pytest.raises(FileExistsError):runner.run(baseline=root/run_id,db=db,inventory=inp/'inventory',mapping=inp/'mapping',evidence=inp/'evidence',acceptance=inp/'acceptance',reference=ref,output=output)
+
+
+def test_common_support_excludes_challenger_only_history_and_pairs_deltas():
+    from regime.diagnostics.local_lc1 import _matched_statistics
+    rows=[]
+    for ma in (6,9,12):
+        dates=pd.date_range('2020-01-31',periods=8 if ma==6 else 6,freq='ME')
+        for i,d in enumerate(dates):
+            rows.append(dict(family='inventory',scenario_id=f'inventory_ma{ma}',geo_id='g',canonical_metric_key='active_inventory',date=d,metric_score=float(i),continuity_segment=0))
+    metrics=pd.DataFrame(rows);raw=metrics[['geo_id','canonical_metric_key','date']].drop_duplicates().assign(oriented_raw_cycle=1.0)
+    metrics.loc[metrics.scenario_id.eq('inventory_ma6'),'date'] -= pd.Timedelta(days=2)
+    matched,stats,pairs,pooled,_=_matched_statistics(metrics,raw)
+    assert matched.groupby('scenario_id').size().eq(6).all()
+    assert stats[stats.period.eq('full_history')].observations.eq(6).all()
+    assert pairs[pairs.period.eq('full_history')].std_delta.eq(0).all()
+    assert pooled[pooled.period.eq('full_history')].observation_count.eq(6).all()
+
+
+def test_missing_months_and_continuity_breaks_do_not_create_events():
+    from regime.diagnostics.local_lc1 import _series_stats,_turn_compare
+    q=pd.DataFrame({'geo_id':'g','date':pd.to_datetime(['2020-01-31','2020-02-29','2020-05-31','2020-06-30']),
+                    'metric_score':[0.,1.,2.,1.], 'oriented_raw_cycle':[0.,1.,2.,1.], 'continuity_segment':0})
+    assert _series_stats(q)['reversals']==0
+    assert not _turn_compare(q)[0]['matched_turns']
+    q['date']=pd.date_range('2020-11-30',periods=4,freq='ME');q['continuity_segment']=[0,0,1,1]
+    assert _series_stats(q)['reversals']==0
+
+
+def test_reporting_cutoff_and_fixed_recent_window():
+    from regime.diagnostics.local_lc1 import _periods,_matched_statistics,CUTOFF
+    q=pd.DataFrame({'date':pd.to_datetime(['2023-08-31','2023-09-30','2026-08-31'])})
+    assert list(dict(_periods(q))['latest_36_months'].date)==[pd.Timestamp('2023-09-30'),CUTOFF]
