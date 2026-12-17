@@ -25,8 +25,9 @@ def references(path):
         visit(obj)
     result=[]
     for r in rows:
-        geo=str(r.get('geo_id',''));group=str(r.get('selection_group') or r.get('group') or r.get('category') or '')
-        if geo.endswith('__zip') and group:result.append({'geo_id':geo,'selection_group':group})
+        geo=str(r.get('geo_id',''));group=str(r.get('reference_role') or r.get('selection_group') or r.get('group') or r.get('category') or '')
+        if not geo.endswith('__zip') or not group:raise ValueError('reference manifest has an unresolved ZIP identity or selection role')
+        result.append({**r,'geo_id':geo,'selection_group':group})
     if not result or len({r['geo_id'] for r in result})!=len(result):raise ValueError('reference manifest must contain distinct ZIP geo_id and selection group')
     return pd.DataFrame(result)
 
@@ -87,7 +88,7 @@ def review(*,lb0_root,lb0_id,lb1_root,lb1_id,reference_manifest,output):
                 stage.append(row)
     pd.DataFrame(stage).to_csv(output/'coverage_maturity_freshness_by_cohort.csv',index=False)
     pd.DataFrame(attrition).to_csv(output/'stage_attrition_by_cohort.csv',index=False)
-    for name in ('feature_contributions','metric_contributions','dimension_contributions','freshness_components','freshness_derived'):
+    for name in ('feature_contributions','metric_contributions','dimension_contributions','freshness_components','freshness_derived','basis_carry_forward_suppression'):
         frame=load(candidate,lb1_id,name);frame.merge(cohort,on='geo_id',how='left').to_csv(output/f'{name}.csv',index=False)
     for name in ('source_metrics','features','normalized_features','metric_scores','aligned_metric_scores','dimension_scores','coordinates','regime_assignments'):
         frame=load(candidate,lb1_id,name);frame.merge(refs,on='geo_id').merge(cohort,on='geo_id').to_csv(output/f'reference_{name}.csv',index=False)
