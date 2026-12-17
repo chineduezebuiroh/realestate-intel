@@ -76,11 +76,10 @@ def _derive_local(combined, review, windows):
     derived,lineage=build_derived_metrics_with_lineage(pd.concat([panel,anchors],ignore_index=True))
     if not set(derived.canonical_metric_key)<={'price_to_income'}:raise ValueError('unexpected derived metric')
     if derived.empty:return derived,lineage
-    cohorts=dict(zip(review.geo_id,review.cohort))
     incomes=lineage[lineage.component_metric_key.eq('median_household_income')].copy()
     source_year=pd.to_datetime(incomes.component_source_date).dt.year
     date_year=pd.to_datetime(incomes.date).dt.year
-    invalid=incomes[(source_year<=2020)&(date_year>=2021)&(~incomes.geo_id.map(cohorts).eq('continuous_geography_screen_pass'))]
+    invalid=incomes[(source_year<=2020)&(date_year>=2021)]
     bad=set(zip(invalid.geo_id,pd.to_datetime(invalid.date),invalid.derived_metric_key))
     for row in incomes.itertuples():
         if any(start <= pd.Timestamp(row.date) and (end is None or pd.Timestamp(row.date) < end) for start,end in windows.get((row.geo_id,'price_to_income'), [])):
@@ -148,6 +147,26 @@ def segmented_features(combined, review, config, *, omissions=(), mapping=()):
         lookup[internal]=info;work.at[idx,'geo_id']=internal
     features,_=build_feature_matrix_with_lineage(config=config,canonical_observations=work,derived_metric_lineage=lineage)
     features=features[np.isfinite(pd.to_numeric(features.raw_feature_value,errors='coerce'))].copy()
+    # Shared calendar MAs can produce values in unobserved months. Do not let
+    # a screen-pass history become current 2021 evidence before a valid
+    # 2020-basis income observation exists; keep the historical segment so
+    # reviewed long-run comparability and maturity are not reset.
+    current_income=combined[combined.canonical_metric_key.eq('median_household_income') & (pd.to_datetime(combined.date)>=TRANSITION) & combined.value.gt(0)]
+    first_new=current_income.groupby('geo_id').date.min().to_dict()
+    waiting=[];gap_rows=[]
+    for internal,info in lookup.items():
+        geo,segment,cohort,_,_=info
+        if '::price_to_income::' not in internal or cohort!='continuous_geography_screen_pass':continue
+        end=first_new.get(geo)
+        waiting.append((internal,end))
+        gap_rows.append({'geo_id':geo,'canonical_metric_key':'price_to_income','invalid_from':TRANSITION,'valid_from':end,'reason':'new_geography_basis_income_pending'})
+    for internal,end in waiting:
+        mask=features.geo_id.eq(internal) & (features.date>=TRANSITION)
+        if end is not None:mask &= features.date<pd.Timestamp(end)
+        features=features.loc[~mask].copy()
+    if gap_rows:
+        gaps=pd.DataFrame(gap_rows).drop_duplicates()
+        events=gaps if events.empty else pd.concat([events,gaps],ignore_index=True)
     normalized=normalize_features(features,config=config,normalization_path=CONFIG_DIR/'normalization_registry.csv') if not features.empty else pd.DataFrame()
     metrics=score_metrics(normalized,config=config) if not normalized.empty else pd.DataFrame()
     if metrics.empty:raise ValueError('no mature Local metric scores')
@@ -156,12 +175,19 @@ def segmented_features(combined, review, config, *, omissions=(), mapping=()):
     for row in aligned.itertuples():
         info=lookup.get(row.geo_id);date=pd.Timestamp(row.evaluation_date)
         keep.append(not info or ((info[3] is None or date>=info[3]) and (info[4] is None or date<info[4])))
-    aligned=aligned.loc[keep].copy()
+    # A full-history screen-pass segment remains comparable for feature and
+    # normalization history, but an old-basis score is not current evidence
+    # after the transition. It may resume only with a new-basis metric score.
+    old_basis=(aligned.canonical_metric_key.isin(ACS_KEYS)
+               & (pd.to_datetime(aligned.metric_date)<TRANSITION)
+               & (pd.to_datetime(aligned.evaluation_date)>=TRANSITION))
+    basis_suppressed=aligned.loc[old_basis].copy()
+    aligned=aligned.loc[np.asarray(keep) & ~old_basis].copy()
     def restore(frame):
         out=frame.copy();out['continuity_segment']=out.geo_id.map(lambda g:lookup[g][1] if g in lookup else 'redfin')
         out['geo_id']=out.geo_id.map(lambda g:lookup[g][0] if g in lookup else g)
         return out
-    return source,lineage,restore(features),restore(normalized),restore(metrics),restore(aligned),events
+    return source,lineage,restore(features),restore(normalized),restore(metrics),restore(aligned),events,restore(basis_suppressed)
 
 
 def contributions(normalized, aligned, dimensions, axes, config):
@@ -178,7 +204,7 @@ def contributions(normalized, aligned, dimensions, axes, config):
 
 
 def calculate(eligible,combined,review,config,*,omissions=(),mapping=()):
-    source,derived_lineage,features,normalized,metrics,aligned,events=segmented_features(combined,review,config,omissions=omissions,mapping=mapping)
+    source,derived_lineage,features,normalized,metrics,aligned,events,basis_suppressed=segmented_features(combined,review,config,omissions=omissions,mapping=mapping)
     dimensions=score_dimensions(aligned,config=config,model='local');axes=score_axes(dimensions,config=config)
     coords=build_coordinates(axes);geometry=assign_geometry(coords);assignments=assign_regimes(geometry,regime_type='local')
     fc,mc,dc=contributions(normalized,aligned,dimensions,axes,config)
@@ -188,7 +214,7 @@ def calculate(eligible,combined,review,config,*,omissions=(),mapping=()):
         counts=frame[['geo_id']].drop_duplicates().merge(cohort,on='geo_id',how='left').groupby('cohort').size()
         stages.extend({'stage':name,'cohort':k,'geographies':int(v)} for k,v in counts.items())
     fresh=evaluate_derived_input_freshness(derived_lineage,policy_path=FRESHNESS) if not derived_lineage.empty else {'component_status':pd.DataFrame(),'derived_status':pd.DataFrame()}
-    return {'eligible_geographies':eligible,'continuity_cohorts':review,'invalidation_windows':events,'source_metrics':source,'derived_lineage':derived_lineage,'features':features,'normalized_features':normalized,'metric_scores':metrics,'aligned_metric_scores':aligned,'dimension_scores':dimensions,'axis_scores':axes,'coordinates':coords,'geometry':geometry,'regime_assignments':assignments,'feature_contributions':fc,'metric_contributions':mc,'dimension_contributions':dc,'coverage_by_cohort':pd.DataFrame(stages),'freshness_components':fresh['component_status'],'freshness_derived':fresh['derived_status']}
+    return {'eligible_geographies':eligible,'continuity_cohorts':review,'invalidation_windows':events,'basis_carry_forward_suppression':basis_suppressed,'source_metrics':source,'derived_lineage':derived_lineage,'features':features,'normalized_features':normalized,'metric_scores':metrics,'aligned_metric_scores':aligned,'dimension_scores':dimensions,'axis_scores':axes,'coordinates':coords,'geometry':geometry,'regime_assignments':assignments,'feature_contributions':fc,'metric_contributions':mc,'dimension_contributions':dc,'coverage_by_cohort':pd.DataFrame(stages),'freshness_components':fresh['component_status'],'freshness_derived':fresh['derived_status']}
 
 
 def run(*,db_path,inventory_path,mapping_path,evidence_path,acceptance_path,run_id,artifact_root):
