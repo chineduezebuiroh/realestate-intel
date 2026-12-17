@@ -43,3 +43,7 @@ PYTHONPATH=. python -m scripts.package_local_lc1 \
 ```
 
 The archive must not already exist; the packager checks all review hashes and uses deterministic ZIP member metadata. Fixture tests are not real-data results. Review responsiveness, stability and coverage jointly, inspect missingness and cohort/reference evidence, and make any subsequent decision separately. The deferred Demand-axis dynamic-range investigation is not this campaign.
+
+### Matched-support comparison
+
+Available-case diagnostics remain descriptive and retain new and lost observations. Matched diagnostics use the intersection of valid metric-score geography, metric and calendar-month keys across MA6, MA9 and MA12 within each family. Raw-cycle correlation and turning comparisons further require a valid raw-cycle observation. Market statistics, paired challenger-minus-MA12 differences, medians across markets, valid-market counts and observation counts are reported separately. Matched-support reference-market and monthly median charts accompany the available-case charts. The latest 36-month period is anchored to the August 31, 2026 cutoff, which also applies to coverage and maturity tables; full incumbent reconciliation remains unfiltered. Event calculations split at missing months and governed price-to-income continuity breaks; gaps do not represent consecutive months. These comparisons do not select a winner.
