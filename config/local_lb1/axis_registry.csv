@@ -1,0 +1,4 @@
+axis,dimension,dimension_weight,enabled,notes
+demand,price,0.7,true,Provisional Macro relative weights
+demand,affordability,0.3,true,Provisional Macro relative weights
+supply,supply,1.0,true,Inventory
