@@ -37,7 +37,7 @@ def test_config_carries_macro_features_and_context_excluded_from_axes():
 
 
 def test_segment_reset_alignment_and_zero_safety():
-    data,review=synthetic();cfg=load_config();source,lineage,features,normalized,metrics,aligned,_=segmented_features(data,review,cfg)
+    data,review=synthetic();cfg=load_config();source,lineage,features,normalized,metrics,aligned,_,_=segmented_features(data,review,cfg)
     assert set(features.canonical_metric_key)>={'population','median_household_income','price_to_income'}
     assert np.isfinite(features.raw_feature_value).all()
     material=review.iloc[1].geo_id;passed=review.iloc[0].geo_id;discontinued=review.iloc[3].geo_id
@@ -96,7 +96,7 @@ def test_income_omission_blocks_derived_and_aligned_carry():
     from sources.census_acs.local_zcta import native_id
     omissions=[{'native_geo_id':native_id('20019',2016),'vintage':2016,'variable':'B19013_001E','classification':'provider_null'}]
     mapping=[{'zcta_geo_id':native_id('20019',2016),'acs_vintage':2016,'zip_geo_id':geo}]
-    _,lineage,features,normalized,metrics,aligned,events=segmented_features(data,review,load_config(),omissions=omissions,mapping=mapping)
+    _,lineage,features,normalized,metrics,aligned,events,_=segmented_features(data,review,load_config(),omissions=omissions,mapping=mapping)
     target=aligned[(aligned.geo_id==geo)&aligned.canonical_metric_key.isin(['median_household_income','price_to_income'])]
     assert target[(target.evaluation_date>=pd.Timestamp('2016-12-31'))&(target.evaluation_date<pd.Timestamp('2017-12-31'))].empty
     assert not events.empty
@@ -150,9 +150,81 @@ def test_read_only_comparison_preserves_reference_selection(tmp_path):
         store.initialize_run(rid,experiment_id='fixture',metadata={'serving_db_sha256':'frozen'})
         for name,frame in frames.items():store.write_dataframe(rid,name,frame)
         store.update_manifest(rid,status='complete')
-    selection=tmp_path/'lb0-6.csv';selection.write_text('geo_id,selection_group\n20019_district_of_columbia_dc__zip,core\n20020_district_of_columbia_dc__zip,stress\n')
+    selection=tmp_path/'lb0-6.csv';selection.write_bytes(Path('tests/fixtures/local_lb1/reference_market_manifest.csv').read_bytes())
     original=selection.read_bytes()
     result=run_review(lb0_root=tmp_path/'runs',lb0_id='baseline',lb1_root=tmp_path/'runs',lb1_id='candidate',reference_manifest=selection,output=tmp_path/'review')
     assert result['cutoff']=='2026-08-31' and not result['point_in_time_reconstruction']
     assert selection.read_bytes()==original and (tmp_path/'review'/'persistence_and_transitions.csv').exists()
+    selected=pd.read_csv(tmp_path/'review'/'reference_selection.csv',dtype=str).fillna('');expected=pd.read_csv(selection,dtype=str).fillna('')
+    assert len(selected)==18
+    pd.testing.assert_frame_equal(selected[expected.columns],expected)
     with pytest.raises(FileExistsError):run_review(lb0_root=tmp_path/'runs',lb0_id='baseline',lb1_root=tmp_path/'runs',lb1_id='candidate',reference_manifest=selection,output=tmp_path/'review')
+
+
+def test_basis_transition_blocks_old_income_and_alignment_for_both_cohorts():
+    data,review=synthetic()
+    # Remove unrelated zero-income interruption to isolate geography behavior.
+    data.loc[data.canonical_metric_key.eq('median_household_income') & data.value.eq(0),'value']=35000
+    source,lineage,features,normalized,metrics,aligned,events,suppressed=segmented_features(data,review,load_config())
+    for geo in review.geo_id.iloc[:2]:
+        income=lineage[(lineage.geo_id==geo)&lineage.component_metric_key.eq('median_household_income')]
+        assert not ((pd.to_datetime(income.component_source_date).dt.year<=2020)&(pd.to_datetime(income.date).dt.year>=2021)).any()
+        target=aligned[(aligned.geo_id==geo)&aligned.canonical_metric_key.isin(['population','median_household_income','price_to_income'])]
+        assert not ((target.metric_date<pd.Timestamp('2021-01-01'))&(target.evaluation_date>=pd.Timestamp('2021-01-01'))).any()
+        assert not suppressed[suppressed.geo_id.eq(geo)].empty
+        for frame,col in ((features,'date'),(normalized,'date'),(aligned,'evaluation_date')):
+            selected=frame[(frame.geo_id==geo)&frame.canonical_metric_key.isin(['median_household_income','price_to_income'])]
+            assert selected[(selected[col]>=pd.Timestamp('2021-01-01'))&(selected[col]<pd.Timestamp('2021-12-31'))].empty
+    passed=review.iloc[0].geo_id
+    assert set(features[(features.geo_id==passed)&features.canonical_metric_key.eq('population')].continuity_segment)=={'full'}
+    assert not normalized[(normalized.geo_id==passed)&normalized.canonical_metric_key.eq('population')&(normalized.date.dt.year==2021)].empty
+
+
+def test_four_new_basis_annual_vintages_do_not_reach_eight_observation_maturity():
+    data,review=synthetic();geo=review.iloc[1].geo_id
+    _,_,_,normalized,_,_,_,_=segmented_features(data,review,load_config())
+    after=normalized[(normalized.geo_id==geo)&normalized.canonical_metric_key.isin(['population','median_household_income'])&(normalized.date.dt.year>=2021)]
+    assert after.empty
+
+
+def test_actual_reference_manifest_schema_preserves_all_rows():
+    from scripts.review_local_lb1 import references
+    path=Path('tests/fixtures/local_lb1/reference_market_manifest.csv');before=path.read_bytes()
+    expected=pd.read_csv(path,dtype=str).fillna('');actual=references(path)
+    assert len(actual)==18 and set(actual.reference_role)=={'core','core_candidate','stress_test'}
+    pd.testing.assert_frame_equal(actual[expected.columns],expected)
+    assert actual.selection_group.tolist()==expected.reference_role.tolist() and path.read_bytes()==before
+
+
+def test_controlled_lb0_equivalence_for_redfin_supply_and_never_matched():
+    from regime.local_lb0 import load_local_config
+    from regime._01_feature_engine import build_canonical_source_metrics_with_lineage,build_feature_matrix_with_lineage
+    from regime._02_feature_normalizer import normalize_features
+    from regime._03_metric_scorer import score_metrics
+    from regime._04_asof_aligner import align_metric_scores_asof
+    from regime._07_coordinate_engine import build_coordinates
+    from regime._08_geometry_engine import assign_geometry
+    from regime._09_regime_assignment import assign_regimes
+    data,review=synthetic();never='20003_district_of_columbia_dc__zip'
+    cloned=data[(data.geo_id==review.iloc[0].geo_id)&data.canonical_metric_key.isin(['median_sale_price','median_ppsf','active_inventory'])].copy();cloned['geo_id']=never
+    data=pd.concat([data,cloned],ignore_index=True);review=pd.concat([review,pd.DataFrame([{'geo_id':never,'cohort':'never_matched'}])],ignore_index=True)
+    eligible=pd.DataFrame({'geo_id':review.geo_id,'geo_name':review.geo_id});lb1=calculate(eligible,data,review,load_config())
+    cfg=load_local_config();redfin=data[data.canonical_metric_key.isin(['median_sale_price','median_ppsf','active_inventory'])].copy()
+    source,lineage=build_canonical_source_metrics_with_lineage(config=cfg,serving_observations=redfin)
+    feats,_=build_feature_matrix_with_lineage(config=cfg,canonical_observations=source,derived_metric_lineage=lineage)
+    norm=normalize_features(feats,config=cfg,normalization_path='config/local_lb0/normalization_registry.csv')
+    native=score_metrics(norm,config=cfg);aligned=align_metric_scores_asof(native,local_geo_ids=set(review.geo_id))
+    dims=score_dimensions(aligned,config=cfg,model='local');axes=score_axes(dims,config=cfg)
+    lb0_coordinates=build_coordinates(axes)
+    assignments=assign_regimes(assign_geometry(lb0_coordinates),regime_type='local')
+    keys=['geo_id','date','canonical_metric_key'];cols=keys+['metric_score']
+    l1=lb1['metric_scores'];l1=l1[l1.canonical_metric_key.isin(['median_sale_price','median_ppsf','active_inventory'])]
+    pd.testing.assert_frame_equal(native[cols].sort_values(keys).reset_index(drop=True),l1[cols].sort_values(keys).reset_index(drop=True),check_exact=True)
+    keys=['geo_id','date'];l0s=axes[axes.axis.eq('supply')][keys+['axis_score']];l1s=lb1['axis_scores'][lb1['axis_scores'].axis.eq('supply')][keys+['axis_score']]
+    pd.testing.assert_frame_equal(l0s.sort_values(keys).reset_index(drop=True),l1s.sort_values(keys).reset_index(drop=True),check_exact=True)
+    coord_cols=keys+['x_supply','y_demand','radius','angle_degrees']
+    pd.testing.assert_frame_equal(lb0_coordinates[lb0_coordinates.geo_id.eq(never)][coord_cols].sort_values(keys).reset_index(drop=True),lb1['coordinates'][lb1['coordinates'].geo_id.eq(never)][coord_cols].sort_values(keys).reset_index(drop=True),check_exact=True)
+    cols=keys+['major_regime','minor_regime','supply_pressure_score','demand_strength_score']
+    a=assignments[assignments.geo_id.eq(never)][cols].sort_values(keys).reset_index(drop=True)
+    b=lb1['regime_assignments'][lb1['regime_assignments'].geo_id.eq(never)][cols].sort_values(keys).reset_index(drop=True)
+    pd.testing.assert_frame_equal(a,b,check_exact=True)
