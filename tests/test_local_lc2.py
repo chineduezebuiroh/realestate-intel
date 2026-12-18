@@ -61,6 +61,7 @@ def test_review_controls_and_same_window_support(data,tmp_path):
     assert set(result['matched_candidate_metrics'].scenario_id)=={f'LC2-{p}{n}' for p in ('P','I') for n in range(5)}
     assert set(result['common_new_lost_metrics'].coverage_status)=={'common'}
     assert len(result['reference_selection'])==len(ref)
+    assert set(result['reference_group_statistics'].reference_role)=={'core'}
     assert not result['matched_market_statistics'].duplicated(['scenario_id','metric','geo_id','period','comparison_index']).any()
     assert set(result['cross_window_metric_comparison'].control)=={'LC2-P0','LC2-I-MA12'}
     assert not result['classification_boundary_comparison'].scenario_id.isin(['LC2-P-MA9','LC2-I-MA12']).any()
