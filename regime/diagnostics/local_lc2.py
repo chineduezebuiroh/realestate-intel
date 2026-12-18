@@ -118,7 +118,10 @@ def review(candidates,review,reference,volume):
         q=a[cols].merge(b[cols],on=keys,how='outer',suffixes=('_control','_candidate'),indicator=True);q['scenario_id']=sid
         for col in ('x_supply','y_demand','radius','distance_to_boundary_degrees'):q[col+'_delta']=q[col+'_candidate']-q[col+'_control']
         q['major_changed']=q.major_regime_control.ne(q.major_regime_candidate)&q._merge.eq('both');q['minor_changed']=q.minor_regime_control.ne(q.minor_regime_candidate)&q._merge.eq('both');detail.append(q.drop(columns='_merge'))
-    out['classification_boundary_comparison']=pd.concat(detail,ignore_index=True)
+    all_boundaries=pd.concat(detail,ignore_index=True)
+    cross_window=all_boundaries.scenario_id.isin(['LC2-P-MA9','LC2-I-MA12'])
+    out['classification_boundary_comparison']=all_boundaries[~cross_window].copy()
+    out['cross_window_classification_comparison']=all_boundaries[cross_window].copy()
     for stage,key,value in [('dimension_scores','dimension','dimension_score'),('axis_scores','axis','axis_score')]:
         pairs=[]
         for sid,result in candidates.items():
@@ -127,7 +130,9 @@ def review(candidates,review,reference,volume):
             a=a[pd.to_datetime(a.date).le(CUTOFF)];b=b[pd.to_datetime(b.date).le(CUTOFF)]
             q=a[keys+[value]].merge(b[keys+[value]],on=keys,how='outer',suffixes=('_control','_candidate'),indicator=True)
             q['scenario_id']=sid;q['control']=control_id;q['comparison_type']='cross_window' if sid in ('LC2-P-MA9','LC2-I-MA12') else 'same_window';q['delta']=q[value+'_candidate']-q[value+'_control'];pairs.append(q.drop(columns='_merge'))
-        out[stage+'_differences']=pd.concat(pairs,ignore_index=True)
+        all_pairs=pd.concat(pairs,ignore_index=True)
+        out[stage+'_differences']=all_pairs[all_pairs.comparison_type.eq('same_window')].copy()
+        out['cross_window_'+stage+'_differences']=all_pairs[all_pairs.comparison_type.eq('cross_window')].copy()
     from regime.diagnostics.capital_markets_ma import detect_turning_points,match_turning_points
     event_rows=[];matched=out['matched_candidate_metrics'].drop_duplicates(['scenario_id','geo_id','date','canonical_metric_key'])
     for (sid,geo,metric),g in matched.groupby(['scenario_id','geo_id','canonical_metric_key'],sort=True):
