@@ -106,6 +106,13 @@ def review(candidates,review,reference,volume):
     # chronology per scenario so chart lines cannot jump backward in time.
     for name,keys in [('candidate_metrics',['scenario_id','geo_id','date','canonical_metric_key']),('matched_candidate_metrics',['scenario_id','geo_id','date','canonical_metric_key']),('feature_anatomy',['scenario_id','geo_id','date','canonical_metric_key','feature_key']),('axis_chronology',['scenario_id','geo_id','date','axis']),('coordinate_chronology',['scenario_id','geo_id','date']),('regime_chronology',['scenario_id','geo_id','date'])]:
         out[name]=out[name].drop_duplicates(keys).reset_index(drop=True)
+    raw_features=[]
+    for sid,result in candidates.items():
+        if sid in ('LC2-P-MA9','LC2-I-MA12'):continue
+        family='price_affordability' if '-P' in sid else 'inventory'
+        f=result['features'];f=f[f.canonical_metric_key.isin(FAMILIES[family]) & pd.to_datetime(f.date).le(CUTOFF)].copy()
+        f['scenario_id']=sid;raw_features.append(f)
+    out['raw_feature_chronology']=pd.concat(raw_features,ignore_index=True)
     # Exact same-window feature sets make all five candidates share support;
     # cross-window observations are reported separately from these pairs.
     cross=[]
@@ -185,6 +192,12 @@ def write_decomposition_charts(tables,output):
     """Show the raw/normalized signal and weighted decomposition per reference."""
     from regime.diagnostics.price_final_ma_calibration import _svg
     anatomy=tables['feature_anatomy'];ref=set(tables['reference_selection'].geo_id);plots=[]
+    raw=tables['raw_feature_chronology']
+    for (sid,geo,metric),part in raw[raw.geo_id.isin(ref)].groupby(['scenario_id','geo_id','canonical_metric_key'],sort=True):
+        series=[(str(key),q[['date','raw_feature_value']].rename(columns={'raw_feature_value':'value'}).dropna()) for key,q in part.groupby('feature_key')]
+        series=[(key,q) for key,q in series if not q.empty]
+        if series:
+            name=f'{metric}__{geo}__{sid}__raw_full_history.svg';_svg(output/name,series,f'{geo}: {metric} {sid} raw features including immature history');plots.append(name)
     unique=anatomy.drop_duplicates(['scenario_id','geo_id','date','canonical_metric_key','feature_key'])
     for (sid,geo,metric),part in unique[unique.geo_id.isin(ref)].groupby(['scenario_id','geo_id','canonical_metric_key'],sort=True):
         for column,label in [('raw_feature_value','raw_feature'),('feature_score','normalized_feature'),('weighted_contribution','weighted_feature')]:
