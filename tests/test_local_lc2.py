@@ -45,6 +45,7 @@ def test_same_window_features_and_opposite_axes(data):
 def test_review_controls_and_same_window_support(data,tmp_path):
     from regime.diagnostics.local_lc1 import review_tables
     eligible,source,cohorts,base,inc=data
+    cohorts=cohorts.copy();cohorts['candidate_vintages']=[[2019,2020] for _ in range(len(cohorts))]
     control=controls(eligible,source,cohorts,base,incumbent=inc)
     proxy={}
     for family,prefix in [('price_affordability','P'),('inventory','I')]:
