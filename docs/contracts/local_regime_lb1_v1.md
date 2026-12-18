@@ -40,3 +40,7 @@ PYTHONPATH=. python -m scripts.review_local_lb1 \
 ```
 
 The report applies the explicit 2026-08-31 evaluation cutoff. It exports cohort coverage, native versus aligned coverage and metric age, freshness, feature/metric/dimension weights and contributions, Market Context profiles, coordinate and regime comparisons, consecutive-month transition frequency and persistence, and reference-market feature/score trajectories. Reference selection labels distinguish core from sparse stress groups when provided by the original manifest. Missing rows and immature components must be reported, not backfilled. The report is descriptive and is not evidence of point-in-time reconstruction or causal, investment, or calibration claims.
+
+## Accepted L-B1 closeout
+
+PR #326 merged at `66ec53af`; tested tree `47b970a9b1761a8d192f1daf3cb812bcde8ed10d`. The accepted experimental run `local_lb1_august_2026_r3_v1` retained 139 eligible ZIPs, classified 109, and shared 13,478 regime assignments with L-B0. All 39,748 native Redfin metric scores and 13,645 Supply-axis observations were exactly preserved. For never-matched ACS markets, the maximum stored Demand delta was approximately 1.11e-16 from floating-point rounding, with no changed regime labels. August coverage was 96 classified markets with Affordability and 74 with Market Context. These independently reviewed results do not imply point-in-time reconstruction. L-C1 is the next bounded Local window review; no Macro calibration decision is reopened.

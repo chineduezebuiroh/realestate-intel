@@ -279,7 +279,13 @@ The emphasis remains on isolated, evidence-driven changes rather than broad feat
 
 # Section 6 - Future Roadmap
 
-The following work is deferred and does not interrupt or reorder active implementation gates. The critical path remains: complete ACS5 ZCTA integration; execute and compare L-B1; complete Local calibration and production integration; and address shared historical integrity and engine validation requirements. These gates govern subsequent research and do not authorize changes to current production policies.
+## Local L-B1 closeout and next gate
+
+PR #326 merged at `66ec53af` after testing tree `47b970a9b1761a8d192f1daf3cb812bcde8ed10d`. The accepted experimental run `local_lb1_august_2026_r3_v1` retained 139 eligible ZIPs and classified 109; 13,478 regime assignments shared keys with L-B0. It exactly preserved 39,748 native Redfin metric scores and 13,645 Supply-axis observations. Never-matched ACS markets showed only floating-point rounding differences (maximum stored Demand delta approximately 1.11e-16), with no changed regime labels. At the August cutoff, 96 classified markets had Affordability and 74 had Market Context. These results close the baseline review and do not establish point-in-time reconstruction.
+
+L-C1 evaluates Local MA6, MA9 and MA12 windows with fixed existing weights, separately for linked Price/Affordability and Inventory. It does not reopen Macro decisions or select a winner automatically. A later, explicitly deferred Demand-axis dynamic-range investigation should revisit prior Macro evidence and assess attenuation, cancellation, normalization and weighting against analytical quality and eventual forecasting usefulness. Greater range utilization alone is not an optimization objective. This investigation is outside L-C1.
+
+The following work is deferred and does not interrupt or reorder active implementation gates. The critical path remains: complete Local calibration and production integration; and address shared historical integrity and engine validation requirements. These gates govern subsequent research and do not authorize changes to current production policies.
 
 The intended architecture has three complementary layers at both Macro and Local scales, using shared infrastructure and geography-appropriate inputs:
 
