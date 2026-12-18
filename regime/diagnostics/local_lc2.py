@@ -156,6 +156,14 @@ def review(candidates,review,reference,volume):
         movement.append({'scenario_id':sid,'geo_id':geo,'metric':metric,'feature_key':key,'observations':len(g),'consecutive_moves':len(moves),'mean_absolute_contribution':g.weighted_contribution.abs().mean(),'mean_absolute_monthly_contribution_move':sum(moves)/len(moves) if moves else None})
     out['feature_contribution_movement']=pd.DataFrame(movement)
     stats=out['market_statistics'].copy()
+    reference_stats=stats.drop_duplicates(['scenario_id','metric','geo_id','period']).merge(reference,on='geo_id',how='inner')
+    summary_cols=['std','mean_abs_monthly_move','reversals','whipsaw_2m','whipsaw_3m','correlation']
+    group_cols=['scenario_id','metric','period','reference_role']
+    if not reference_stats.empty:
+        summary=reference_stats.groupby(group_cols,dropna=False)[summary_cols].median().reset_index()
+        count=reference_stats.groupby(group_cols,dropna=False).geo_id.nunique().reset_index(name='market_count')
+        out['reference_group_statistics']=summary.merge(count,on=group_cols)
+    else:out['reference_group_statistics']=pd.DataFrame(columns=group_cols+['market_count'])
     if not volume.empty:
         v=volume.copy();v=v[pd.to_datetime(v.date).le(CUTOFF)]
         med=v.groupby('geo_id').value.median().rename('median_sales').reset_index()
