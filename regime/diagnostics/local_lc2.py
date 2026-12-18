@@ -81,6 +81,10 @@ def review(candidates,review,reference,volume):
         for name,frame in tables.items():
             f=frame.copy();f['comparison_index']=i
             if 'scenario_id' in f:
+                # MA9 is only a duplicate adapter row; MA6 represents the
+                # actual challenger, and MA12 the actual same-window control.
+                f=f[~f.scenario_id.str.endswith('_ma9')].copy()
+                if i==0:f=f[~f.scenario_id.str.endswith('_ma6')].copy()
                 f['lc2_scenario']=f.scenario_id.map(lambda s:f'LC2-{"P" if s.startswith("price_") else "I"}{0 if s.endswith("ma12") else i}')
             # Proxy IDs are internal labels for the L-C1 comparison machinery.
             if 'candidate_window' in f:f=f[f.candidate_window.eq(6)].copy()
