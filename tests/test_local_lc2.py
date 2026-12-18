@@ -59,7 +59,10 @@ def test_review_controls_and_same_window_support(data,tmp_path):
     result=review(all_candidates,cohorts,ref,volume)
     assert set(result['matched_candidate_metrics'].scenario_id)=={f'LC2-{p}{n}' for p in ('P','I') for n in range(5)}
     assert set(result['common_new_lost_metrics'].coverage_status)=={'common'}
+    assert len(result['reference_selection'])==len(ref)
     assert set(result['cross_window_metric_comparison'].control)=={'LC2-P0','LC2-I-MA12'}
+    assert not result['classification_boundary_comparison'].scenario_id.isin(['LC2-P-MA9','LC2-I-MA12']).any()
+    assert set(result['cross_window_classification_comparison'].scenario_id)=={'LC2-P-MA9','LC2-I-MA12'}
     assert 'distance_to_boundary_degrees_delta' in result['classification_boundary_comparison']
     assert set(result['turning_point_event_receipts'].event_kind)<= {'matched','raw_unmatched','score_unmatched'}
     from regime.diagnostics.local_lc1 import write_review
