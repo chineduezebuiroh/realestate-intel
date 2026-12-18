@@ -1,6 +1,7 @@
 """Bounded Local feature-weight campaign; delegates scoring and review to L-C1."""
 from __future__ import annotations
 import pandas as pd
+import numpy as np
 from regime._00_config_loader import RegimeConfig, validate_regime_config
 from regime.diagnostics.local_lc1 import (CUTOFF, FAMILIES, STAGES, _isolate,
     candidate_config, compare_frames, review_tables, _continuity_segments, _runs, _periods)
@@ -68,8 +69,45 @@ def control_reconciliation(control,lc1):
     return pd.DataFrame(rows)
 
 
+def validate_same_window_support(candidates):
+    """Positive weights must not change the valid native metric key surface."""
+    keys=['geo_id','date','canonical_metric_key'];rows=[]
+    for family,prefix in [('price_affordability','P'),('inventory','I')]:
+        surfaces=[]
+        for n in range(5):
+            sid=f'LC2-{prefix}{n}';q=candidates[sid]['metric_scores'];q=q[q.canonical_metric_key.isin(FAMILIES[family])].copy()
+            q=q[pd.to_numeric(q.metric_score,errors='coerce').map(np.isfinite)]
+            if q.duplicated(keys).any():raise ValueError('duplicate metric score key')
+            surfaces.append(pd.MultiIndex.from_frame(q[keys]))
+        for n,surface in enumerate(surfaces):
+            if len(surface)!=len(surfaces[0]) or not surface.difference(surfaces[0]).empty or not surfaces[0].difference(surface).empty:
+                raise ValueError(f'same-window valid metric support differs: LC2-{prefix}{n}')
+            rows.append({'scenario_id':f'LC2-{prefix}{n}','control':f'LC2-{prefix}0','valid_metric_keys':len(surface),'identical':True})
+    return pd.DataFrame(rows)
+
+
+def turn_receipts(raw,score):
+    """One forward match; every qualified point appears exactly once."""
+    from regime.diagnostics.capital_markets_ma import match_turning_points
+    matched=match_turning_points(raw,score,3).copy()
+    matched['event_kind']=np.where(matched.matched,'matched',np.where(matched.incumbent_date.notna() & matched.challenger_date.isna(),'raw_unmatched',np.where(matched.incumbent_date.isna() & matched.challenger_date.notna(),'score_unmatched','invalid')))
+    if matched.event_kind.eq('invalid').any() or (matched.matched & (matched.incumbent_date.isna() | matched.challenger_date.isna())).any():raise ValueError('invalid turning-point receipt')
+    raw_count=int(raw.qualified.sum()) if not raw.empty else 0;score_count=int(score.qualified.sum()) if not score.empty else 0
+    counts=matched.event_kind.value_counts()
+    if counts.get('matched',0)+counts.get('raw_unmatched',0)!=raw_count or counts.get('matched',0)+counts.get('score_unmatched',0)!=score_count:raise ValueError('turning-point receipt count mismatch')
+    return matched
+
+
+def scenario_window(sid):
+    if sid=='LC2-P-MA9':return 9
+    if sid=='LC2-I-MA12':return 12
+    if str(sid).startswith('LC2-P'):return 12
+    if str(sid).startswith('LC2-I'):return 9
+    raise ValueError(f'unknown scenario {sid}')
+
 def review(candidates,review,reference,volume):
     """Reuse L-C1 paired/matched statistics without a Cartesian policy grid."""
+    support=validate_same_window_support(candidates)
     buckets={}
     for i in range(5):
         proxy={}
@@ -99,7 +137,9 @@ def review(candidates,review,reference,volume):
         if 'candidate_window' in f:
             f['candidate_id']=[f"LC2-{'P' if fam=='price_affordability' else 'I'}{idx}" for fam,idx in zip(f.family,f.comparison_index)]
             f['candidate_window']=f.family.map({'price_affordability':12,'inventory':9})
-        if name=='coverage_maturity':f['minimum_valid_months']=f.scenario_id.map(lambda sid:__import__('regime.calendar_ma',fromlist=['minimum_valid_observations']).minimum_valid_observations(12 if '-P' in sid else 9))
+        if 'ma_months' in f and 'scenario_id' in f:f['ma_months']=f.scenario_id.map(scenario_window)
+        if name=='coverage_maturity':f['minimum_valid_months']=f.scenario_id.map(lambda sid:__import__('regime.calendar_ma',fromlist=['minimum_valid_observations']).minimum_valid_observations(scenario_window(sid)))
+    out['same_window_support']=support
     for name in ('reference_selection','continuity_cohorts','raw_cycle_reference','reported_transaction_volume'):
         out[name]=out[name][out[name].comparison_index.eq(0)].drop(columns='comparison_index').reset_index(drop=True)
     # Controls and paired proxies recur across comparisons; retain one native
@@ -125,10 +165,10 @@ def review(candidates,review,reference,volume):
     out['cross_window_metric_comparison']=pd.concat(cross,ignore_index=True)
     detail=[]
     for sid,result in candidates.items():
-        family='price_affordability' if '-P' in sid else 'inventory';baseline=candidates['LC2-P0' if family=='price_affordability' else 'LC2-I0']
+        family='price_affordability' if '-P' in sid else 'inventory';control_id='LC2-P0' if family=='price_affordability' else ('LC2-I-MA12' if sid=='LC2-I-MA12' else 'LC2-I0');challenger_id='LC2-I0' if sid=='LC2-I-MA12' else sid;baseline=candidates[control_id];result=candidates[challenger_id]
         keys=['geo_id','date'];a=baseline['geometry'];b=result['geometry'];a=a[pd.to_datetime(a.date)<=CUTOFF];b=b[pd.to_datetime(b.date)<=CUTOFF]
         cols=keys+['x_supply','y_demand','radius','distance_to_boundary_degrees','major_regime','minor_regime']
-        q=a[cols].merge(b[cols],on=keys,how='outer',suffixes=('_control','_candidate'),indicator=True);q['scenario_id']=sid
+        q=a[cols].merge(b[cols],on=keys,how='outer',suffixes=('_control','_candidate'),indicator=True);q['scenario_id']=sid;q['control']=control_id;q['challenger']=challenger_id
         for col in ('x_supply','y_demand','radius','distance_to_boundary_degrees'):q[col+'_delta']=q[col+'_candidate']-q[col+'_control']
         q['major_changed']=q.major_regime_control.ne(q.major_regime_candidate)&q._merge.eq('both');q['minor_changed']=q.minor_regime_control.ne(q.minor_regime_candidate)&q._merge.eq('both');detail.append(q.drop(columns='_merge'))
     all_boundaries=pd.concat(detail,ignore_index=True)
@@ -139,26 +179,29 @@ def review(candidates,review,reference,volume):
         pairs=[]
         for sid,result in candidates.items():
             family='price_affordability' if '-P' in sid else 'inventory';control_id='LC2-P0' if family=='price_affordability' else 'LC2-I0'
-            a=candidates[control_id][stage];b=result[stage];keys=['geo_id','date',key]
+            challenger_id=sid
+            if sid=='LC2-I-MA12':control_id='LC2-I-MA12';challenger_id='LC2-I0'
+            a=candidates[control_id][stage];b=candidates[challenger_id][stage];keys=['geo_id','date',key]
             a=a[pd.to_datetime(a.date).le(CUTOFF)];b=b[pd.to_datetime(b.date).le(CUTOFF)]
             q=a[keys+[value]].merge(b[keys+[value]],on=keys,how='outer',suffixes=('_control','_candidate'),indicator=True)
-            q['scenario_id']=sid;q['control']=control_id;q['comparison_type']='cross_window' if sid in ('LC2-P-MA9','LC2-I-MA12') else 'same_window';q['delta']=q[value+'_candidate']-q[value+'_control'];pairs.append(q.drop(columns='_merge'))
+            q['scenario_id']=sid;q['control']=control_id;q['challenger']=challenger_id;q['comparison_type']='cross_window' if sid in ('LC2-P-MA9','LC2-I-MA12') else 'same_window';q['delta']=q[value+'_candidate']-q[value+'_control'];pairs.append(q.drop(columns='_merge'))
         all_pairs=pd.concat(pairs,ignore_index=True)
         out[stage+'_differences']=all_pairs[all_pairs.comparison_type.eq('same_window')].copy()
         out['cross_window_'+stage+'_differences']=all_pairs[all_pairs.comparison_type.eq('cross_window')].copy()
     from regime.diagnostics.capital_markets_ma import detect_turning_points,match_turning_points
-    event_rows=[];matched=out['matched_candidate_metrics'].drop_duplicates(['scenario_id','geo_id','date','canonical_metric_key'])
+    event_rows=[];turn_counts=[];matched=out['matched_candidate_metrics'].drop_duplicates(['scenario_id','geo_id','date','canonical_metric_key'])
     for (sid,geo,metric),g in matched.groupby(['scenario_id','geo_id','canonical_metric_key'],sort=True):
         for period,part in _periods(g):
             q=part.dropna(subset=['metric_score','oriented_raw_cycle'])
             for segment in _runs(q):
                 if len(segment)<5:continue
                 raw=detect_turning_points(segment,'oriented_raw_cycle',persistence=2);score=detect_turning_points(segment,'metric_score',persistence=2)
-                forward=match_turning_points(raw,score,3);reverse=match_turning_points(score,raw,3)
-                for r in forward.to_dict('records'):event_rows.append({'scenario_id':sid,'geo_id':geo,'metric':metric,'period':period,'event_kind':'matched' if r['matched'] else 'raw_unmatched',**r})
-                for r in reverse.to_dict('records'):
-                    if not r['matched']:event_rows.append({'scenario_id':sid,'geo_id':geo,'metric':metric,'period':period,'event_kind':'score_unmatched',**r})
+                receipts=turn_receipts(raw,score)
+                counts=receipts.event_kind.value_counts()
+                turn_counts.append({'scenario_id':sid,'geo_id':geo,'metric':metric,'period':period,'segment_start':segment.date.min(),'segment_end':segment.date.max(),'qualified_raw':int(raw.qualified.sum()) if not raw.empty else 0,'qualified_score':int(score.qualified.sum()) if not score.empty else 0,'matched':int(counts.get('matched',0)),'raw_unmatched':int(counts.get('raw_unmatched',0)),'score_unmatched':int(counts.get('score_unmatched',0))})
+                for r in receipts.to_dict('records'):event_rows.append({'scenario_id':sid,'geo_id':geo,'metric':metric,'period':period,**r})
     out['turning_point_event_receipts']=pd.DataFrame(event_rows,columns=['scenario_id','geo_id','metric','period','event_kind','turning_point_type','incumbent_date','challenger_date','signed_delay_months','matched'])
+    out['turning_point_reconciliation']=pd.DataFrame(turn_counts,columns=['scenario_id','geo_id','metric','period','segment_start','segment_end','qualified_raw','qualified_score','matched','raw_unmatched','score_unmatched'])
     anatomy=out['feature_anatomy'];anatomy=_continuity_segments(anatomy,review,candidates['LC2-P0']['invalidation_windows'])
     movement=[]
     for (sid,geo,metric,key),g in anatomy.drop_duplicates(['scenario_id','geo_id','date','canonical_metric_key','feature_key']).groupby(['scenario_id','geo_id','canonical_metric_key','feature_key']):
@@ -208,3 +251,12 @@ def write_decomposition_charts(tables,output):
             name=f'{metric}__{geo}__{sid}__{label}.svg';_svg(output/name,series,f'{geo}: {metric} {sid} {label}');plots.append(name)
     with (output/'index.html').open('a',encoding='utf-8') as page:
         page.write('<h2>L-C2 feature decomposition</h2>'+''.join(f'<p><a href="{p}">{p}</a></p>' for p in plots))
+
+
+def annotate_chart_labels(output):
+    """Label plotted scenario IDs with their actual structural window."""
+    import re
+    pattern=re.compile(r'LC2-(?:P-MA9|I-MA12|[PI][0-4])(?![A-Za-z0-9-])')
+    for path in output.glob('*.svg'):
+        contents=path.read_text(encoding='utf-8')
+        path.write_text(pattern.sub(lambda m:f'{m.group()} (MA{scenario_window(m.group())})',contents),encoding='utf-8')
