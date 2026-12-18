@@ -15,7 +15,7 @@ import pandas as pd
 import pyarrow
 from regime.artifacts import RegimeArtifactStore
 from regime.diagnostics.local_lc1 import STAGES,reconcile_incumbent,write_review
-from regime.diagnostics.local_lc2 import controls,candidates,control_reconciliation,review as campaign_review,write_decomposition_charts
+from regime.diagnostics.local_lc2 import controls,candidates,control_reconciliation,review as campaign_review,write_decomposition_charts,annotate_chart_labels
 from regime.local_acs5_input import compose_verified_inventory,verify_supplement_inventory
 from regime.local_lb1 import (CONFIG_FILES,EVIDENCE_SHA,GEO_MANIFEST,INVENTORY_ID,MAPPING_SHA,R3_SHA,
                               calculate,continuity_review,load_config)
@@ -25,7 +25,18 @@ from sources.census_acs.local_zcta import reconcile_observations
 from sources.census_acs.local_zcta_batch import load_acceptance
 
 BASELINE='local_lb1_august_2026_r3_v1'
+LC1_REVIEWED_MANIFEST_SHA256='7df56ac48fe4a85ed65e565608056622dfe1e5c7cef73b4006433370d011c640'
+LC1_REVIEWED_ARCHIVE_SHA256='0289ab570848f569060ee81df21ae7c4d4ee5f76b7af26dff09754d5bc70edbb'
 
+
+def verify_lc1_identity(lc1, claimed):
+    lc1=Path(lc1);path=lc1/'manifest.json'
+    if claimed!=LC1_REVIEWED_MANIFEST_SHA256 or sha256_file(path)!=LC1_REVIEWED_MANIFEST_SHA256:raise ValueError('L-C1 manifest identity mismatch')
+    prior=json.loads(path.read_text())
+    if prior.get('schema_version')!='local_lc1_review_v1' or prior.get('baseline_run_id')!=BASELINE:raise ValueError('incorrect L-C1 review')
+    files=prior.get('outputs',{})
+    if len(files)!=458 or any(Path(name).name!=name or not (lc1/name).is_file() or sha256_file(lc1/name)!=digest for name,digest in files.items()):raise ValueError('L-C1 review integrity failed')
+    return prior
 
 def run(*,baseline,db,inventory,mapping,evidence,acceptance,reference,lc1,lc1_manifest_sha256,output):
     baseline,db,inventory,mapping,evidence,acceptance,reference,lc1,output=map(Path,(baseline,db,inventory,mapping,evidence,acceptance,reference,lc1,output))
@@ -45,12 +56,7 @@ def run(*,baseline,db,inventory,mapping,evidence,acceptance,reference,lc1,lc1_ma
     reference_rows=references(reference)
     required={'geo_id','requested_zip','reference_role','origin','selection_reason','resolution_status'}
     if len(reference_rows)!=18 or not required<=set(reference_rows.columns) or set(reference_rows.reference_role)-{'core','core_candidate','stress_test'}:raise ValueError('complete 18-market L-B0.6 selection required')
-    lc1_manifest=lc1/'manifest.json'
-    if sha256_file(lc1_manifest)!=lc1_manifest_sha256:raise ValueError('L-C1 manifest identity mismatch')
-    prior=json.loads(lc1_manifest.read_text())
-    if prior.get('schema_version')!='local_lc1_review_v1' or prior.get('baseline_run_id')!=BASELINE:raise ValueError('incorrect L-C1 review')
-    files=prior.get('outputs',{})
-    if not files or any(Path(name).name!=name or not (lc1/name).is_file() or sha256_file(lc1/name)!=digest for name,digest in files.items()):raise ValueError('L-C1 review integrity failed')
+    prior=verify_lc1_identity(lc1,lc1_manifest_sha256)
     bound={'baseline_manifest_sha256':sha256_file(baseline/'manifest.json'),'serving_db_sha256':R3_SHA,'supplement_inventory_id':INVENTORY_ID,'mapping_sha256':MAPPING_SHA,'evidence_archive_sha256':EVIDENCE_SHA,'reference_manifest_sha256':sha256_file(reference),'config_hashes':config_hashes}
     if any(prior.get(k)!=v for k,v in bound.items()):raise ValueError('L-C1 input provenance mismatch')
     input_paths=sorted({p for root in (baseline,inventory.parent,lc1) for p in root.rglob('*') if p.is_file()}|{db,mapping,evidence,acceptance,reference})
@@ -86,8 +92,8 @@ def run(*,baseline,db,inventory,mapping,evidence,acceptance,reference,lc1,lc1_ma
     if before!={str(p):sha256_file(p) for p in input_paths} or not baseline_store.verify_run(BASELINE)['hash_matches'].all():raise ValueError('frozen input changed during review')
     output.parent.mkdir(parents=True,exist_ok=True)
     with tempfile.TemporaryDirectory(prefix='.lc2-',dir=output.parent) as tmp:
-        tmp=Path(tmp);write_review(tables,tmp);write_decomposition_charts(tables,tmp)
-        info={'schema_version':'local_lc2_review_v1','lc1_manifest_sha256':lc1_manifest_sha256,'baseline_run_id':BASELINE,'baseline_manifest_sha256':before[str(baseline/'manifest.json')],
+        tmp=Path(tmp);write_review(tables,tmp);write_decomposition_charts(tables,tmp);annotate_chart_labels(tmp)
+        info={'schema_version':'local_lc2_review_v1','lc1_manifest_sha256':lc1_manifest_sha256,'lc1_reviewed_archive_sha256':LC1_REVIEWED_ARCHIVE_SHA256,'baseline_run_id':BASELINE,'baseline_manifest_sha256':before[str(baseline/'manifest.json')],
             'serving_db_sha256':R3_SHA,'supplement_inventory_id':INVENTORY_ID,'mapping_sha256':MAPPING_SHA,'evidence_archive_sha256':EVIDENCE_SHA,
             'acceptance_identity':accepted['acceptance_identity'],'reference_manifest_sha256':before[str(reference)],'config_hashes':config_hashes,
             'git_sha':subprocess.run(['git','rev-parse','HEAD'],capture_output=True,text=True,check=True).stdout.strip(),
