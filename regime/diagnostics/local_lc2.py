@@ -96,6 +96,8 @@ def review(candidates,review,reference,volume):
             f['candidate_id']=[f"LC2-{'P' if fam=='price_affordability' else 'I'}{idx}" for fam,idx in zip(f.family,f.comparison_index)]
             f['candidate_window']=f.family.map({'price_affordability':12,'inventory':9})
         if name=='coverage_maturity':f['minimum_valid_months']=f.scenario_id.map(lambda sid:__import__('regime.calendar_ma',fromlist=['minimum_valid_observations']).minimum_valid_observations(12 if '-P' in sid else 9))
+    for name in ('reference_selection','continuity_cohorts','raw_cycle_reference','reported_transaction_volume'):
+        out[name]=out[name][out[name].comparison_index.eq(0)].drop(columns='comparison_index').reset_index(drop=True)
     # Controls and paired proxies recur across comparisons; retain one native
     # chronology per scenario so chart lines cannot jump backward in time.
     for name,keys in [('candidate_metrics',['scenario_id','geo_id','date','canonical_metric_key']),('matched_candidate_metrics',['scenario_id','geo_id','date','canonical_metric_key']),('feature_anatomy',['scenario_id','geo_id','date','canonical_metric_key','feature_key']),('axis_chronology',['scenario_id','geo_id','date','axis']),('coordinate_chronology',['scenario_id','geo_id','date']),('regime_chronology',['scenario_id','geo_id','date'])]:
