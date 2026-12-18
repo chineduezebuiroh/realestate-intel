@@ -67,6 +67,7 @@ def test_review_controls_and_same_window_support(data,tmp_path):
     assert not result['classification_boundary_comparison'].scenario_id.isin(['LC2-P-MA9','LC2-I-MA12']).any()
     assert set(result['cross_window_classification_comparison'].scenario_id)=={'LC2-P-MA9','LC2-I-MA12'}
     assert 'distance_to_boundary_degrees_delta' in result['classification_boundary_comparison']
+    assert len(result['raw_feature_chronology']) > len(result['feature_anatomy'].drop_duplicates(['scenario_id','geo_id','date','canonical_metric_key','feature_key']))
     assert set(result['turning_point_event_receipts'].event_kind)<= {'matched','raw_unmatched','score_unmatched'}
     from regime.diagnostics.local_lc1 import write_review
     from regime.diagnostics.local_lc2 import write_decomposition_charts
