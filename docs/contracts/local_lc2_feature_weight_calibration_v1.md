@@ -9,7 +9,7 @@ The closed grid uses Level/Short/Long weights:
 | Linked sale price, PPSF, price-to-income; MA12 | LC2-P0 35/20/45 | P1 35/10/55; P2 35/30/35; P3 25/20/55; P4 45/20/35 |
 | Inventory; MA9 | LC2-I0 40/15/45 | I1 40/5/55; I2 40/25/35; I3 30/15/55; I4 50/15/35 |
 
-Price/Affordability MA9/35/20/45 and Inventory MA12/40/15/45 are separate cross-window controls, not members of a window-by-weight grid. No other weights, transformations, ACS policies, smoothing, maturity, normalization, metric or axis weights, missingness, geometry or freshness change. All three linked Price/Affordability series use identical candidate weights. Features and normalized scores must match the same-window control exactly; the untouched axis must also match exactly. L-B1 is fully reconciled before candidates. L-C1 published feature, metric, axis and coordinate controls are reconciled exactly before candidates. The accepted L-C1 review manifest hash is an explicit input; verify this hash against the independently reviewed local evidence before running.
+Price/Affordability MA9/35/20/45 and Inventory MA12/40/15/45 are separate cross-window controls, not members of a window-by-weight grid. No other weights, transformations, ACS policies, smoothing, maturity, normalization, metric or axis weights, missingness, geometry or freshness change. All three linked Price/Affordability series use identical candidate weights. Features and normalized scores must match the same-window control exactly; the untouched axis must also match exactly. L-B1 is fully reconciled before candidates. L-C1 published feature, metric, axis and coordinate controls are reconciled exactly before candidates. The independently reviewed L-C1 ZIP SHA-256 is `0289ab570848f569060ee81df21ae7c4d4ee5f76b7af26dff09754d5bc70edbb`; its manifest SHA-256 is `7df56ac48fe4a85ed65e565608056622dfe1e5c7cef73b4006433370d011c640`. All 458 manifest-recorded output hashes were independently verified. The runner pins that manifest and checks all 458 outputs.
 
 The L-C1 diagnostic primitives supply available-case and same-window matched-support evidence, per-market/pooled statistics and common/new/lost tables. Internal proxy labels make L-C1's three-way comparator operate on each candidate/control pair; exported scenario IDs use LC2 labels, while `comparison_index` identifies each paired review. Cross-window metric tables are separate. The August 31, 2026 cutoff and cutoff-anchored latest 36 months apply. Diagnostics split at missing calendar months and governed geography/income discontinuities. Outputs include features and normalized/weighted decomposition, contribution movements, correlations and cancellation, raw-cycle matched and unmatched turn receipts, distributional and market-level stability, scores, dimensions, axes, coordinates, major/minor labels and distance to boundaries. All 18 original reference records are preserved. Sales-volume quartiles are descriptive ranks, not exclusion rules; missing volume remains unclassified. Signed turn delays are descriptive and do not establish causality or publication-time reconstruction. Weights redistribute over available features using the existing scorer.
 
@@ -17,12 +17,7 @@ Treat volatility, turns, raw-cycle correlation, movement, and range as complemen
 
 ## Mac-local execution
 
-From a clean checkout of the tested PR head with the project environment active, first independently verify the accepted L-C1 review manifest hash. The following binds the local review bytes to this run; compare the printed hash with the independently reviewed identity before proceeding:
-
-```sh
-LC1_MANIFEST_SHA256=$(shasum -a 256 artifacts/local_regime_lc1/reviews/lc1_august_2026_r3_v1/manifest.json | awk '{print $1}')
-printf '%s\n' "$LC1_MANIFEST_SHA256"
-```
+From a clean checkout of the tested PR head with the project environment active, run:
 
 ```sh
 PYTHONPATH=. python -m scripts.run_local_lc2 \
@@ -34,7 +29,7 @@ PYTHONPATH=. python -m scripts.run_local_lc2 \
   --acceptance artifacts/lacs2b/acceptance-candidate.json \
   --reference-manifest artifacts/local_regime_l0/diagnostics/lb06_august_2026_r3_v1/reference_market_manifest.csv \
   --lc1 artifacts/local_regime_lc1/reviews/lc1_august_2026_r3_v1 \
-  --lc1-manifest-sha256 "$LC1_MANIFEST_SHA256" \
+  --lc1-manifest-sha256 7df56ac48fe4a85ed65e565608056622dfe1e5c7cef73b4006433370d011c640 \
   --output artifacts/local_regime_lc2/reviews/lc2_august_2026_r3_v1
 
 PYTHONPATH=. python -m scripts.package_local_lc1 \
@@ -43,3 +38,5 @@ PYTHONPATH=. python -m scripts.package_local_lc1 \
 ```
 
 Neither output path may exist. The existing deterministic packager validates all hashes. L-B1, L-C1 and source files are hashed before and after the review. The output manifest records their identities and runtime/configuration provenance. Fixture tests do not constitute real-data analysis.
+
+Cross-window comparisons consistently use MA9 minus MA12. Same-window support is verified exactly before comparisons. Turning receipts use one raw-to-score match; matched and unmatched counts reconcile to qualified raw and score turns.
