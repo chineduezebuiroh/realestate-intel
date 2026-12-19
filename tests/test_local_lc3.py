@@ -44,6 +44,7 @@ def test_review_keeps_universe_and_never_joins_gaps():
     assert len(tables['coverage'])==417 and len(tables['reference_selection'])==18
     assert tables['coverage'].classified_months.eq(0).sum()==414
     assert tables['persistence'].consecutive_pairs.eq(0).all()
+    assert tables['persistence'].minor_transitions.eq(0).all()
     assert not tables['comparison'].major_changed.any()
 
 
