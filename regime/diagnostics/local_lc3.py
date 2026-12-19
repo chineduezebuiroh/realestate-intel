@@ -91,8 +91,12 @@ def review(variants,eligible,references):
     distribution=chronology.groupby('variant')[['supply_pressure_score','demand_strength_score','regime_strength','distance_to_boundary_degrees']].agg(['count','median','std','min','max']).reset_index()
     distribution.columns=['_'.join(col).strip('_') if isinstance(col,tuple) else col for col in distribution.columns]
     sequences=pd.concat([persistence(x,k) for k,x in regimes.items()],ignore_index=True)
-    groups=sequences.groupby(['model','geo_id']);stats=groups.agg(observations=('date','size'),consecutive_pairs=('comparable_previous','sum'),transitions=('transition','sum')).reset_index()
+    sequences=sequences.sort_values(['model','geo_id','date']).copy()
+    prior_minor=sequences.groupby(['model','geo_id']).minor_regime.shift()
+    sequences['minor_transition']=sequences.comparable_previous & prior_minor.notna() & sequences.minor_regime.ne(prior_minor)
+    groups=sequences.groupby(['model','geo_id']);stats=groups.agg(observations=('date','size'),consecutive_pairs=('comparable_previous','sum'),transitions=('transition','sum'),minor_transitions=('minor_transition','sum')).reset_index()
     stats['transition_frequency']=stats.transitions/stats.consecutive_pairs.replace(0,np.nan)
+    stats['minor_transition_frequency']=stats.minor_transitions/stats.consecutive_pairs.replace(0,np.nan)
     runs=sequences.groupby(['model','geo_id','persistence_run']).size().groupby(['model','geo_id']).agg(['mean','max']).reset_index().rename(columns={'mean':'mean_persistence_months','max':'max_persistence_months'})
     stats=stats.merge(runs,on=['model','geo_id'],validate='one_to_one')
     comparisons=pd.concat(comparisons,ignore_index=True)
