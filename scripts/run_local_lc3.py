@@ -1,6 +1,6 @@
 """Run one combined Local L-C3 candidate against frozen reviewed inputs."""
 from __future__ import annotations
-import argparse,json,platform,subprocess,sys,time
+import argparse,hashlib,json,platform,subprocess,sys,time
 from pathlib import Path
 import numpy as np
 import pandas as pd
@@ -105,7 +105,9 @@ def run(*,baseline,db,inventory,mapping,evidence,acceptance,reference,lc1,lc2,ro
     maturity=pd.read_parquet(lc2/'coverage_maturity.parquet');tables['lc2_reviewed_maturity']=maturity[maturity.scenario_id.isin(['LC2-P2','LC2-I0'])].copy()
     step('acceptance_reconciled')
     if before!={str(p):sha256_file(p) for p in input_paths} or not base_store.verify_run(BASELINE)['hash_matches'].all():raise ValueError('frozen inputs changed')
-    metadata={'model':'local_lc3_combined_experimental','baseline_manifest_sha256':LB1_SHA,'lc1_manifest_sha256':LC1_SHA,'lc2_manifest_sha256':LC2_SHA,'serving_db_sha256':R3_SHA,'inventory_id':INVENTORY_ID,'mapping_sha256':MAPPING_SHA,'evidence_archive_sha256':EVIDENCE_SHA,'acceptance_identity':accepted['acceptance_identity'],'reference_sha256':sha256_file(reference),'config_hashes':config_hashes,'git_sha':subprocess.run(['git','rev-parse','HEAD'],capture_output=True,text=True,check=True).stdout.strip(),'git_dirty':bool(subprocess.run(['git','status','--porcelain'],capture_output=True,text=True,check=True).stdout.strip()),'python':sys.version,'pandas':pd.__version__,'platform':platform.platform(),'cutoff':'2026-08-31','source_hashes':before,'promotion':False,'point_in_time_reconstruction':False,'timings_seconds':timings}
+    policy={'scenario_ids':['LC2-P2','LC2-I0'],'features':config.features.fillna('').astype(str).to_dict('records'),'source_metrics':config.source_metrics.fillna('').astype(str).to_dict('records'),'metric_dimensions':config.metric_dimensions.fillna('').astype(str).to_dict('records'),'axes':config.axes.fillna('').astype(str).to_dict('records')}
+    policy_hash=hashlib.sha256(json.dumps(policy,sort_keys=True,separators=(',',':')).encode()).hexdigest()
+    metadata={'policy':policy,'policy_sha256':policy_hash,'model':'local_lc3_combined_experimental','baseline_manifest_sha256':LB1_SHA,'lc1_manifest_sha256':LC1_SHA,'lc2_manifest_sha256':LC2_SHA,'serving_db_sha256':R3_SHA,'inventory_id':INVENTORY_ID,'mapping_sha256':MAPPING_SHA,'evidence_archive_sha256':EVIDENCE_SHA,'acceptance_identity':accepted['acceptance_identity'],'reference_sha256':sha256_file(reference),'config_hashes':config_hashes,'git_sha':subprocess.run(['git','rev-parse','HEAD'],capture_output=True,text=True,check=True).stdout.strip(),'git_dirty':bool(subprocess.run(['git','status','--porcelain'],capture_output=True,text=True,check=True).stdout.strip()),'python':sys.version,'pandas':pd.__version__,'platform':platform.platform(),'cutoff':'2026-08-31','source_hashes':before,'promotion':False,'point_in_time_reconstruction':False,'timings_seconds':timings}
     root.mkdir(parents=True,exist_ok=True);out.mkdir(exist_ok=False)
     store.initialize_run(run_id,experiment_id='local_lc3_combined_acceptance',metadata=metadata,overwrite=True)
     for name,frame in candidate.items():
