@@ -92,6 +92,7 @@ def test_fixture_end_to_end_run_and_compact_package(tmp_path,monkeypatch):
     for name in ('db','mapping','evidence','acceptance'): (inroot/name).write_text('[]')
     supplement=inroot/'supplement';supplement.mkdir();(supplement/'inventory.json').write_text('{}')
     lc1=inroot/'lc1';lc1.mkdir();lc2=inroot/'lc2';lc2.mkdir()
+    pd.DataFrame([{'scenario_id':'price_affordability_ma12','ma_months':12},{'scenario_id':'inventory_ma9','ma_months':9}]).to_parquet(lc1/'scenario_registry.parquet',index=False)
     registry().to_parquet(lc2/'scenario_registry.parquet',index=False)
     pd.concat([p['axis_scores'].assign(scenario_id='LC2-P2',comparison_index=2),i['axis_scores'].assign(scenario_id='LC2-I0',comparison_index=0)]).to_parquet(lc2/'axis_chronology.parquet',index=False)
     pd.concat([p['feature_contributions'].assign(scenario_id='LC2-P2'),i['feature_contributions'].assign(scenario_id='LC2-I0')]).to_parquet(lc2/'feature_anatomy.parquet',index=False)
