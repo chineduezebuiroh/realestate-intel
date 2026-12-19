@@ -65,11 +65,18 @@ def run(*,baseline,db,inventory,mapping,evidence,acceptance,reference,lc1,lc2,ro
     if len(eligible)!=139:raise ValueError('Local universe mismatch')
     _,_,records,_=verify_supplement_inventory(inventory,INVENTORY_ID,MAPPING_SHA);_,omissions=reconcile_observations(records)
     config=candidate_config_combined(load_config(),pd.read_parquet(lc2/'scenario_registry.parquet'))
+    lc1_registry=pd.read_parquet(lc1/'scenario_registry.parquet')
+    for sid,window in [('price_affordability_ma12',12),('inventory_ma9',9)]:
+        row=lc1_registry[lc1_registry.scenario_id.eq(sid)]
+        if len(row)!=1 or int(row.iloc[0].ma_months)!=window:raise ValueError('L-C1 scenario registry mismatch')
     # Feature evidence must agree with the reviewed registries, not just IDs.
     anatomy=pd.read_parquet(lc2/'feature_anatomy.parquet')
     for sid,keys in [('LC2-P2',{'median_sale_price','median_ppsf','price_to_income'}),('LC2-I0',{'active_inventory'})]:
         x=anatomy[anatomy.scenario_id.eq(sid)&anatomy.canonical_metric_key.isin(keys)]
         if set(x.canonical_metric_key)!=keys:raise ValueError('reviewed feature evidence incomplete')
+        metric_keys=set(config.metric_dimensions[config.metric_dimensions.canonical_metric_key.isin(keys)].metric_key)
+        expected_features=set(config.features[config.features.metric_key.isin(metric_keys)].feature_key)
+        if set(x.feature_key)!=expected_features:raise ValueError('reviewed feature definition evidence incomplete')
         expected_weights=config.features.set_index('feature_key').feature_weight.astype(float)
         for key,g in x.groupby('feature_key'):
             if key not in expected_weights or not g.feature_weight.astype(float).eq(expected_weights[key]).all():raise ValueError('reviewed feature weight mismatch')
