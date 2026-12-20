@@ -6,20 +6,23 @@ from pathlib import Path
 import pandas as pd
 import numpy as np
 
-from regime.local_lb0 import load_local_config, load_local_input
+from regime.local_serving_input import load_local_input
 from regime.derived_metrics import build_derived_metrics_with_lineage
 from sources.census_acs.local_zcta import EVIDENCE_SHA256, MAPPING_VERSION, native_id
 
 
 def compose_local_acs5(db_path: Path, expected_sha256: str, observations: pd.DataFrame,
-                       relationships: list[dict], *, mapping_sha256: str):
+                       relationships: list[dict], *, mapping_sha256: str, input_config=None):
     """Compose explicit native ACS5 facts with L-B0 Redfin observations in memory.
 
     The caller is responsible for verifying the immutable artifact and mapping
     approval. The result carries both native and target geography identities.
     """
     if not re.fullmatch(r'[0-9a-f]{64}', mapping_sha256): raise ValueError('mapping digest required')
-    eligible, baseline, actual = load_local_input(db_path, expected_sha256, load_local_config())
+    if input_config is None:
+        from regime.local_lb0 import load_local_config
+        input_config=load_local_config()
+    eligible, baseline, actual = load_local_input(db_path, expected_sha256, input_config)
     allowed = set(eligible.geo_id); keys = set(); selected = []
     for m in relationships:
         year = m['acs_vintage']; code = m['zcta']; key = (m['zip_geo_id'], year)
@@ -111,10 +114,11 @@ def _verify_experimental_artifact(artifact_path, expected_artifact_id, expected_
     return manifest
 
 
-def _verified_mapping(db_hash, mapping_path, mapping_hash):
+def _verified_mapping(db_hash, mapping_path, mapping_hash, *, require_august_r3=True):
     import json
     from core.source_artifacts.hashing import sha256_file
-    if db_hash.lower() != '2b488806cdaaa86a9945d600fb1e3d4ff5e78b8348a00f66c1e321307479136c': raise ValueError('frozen August R3 SHA256 required')
+    if require_august_r3 and db_hash.lower() != '2b488806cdaaa86a9945d600fb1e3d4ff5e78b8348a00f66c1e321307479136c': raise ValueError('frozen August R3 SHA256 required')
+    if not re.fullmatch(r'[0-9a-fA-F]{64}',db_hash):raise ValueError('serving database digest required')
     if sha256_file(mapping_path) != mapping_hash: raise ValueError('mapping SHA256 mismatch')
     mappings=json.loads(mapping_path.read_text(encoding='utf-8'))
     if not isinstance(mappings,list): raise ValueError('mapping must be a reviewed list')
@@ -193,3 +197,11 @@ def safe_local_percent_change(values: pd.Series, periods: int = 1) -> pd.Series:
     numeric = pd.to_numeric(values, errors='raise').astype(float)
     result = numeric.div(numeric.shift(periods).replace(0.0, np.nan)).sub(1.0)
     return result.replace([np.inf, -np.inf], np.nan)
+
+
+def compose_verified_inventory_for_serving(db_path: Path, expected_sha256: str, inventory_path: Path,
+                                           expected_inventory_id: str, mapping_path: Path, expected_mapping_sha256: str, *, input_config):
+    """Compose a verified serving snapshot using the accepted supplement contract."""
+    mappings=_verified_mapping(expected_sha256,mapping_path,expected_mapping_sha256,require_august_r3=False)
+    _,_,_,data=verify_supplement_inventory(inventory_path,expected_inventory_id,expected_mapping_sha256)
+    return compose_local_acs5(db_path,expected_sha256,data,mappings,mapping_sha256=expected_mapping_sha256,input_config=input_config)
