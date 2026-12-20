@@ -1,0 +1,9 @@
+{
+  "model_id": "local_production_v1",
+  "status": "human_approved_production_policy",
+  "scope": "registered_local_zip_aggregate",
+  "price_and_affordability": {"window_months": 12, "level": 0.35, "short": 0.30, "long": 0.35},
+  "inventory": {"window_months": 9, "level": 0.40, "short": 0.15, "long": 0.45},
+  "market_context_in_axes": false,
+  "source_acquisition_integration": "subsequent_gate"
+}
