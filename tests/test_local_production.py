@@ -25,7 +25,7 @@ def test_production_policy_exactly_matches_reviewed_calculation():
 
 
 def test_geography_status_is_cutoff_specific():
-    eligible=pd.DataFrame({'geo_id':['a','b','c']});assign=pd.DataFrame({'geo_id':['a','b'],'date':pd.to_datetime(['2026-08-31','2026-07-31'])})
+    eligible=pd.DataFrame({'geo_id':['a','b','c']});assign=pd.DataFrame({'geo_id':['a','b','c'],'date':pd.to_datetime(['2026-08-31','2026-07-31','2027-01-31'])})
     x=geography_status(eligible,assign,pd.Timestamp('2026-08-31')).set_index('geo_id')
     assert x.loc['a','status']=='classified' and x.loc['b','status']=='insufficient_evidence' and x.loc['b','ever_classified'] and not x.loc['c','ever_classified']
 
@@ -39,24 +39,40 @@ def test_end_to_end_fixture_production_and_exact_reconciliation(tmp_path,monkeyp
     source,cohorts=synthetic();eligible=pd.read_csv('config/geo_manifest.generated.csv',dtype=str).fillna('')
     eligible=eligible[eligible.level.eq('zip')][['geo_slug','geo_name']].rename(columns={'geo_slug':'geo_id'})
     missing=eligible[~eligible.geo_id.isin(cohorts.geo_id)].assign(cohort='never_matched');cohorts=pd.concat([cohorts,missing[['geo_id','cohort']]],ignore_index=True)
-    line=pd.DataFrame(columns=['geo_id','date','canonical_metric_key'])
+    geo=cohorts.iloc[0].geo_id
+    line=pd.DataFrame({'geo_id':[geo,geo],'date':pd.to_datetime(['2024-12-31','2027-12-31']),'canonical_metric_key':['median_household_income','median_household_income']})
     mock=tmp_path/'inputs';mock.mkdir();inventory=mock/'inventory.json';inventory.write_text('{}')
     for name in ('db','mapping','evidence','acceptance'):(mock/name).write_text('[]')
     aid='a'*64;iid='b'*64
+    mapping=[{'zip_geo_id':geo,'zcta_geo_id':'future-zcta','acs_vintage':2027}]
+    (mock/'mapping').write_text(json.dumps(mapping))
+    omissions=[{'native_geo_id':'future-zcta','vintage':2027,'variable':'B19013_001E'}]
     monkeypatch.setattr(prod,'load_acceptance',lambda *args,**kw:{'acceptance_identity':aid})
     monkeypatch.setattr(prod,'validate_geography',lambda *args:cohorts)
-    future=source.iloc[[0]].copy();future['date']=pd.Timestamp('2027-01-31');future['value']=999999
+    future=source[source.metric_origin.str.startswith('redfin') & pd.to_datetime(source.date).ge('2024-01-01')].copy()
+    future['date']=pd.to_datetime(future.date)+pd.DateOffset(years=2)
     supplied=pd.concat([source,future],ignore_index=True)
     monkeypatch.setattr(prod,'compose_verified_inventory_for_serving',lambda *args,**kw:(eligible,supplied,None,(line,pd.DataFrame()),sha256_file(mock/'db')))
     monkeypatch.setattr(prod,'verify_supplement_inventory',lambda *args:({},[],[],pd.DataFrame()))
-    monkeypatch.setattr(prod,'reconcile_observations',lambda records:([],[]))
+    monkeypatch.setattr(prod,'reconcile_observations',lambda records:([],omissions))
     root=tmp_path/'runs';meta=run(db_path=mock/'db',db_sha256=sha256_file(mock/'db'),inventory_path=inventory,inventory_id=iid,mapping_path=mock/'mapping',mapping_sha256=sha256_file(mock/'mapping'),evidence_path=mock/'evidence',evidence_sha256=sha256_file(mock/'evidence'),acceptance_path=mock/'acceptance',acceptance_sha256=sha256_file(mock/'acceptance'),acceptance_id=aid,expected_config_id=config_identity()[0],reporting_month='2026-08',run_id='local_production_fixture',artifact_root=root)
     assert meta['status']=='complete';store=RegimeArtifactStore(root);status=store.read_dataframe('local_production_fixture','geography_status');assert len(status)==139
-    assert pd.to_datetime(store.read_dataframe('local_production_fixture','source_metrics').date).max()<=pd.Timestamp('2026-08-31')
+    assert pd.to_datetime(store.read_dataframe('local_production_fixture','source_metrics').date).max()>pd.Timestamp('2026-08-31')
+    assert pd.to_datetime(store.read_dataframe('local_production_fixture','acs_mapping_lineage').date).max()>pd.Timestamp('2026-08-31')
+    assert pd.to_datetime(store.read_dataframe('local_production_fixture','invalidation_windows').invalid_from).max()>pd.Timestamp('2026-08-31')
+    assert meta['metadata']['reporting_date']=='2026-08-31'
+    assert pd.Timestamp(meta['metadata']['latest_engine_evaluation_date'])>pd.Timestamp('2026-08-31')
+    assert meta['metadata']['historical_score_semantics']=='full_snapshot_restated'
+    expected_status=geography_status(eligible,store.read_dataframe('local_production_fixture','regime_assignments'),pd.Timestamp('2026-08-31'))
+    assert_frame_equal(status.reset_index(drop=True),expected_status.reset_index(drop=True),check_exact=True)
+    coverage=store.read_dataframe('local_production_fixture','reporting_coverage_by_cohort')
+    full=store.read_dataframe('local_production_fixture','coverage_by_cohort')
+    assert not coverage.empty and not full.empty
+    assert coverage.loc[coverage.stage.eq('assignments'),'geographies'].sum()<=full.loc[full.stage.eq('assignments'),'geographies'].sum()
     with pytest.raises(ValueError,match='configuration identity mismatch'):
         run(db_path=mock/'db',db_sha256=sha256_file(mock/'db'),inventory_path=inventory,inventory_id=iid,mapping_path=mock/'mapping',mapping_sha256=sha256_file(mock/'mapping'),evidence_path=mock/'evidence',evidence_sha256=sha256_file(mock/'evidence'),acceptance_path=mock/'acceptance',acceptance_sha256=sha256_file(mock/'acceptance'),acceptance_id=aid,expected_config_id='c'*64,reporting_month='2026-08',run_id='local_production_wrong_config',artifact_root=root)
     with pytest.raises(FileExistsError):run(db_path=mock/'db',db_sha256=sha256_file(mock/'db'),inventory_path=inventory,inventory_id=iid,mapping_path=mock/'mapping',mapping_sha256=sha256_file(mock/'mapping'),evidence_path=mock/'evidence',evidence_sha256=sha256_file(mock/'evidence'),acceptance_path=mock/'acceptance',acceptance_sha256=sha256_file(mock/'acceptance'),acceptance_id=aid,expected_config_id=config_identity()[0],reporting_month='2026-08',run_id='local_production_fixture',artifact_root=root)
-    cfg=candidate_config_combined(baseline(),registry());frames=calculate(eligible,source,cohorts,cfg);frames['acs_mapping_lineage']=line
+    cfg=candidate_config_combined(baseline(),registry());frames=calculate(eligible,supplied,cohorts,cfg,omissions=omissions,mapping=mapping);frames['acs_mapping_lineage']=line
     policy={'scenario_ids':['LC2-P2','LC2-I0'],'features':cfg.features.fillna('').astype(str).to_dict('records'),'source_metrics':cfg.source_metrics.fillna('').astype(str).to_dict('records'),'metric_dimensions':cfg.metric_dimensions.fillna('').astype(str).to_dict('records'),'axes':cfg.axes.fillna('').astype(str).to_dict('records')}
     ph=hashlib.sha256(json.dumps(policy,sort_keys=True,separators=(',',':')).encode()).hexdigest();lcroot=tmp_path/'lc3';ls=RegimeArtifactStore(lcroot);ls.initialize_run('fixture',experiment_id='fixture',metadata={'policy':policy,'policy_sha256':ph,'serving_db_sha256':meta['metadata']['serving_db_sha256'],'inventory_id':meta['metadata']['inventory_id'],'mapping_sha256':meta['metadata']['mapping_sha256'],'evidence_archive_sha256':meta['metadata']['evidence_sha256'],'acceptance_identity':meta['metadata']['acceptance_identity']})
     for name,frame in frames.items():ls.write_dataframe('fixture','candidate_'+name,frame)
