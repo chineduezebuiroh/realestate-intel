@@ -51,6 +51,18 @@ def geography_status(eligible,assignments,cutoff):
     result['status']=np.where(result.classified_at_cutoff,'classified','insufficient_evidence');return result
 
 
+
+def reporting_coverage(eligible,frames,cohorts,cutoff):
+    """The reporting-date view, separate from the engine's full-history coverage."""
+    lookup=cohorts[['geo_id','cohort']];rows=[]
+    for stage,name in [('eligible','eligible_geographies'),('source','source_metrics'),('features','features'),('normalized','normalized_features'),('metrics','metric_scores'),('aligned','aligned_metric_scores'),('dimensions','dimension_scores'),('coordinates','coordinates'),('assignments','regime_assignments')]:
+        frame=eligible if stage=='eligible' else frames[name]
+        date='evaluation_date' if 'evaluation_date' in frame.columns else 'date' if 'date' in frame.columns else None
+        if date:frame=frame[pd.to_datetime(frame[date]).le(cutoff)]
+        counts=frame[['geo_id']].drop_duplicates().merge(lookup,on='geo_id',how='left').groupby('cohort').size()
+        rows.extend({'stage':stage,'cohort':key,'geographies':int(value)} for key,value in counts.items())
+    return pd.DataFrame(rows,columns=['stage','cohort','geographies'])
+
 def run(*,db_path,db_sha256,inventory_path,inventory_id,mapping_path,mapping_sha256,evidence_path,evidence_sha256,acceptance_path,acceptance_sha256,acceptance_id,expected_config_id,reporting_month,run_id,artifact_root):
     if not re.fullmatch(r'\d{4}-(0[1-9]|1[0-2])',reporting_month):raise ValueError('reporting_month must be YYYY-MM')
     if not run_id.startswith('local_production_'):raise ValueError('production run identity required')
@@ -73,13 +85,13 @@ def run(*,db_path,db_sha256,inventory_path,inventory_id,mapping_path,mapping_sha
     input_config=RegimeConfig(config.source_metrics,config.features,input_dimensions,config.axes)
     eligible,combined,_,lineages,_=compose_verified_inventory_for_serving(db_path,db_sha256,inventory_path,inventory_id,mapping_path,mapping_sha256,input_config=input_config)
     _,_,records,_=verify_supplement_inventory(inventory_path,inventory_id,mapping_sha256);_,omissions=reconcile_observations(records)
-    cutoff=pd.Period(reporting_month,freq='M').end_time.normalize();combined=combined[pd.to_datetime(combined.date).le(cutoff)].copy()
-    omissions=[r for r in omissions if pd.Timestamp(f"{int(r['vintage'])}-12-31")<=cutoff]
-    lineage=lineages[0];lineage=lineage[pd.to_datetime(lineage.date).le(cutoff)].copy()
+    cutoff=pd.Period(reporting_month,freq='M').end_time.normalize();lineage=lineages[0].copy()
     frames=calculate(eligible,combined,review,config,omissions=omissions,mapping=mapping,normalization_path=CONFIG_DIR/'normalization_registry.csv')
     frames['acs_mapping_lineage']=lineage;frames['geography_status']=geography_status(eligible,frames['regime_assignments'],cutoff)
+    frames['reporting_coverage_by_cohort']=reporting_coverage(eligible,frames,review,cutoff)
+    latest_evaluation=pd.to_datetime(frames['aligned_metric_scores'].evaluation_date).max()
     if before!={str(p):sha256_file(p) for p in paths} or config_identity()!=(actual_config,hashes):raise ValueError('input changed during calculation')
-    meta={'model_id':MODEL,'model_status':'governed_production_policy','reporting_month':reporting_month,'reporting_cutoff':str(cutoff.date()),'serving_db_sha256':db_sha256,'inventory_id':inventory_id,'mapping_sha256':mapping_sha256,'evidence_sha256':evidence_sha256,'acceptance_sha256':acceptance_sha256,'acceptance_identity':acceptance_id,'configuration_identity':actual_config,'config_hashes':hashes,'input_sha256':before,'git_sha':subprocess.run(['git','rev-parse','HEAD'],capture_output=True,text=True,check=True).stdout.strip(),'git_dirty':bool(subprocess.run(['git','status','--porcelain'],capture_output=True,text=True,check=True).stdout.strip()),'python_version':sys.version,'platform':platform.platform(),'pandas_version':pd.__version__,'numpy_version':np.__version__,'duckdb_version':duckdb.__version__,'pyarrow_version':pyarrow.__version__,'property_type_id':'all','point_in_time_reconstruction':False}
+    meta={'model_id':MODEL,'model_status':'governed_production_policy','reporting_month':reporting_month,'reporting_cutoff':str(cutoff.date()),'reporting_date':str(cutoff.date()),'latest_engine_evaluation_date':str(latest_evaluation.date()) if pd.notna(latest_evaluation) else None,'historical_score_semantics':'full_snapshot_restated','serving_db_sha256':db_sha256,'inventory_id':inventory_id,'mapping_sha256':mapping_sha256,'evidence_sha256':evidence_sha256,'acceptance_sha256':acceptance_sha256,'acceptance_identity':acceptance_id,'configuration_identity':actual_config,'config_hashes':hashes,'input_sha256':before,'git_sha':subprocess.run(['git','rev-parse','HEAD'],capture_output=True,text=True,check=True).stdout.strip(),'git_dirty':bool(subprocess.run(['git','status','--porcelain'],capture_output=True,text=True,check=True).stdout.strip()),'python_version':sys.version,'platform':platform.platform(),'pandas_version':pd.__version__,'numpy_version':np.__version__,'duckdb_version':duckdb.__version__,'pyarrow_version':pyarrow.__version__,'property_type_id':'all','point_in_time_reconstruction':False}
     artifact_root.mkdir(parents=True,exist_ok=True);out.mkdir(exist_ok=False);store.initialize_run(run_id,experiment_id=MODEL,metadata=meta,overwrite=True)
     try:
         for name,frame in frames.items():store.write_dataframe(run_id,name,frame)
