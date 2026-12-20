@@ -5,7 +5,7 @@ from pathlib import Path
 import pandas as pd
 from pandas.testing import assert_frame_equal
 from regime.artifacts import RegimeArtifactStore
-from regime.local_production import MODEL,config_identity,load_config
+from regime.local_production import MODEL,config_identity,load_config,geography_status,reporting_coverage
 from regime.serving_input import sha256_file
 
 LC3_MANIFEST='ed4957f315a6aeb52d6875137fe1d04e48e787b29ccfa3ecbf587e1758d52384'
@@ -67,10 +67,21 @@ def reconcile(*,production,lc3,output):
         results.append({'artifact':name,'full_history_rows':len(expected),'cutoff_rows':cutoff_rows,'exact':True})
     status=ps.read_dataframe(production.name,'geography_status');
     if len(status)!=139 or status.geo_id.duplicated().any():raise ValueError('geography status universe mismatch')
+    eligible=ps.read_dataframe(production.name,'eligible_geographies');assign=ps.read_dataframe(production.name,'regime_assignments')
+    expected_status=geography_status(eligible,assign,cutoff)
+    try:assert_frame_equal(ordered(status,['geo_id']),ordered(expected_status,['geo_id']),check_dtype=False,check_exact=True)
+    except AssertionError as exc:raise ValueError('reporting geography status mismatch') from exc
+    report_frames={name:ps.read_dataframe(production.name,name) for name in ('source_metrics','features','normalized_features','metric_scores','aligned_metric_scores','dimension_scores','coordinates','regime_assignments')}
+    cohorts=ps.read_dataframe(production.name,'continuity_cohorts');coverage=ps.read_dataframe(production.name,'reporting_coverage_by_cohort')
+    expected_coverage=reporting_coverage(eligible,report_frames,cohorts,cutoff)
+    try:assert_frame_equal(ordered(coverage,['stage','cohort']),ordered(expected_coverage,['stage','cohort']),check_dtype=False,check_exact=True)
+    except AssertionError as exc:raise ValueError('reporting maturity coverage mismatch') from exc
+    latest=pd.to_datetime(report_frames['aligned_metric_scores'].evaluation_date).max()
+    if pm['metadata'].get('reporting_date')!=str(cutoff.date()) or pm['metadata'].get('latest_engine_evaluation_date')!=(str(latest.date()) if pd.notna(latest) else None) or pm['metadata'].get('historical_score_semantics')!='full_snapshot_restated':raise ValueError('reporting or engine evaluation metadata mismatch')
     if before!={str(p):sha256_file(p) for root in (production,lc3) for p in root.rglob('*') if p.is_file()}:raise ValueError('run input changed during reconciliation')
     output.parent.mkdir(parents=True,exist_ok=True);output.mkdir(exist_ok=False)
     pd.DataFrame(results).to_csv(output/'analytical_equivalence.csv',index=False)
-    summary={'lc3_manifest_sha256':LC3_MANIFEST,'lc3_policy_sha256':LC3_POLICY,'production_manifest_sha256':sha256_file(production/'manifest.json'),'reporting_cutoff':str(cutoff.date()),'eligible_geographies':len(status),'ever_classified':int(status.ever_classified.sum()),'classified_at_cutoff':int(status.classified_at_cutoff.sum()),'insufficient_evidence_at_cutoff':int(status.status.eq('insufficient_evidence').sum()),'schema_differences':'Production adds geography_status and production provenance; analytical artifact columns are identical.','exact_full_history':True,'exact_cutoff':True}
+    summary={'lc3_manifest_sha256':LC3_MANIFEST,'lc3_policy_sha256':LC3_POLICY,'production_manifest_sha256':sha256_file(production/'manifest.json'),'reporting_cutoff':str(cutoff.date()),'reporting_date':pm['metadata']['reporting_date'],'latest_engine_evaluation_date':pm['metadata']['latest_engine_evaluation_date'],'historical_score_semantics':'full_snapshot_restated','eligible_geographies':len(status),'ever_classified':int(status.ever_classified.sum()),'classified_at_cutoff':int(status.classified_at_cutoff.sum()),'insufficient_evidence_at_cutoff':int(status.status.eq('insufficient_evidence').sum()),'schema_differences':'Production adds geography_status, reporting_coverage_by_cohort and production provenance; analytical artifact columns are identical.','exact_full_history':True,'exact_cutoff':True}
     (output/'summary.json').write_text(json.dumps(summary,sort_keys=True,indent=2)+'\n');return summary
 
 
