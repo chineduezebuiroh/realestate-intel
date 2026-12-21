@@ -51,6 +51,7 @@ def test_offline_stage_and_catalog_resolution_preserve_source_bytes(tmp_path,mon
     with pytest.raises(ValueError,match='catalog artifact identity'):materialize(**{**args,'catalog':forged},output=tmp_path/'conflict')
     assert not (tmp_path/'conflict').exists()
     with pytest.raises(FileExistsError):materialize(**args,output=dest)
+    with pytest.raises(ValueError,match='overlaps staged inputs'):materialize(**args,output=out/'nested')
     with pytest.raises(ValueError,match='missing from catalog'):materialize(**{**args,'catalog':empty_catalog()},output=tmp_path/'missing')
     assert not (tmp_path/'missing').exists()
     with pytest.raises(ValueError,match='stage identity'):materialize(**{**args,'expected_binding_id':'f'*64},output=tmp_path/'wrong')
