@@ -122,7 +122,7 @@ class GitHubReleaseArtifactPublisher(ArtifactPublisher):
             return f"{prefix}/{source}/{artifact}", f"{artifact}.tar"
         if self.fixture: raise PublicationError("non-source production objects cannot use fixture Releases")
         prefix = {"source_set":"source-set", "canonical_market":"canonical-market",
-                  "serving_market":"serving-market"}.get(metadata["object_type"])
+                  "serving_market":"serving-market", "local_acs5_supplement":"local-acs5-supplement"}.get(metadata["object_type"])
         if prefix is None: raise PublicationError("unsupported governed Release object type")
         return f"{prefix}/{artifact}", f"{artifact}.tar"
 
@@ -281,10 +281,26 @@ class GitHubReleaseArtifactResolver(ArtifactResolver):
         self.workspace.mkdir(parents=True, exist_ok=True)
         with tempfile.TemporaryDirectory(dir=self.workspace) as td:
             package = Path(td) / "asset.tar"; self.api.download_asset(record["asset_id"], package)
-            extracted = extract_publication_package(package, Path(td) / "extracted", expected_sha256=record["package_sha256"])
-            manifest = validate_artifact(extracted)["manifest"]
-            if manifest["artifact_id"] != record["object_id"] or manifest["artifact_content_hash"] != record["artifact_content_hash"]:
-                raise PublicationError("resolved artifact/catalog semantic mismatch")
+            if record["object_type"] in {"local_acs5_supplement", "serving_market"}:
+                if sha256_file(package) != record["package_sha256"]:
+                    raise PublicationError("catalog package hash mismatch")
+                from .object_package import validate_object_package
+                hashes = record["metadata"].get("member_hashes")
+                if hashes is None and record["object_type"] == "serving_market":
+                    import tarfile
+                    with tarfile.open(package, "r:") as archive:
+                        members = archive.getmembers()
+                        if len(members) != 2 or {m.name for m in members} != {"serving-market.json", "market_serving.duckdb"} or any(not m.isfile() or m.issym() or m.islnk() for m in members):
+                            raise PublicationError("invalid serving transport members")
+                        hashes = {m.name: hashlib.sha256(archive.extractfile(m).read()).hexdigest() for m in members}
+                extracted = validate_object_package(package, Path(td) / "extracted", object_type=record["object_type"],
+                    expected={"member_hashes":hashes, "object_id":record["object_id"],
+                              "artifact_content_hash":record["artifact_content_hash"]})
+            else:
+                extracted = extract_publication_package(package, Path(td) / "extracted", expected_sha256=record["package_sha256"])
+                manifest = validate_artifact(extracted)["manifest"]
+                if manifest["artifact_id"] != record["object_id"] or manifest["artifact_content_hash"] != record["artifact_content_hash"]:
+                    raise PublicationError("resolved artifact/catalog semantic mismatch")
             extracted.rename(target)
         return target
 
@@ -333,4 +349,15 @@ class GitHubCatalogCAS:
         catalog, oid = self.read(); updated = activate_object(catalog, object_type, object_id)
         if updated == catalog: return catalog, False
         self._write(updated, oid, f"Accept {object_type} artifact {object_id}")
+        return updated, True
+
+    def activate_local_acs5(self, aggregate: dict[str, Any], *, expected_old: str | None,
+                            workspace: Path) -> tuple[dict[str, Any], bool]:
+        """Explicit activation after dependency verification, guarded by Git blob CAS."""
+        from .local_acs5_supplement import activate_verified
+        catalog, oid = self.read()
+        resolver = GitHubReleaseArtifactResolver(catalog, self.api, workspace)
+        updated = activate_verified(catalog, aggregate, expected_old=expected_old, resolver=resolver)
+        if updated == catalog: return catalog, False
+        self._write(updated, oid, f"Accept Local ACS5 supplement {aggregate['aggregate_id']}")
         return updated, True

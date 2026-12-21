@@ -126,3 +126,77 @@ def materialize(*,stage_manifest,expected_stage_id,expected_binding_id,catalog,r
     inv,receipts,records,physical=verify_supplement_inventory(output/'inventory.json',doc['inventory_id'],doc['mapping_sha256']);_,omissions=reconcile_observations(records)
     if inv.get('acceptance_identity')!=binding['acceptance_identity'] or sorted(x['artifact_id'] for x in inv['artifacts'])!=binding['artifact_ids'] or sorted(x['vintage'] for x in inv['artifacts'])!=binding['artifact_vintages'] or sorted(x['receipt_sha256'] for x in receipts)!=binding['receipt_sha256s'] or len(physical)!=binding['physical_rows'] or len(omissions)!=binding['omission_count'] or sha256_json(omissions)!=binding['omissions_sha256']:raise ValueError('materialized inventory differs from binding')
     return {'stage_id':doc['stage_id'],'binding_id':doc['binding_id'],'materialized_artifacts':len(resolved),'catalog_changed':False,'activated':False}
+
+
+def build_annual_aggregate(*, stage_manifest, expected_stage_id, catalog, resolver, evidence_package, output):
+    """Verify an adoption stage and create a serving-independent annual package offline."""
+    from core.source_artifacts.local_acs5_supplement import VERSION as AGG_VERSION, validate_aggregate
+    output=Path(output)
+    if output.exists(): raise FileExistsError(output)
+    doc=json.loads(Path(stage_manifest).read_text())
+    with tempfile.TemporaryDirectory() as td:
+        scratch=Path(td)
+        materialize(stage_manifest=stage_manifest,expected_stage_id=expected_stage_id,
+                    expected_binding_id=doc['binding_id'],catalog=catalog,resolver=resolver,
+                    evidence_package=evidence_package,output=scratch/'verified')
+        verified=scratch/'verified';binding=json.loads((verified/'binding.json').read_text())
+        files={n:verified/n for n in ('inventory.json','mapping.json','acceptance.json','evidence.zip')}
+        for path in sorted((verified/'receipts').glob('*.json')): files['receipt__'+path.name]=path
+        annual_evidence=scratch/'evidence.tar';packed=build_object_package(files,annual_evidence)
+        artifacts=[{k:item[k] for k in ('vintage','artifact_id','artifact_content_hash','data_sha256','package_sha256')} for item in doc['artifacts']]
+        body={'schema_version':AGG_VERSION,'inventory_id':binding['inventory_id'],'inventory_sha256':binding['inventory_sha256'],
+              'mapping_sha256':binding['mapping_sha256'],'acceptance_identity':binding['acceptance_identity'],
+              'acceptance_sha256':binding['acceptance_sha256'],'evidence_sha256':binding['evidence_sha256'],
+              'evidence_package_sha256':packed['package_sha256'],'evidence_member_hashes':packed['member_hashes'],
+              'artifacts':sorted(artifacts,key=lambda x:x['vintage'])}
+        aggregate={**body,'aggregate_id':'local_acs5_supplement__'+sha256_json(body)};validate_aggregate(aggregate)
+        manifest=scratch/'local-acs5-supplement.json';manifest.write_text(json.dumps(aggregate,sort_keys=True,indent=2)+'\n')
+        package=build_object_package({'local-acs5-supplement.json':manifest,'evidence.tar':annual_evidence},output)
+        return {'aggregate':aggregate,'artifact_content_hash':sha256_json(aggregate),**package}
+
+
+def materialize_annual_aggregate(*, aggregate, evidence_package, catalog, resolver, output):
+    """Verify all physical sources and immutable annual evidence without a serving binding."""
+    from core.source_artifacts.local_acs5_supplement import validate_aggregate,verify_catalog_dependencies
+    validate_aggregate(aggregate);verify_catalog_dependencies(catalog,aggregate)
+    output=Path(output);evidence_package=Path(evidence_package)
+    if output.exists():raise FileExistsError(output)
+    if sha256_file(evidence_package)!=aggregate['evidence_package_sha256']:raise ValueError('annual evidence package hash mismatch')
+    resolved=[]
+    for entry in aggregate['artifacts']:
+        record=next(r for r in catalog['immutable_records'] if r['object_type']=='source' and r['object_id']==entry['artifact_id'])
+        path=Path(resolver.resolve(record['logical_artifact_uri']))
+        if path.is_dir():
+            manifest=validate_artifact(path,expected_source_id='census_acs5')['manifest']
+            if manifest['artifact_id']!=entry['artifact_id'] or manifest['artifact_content_hash']!=entry['artifact_content_hash']:raise ValueError('source identity mismatch')
+            with tempfile.TemporaryDirectory() as td:
+                if build_publication_package(path,Path(td)/'source.tar')['package_sha256']!=entry['package_sha256']:raise ValueError('source transport hash mismatch')
+        elif not path.is_file() or sha256_file(path)!=entry['package_sha256']:raise ValueError('source transport hash mismatch')
+        resolved.append((entry,path))
+    members=aggregate['evidence_member_hashes']
+    with tarfile.open(evidence_package,'r:') as archive:
+        items=archive.getmembers()
+        if len(items)!=len(members) or {x.name for x in items}!=set(members):raise ValueError('annual evidence inventory mismatch')
+        for item in items:
+            if not item.isfile() or item.issym() or item.islnk() or len(PurePosixPath(item.name).parts)!=1:raise ValueError('unsafe annual evidence member')
+        output.parent.mkdir(parents=True,exist_ok=True);output.mkdir(exist_ok=False)
+        for item in items:
+            src=archive.extractfile(item)
+            if src is None:raise ValueError('unreadable evidence')
+            (output/item.name).write_bytes(src.read())
+            if sha256_file(output/item.name)!=members[item.name]:raise ValueError('annual evidence member mismatch')
+    (output/'receipts').mkdir()
+    for path in output.glob('receipt__*.json'):path.rename(output/'receipts'/path.name[len('receipt__'):])
+    for entry,path in resolved:
+        dest=output/f"acs5-{entry['vintage']}"
+        if path.is_dir():
+            dest.mkdir()
+            for source in path.iterdir():
+                if source.is_symlink() or not source.is_file():raise ValueError('unsafe source member')
+                shutil.copyfile(source,dest/source.name)
+        else:extract_publication_package(path,dest,expected_sha256=entry['package_sha256'])
+    load_acceptance(output/'acceptance.json',expected_sha256=aggregate['acceptance_sha256'],expected_id=aggregate['acceptance_identity'])
+    inventory,receipts,records,physical=verify_supplement_inventory(output/'inventory.json',aggregate['inventory_id'],aggregate['mapping_sha256'])
+    if inventory.get('acceptance_identity')!=aggregate['acceptance_identity'] or sorted(x['artifact_id'] for x in inventory['artifacts'])!=sorted(x['artifact_id'] for x in aggregate['artifacts']):raise ValueError('annual inventory mismatch')
+    reconcile_observations(records)
+    return {'aggregate_id':aggregate['aggregate_id'],'verified':True,'physical_rows':len(physical),'receipts':len(receipts)}

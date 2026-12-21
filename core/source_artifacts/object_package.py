@@ -36,7 +36,8 @@ def validate_object_package(package: Path, output: Path, *, object_type: str,
                             expected: dict[str, Any]) -> Path:
     allowed = {"source_set":{"source-set.json"},
                "canonical_market":{"canonical-market.json","market.duckdb"},
-               "serving_market":{"serving-market.json","market_serving.duckdb"}}.get(object_type)
+               "serving_market":{"serving-market.json","market_serving.duckdb"},
+               "local_acs5_supplement":{"local-acs5-supplement.json","evidence.tar"}}.get(object_type)
     if allowed is None: raise PublicationError("unsupported governed object package type")
     if output.exists(): raise FileExistsError(output)
     output.mkdir(parents=True)
@@ -54,7 +55,7 @@ def validate_object_package(package: Path, output: Path, *, object_type: str,
         if {name:sha256_file(output/name) for name in sorted(allowed)} != expected["member_hashes"]:
             raise PublicationError("governed object member hash mismatch")
         manifest_name={"source_set":"source-set.json","canonical_market":"canonical-market.json",
-                       "serving_market":"serving-market.json"}[object_type]
+                       "serving_market":"serving-market.json", "local_acs5_supplement":"local-acs5-supplement.json"}[object_type]
         manifest=json.loads((output/manifest_name).read_text())
         if object_type=="source_set":
             validate_source_set_v2(manifest); object_id=manifest["source_set_id"]
@@ -62,6 +63,11 @@ def validate_object_package(package: Path, output: Path, *, object_type: str,
             validate_canonical_market_artifact(manifest); object_id=manifest["market_artifact_id"]
             if sha256_file(output/"market.duckdb") != manifest["database_sha256"]:
                 raise PublicationError("canonical database transport hash mismatch")
+        elif object_type=="local_acs5_supplement":
+            from .local_acs5_supplement import validate_aggregate
+            validate_aggregate(manifest); object_id=manifest["aggregate_id"]
+            if sha256_file(output/"evidence.tar") != manifest["evidence_package_sha256"]:
+                raise PublicationError("Local aggregate evidence package mismatch")
         else:
             validate_serving_manifest(manifest); object_id=manifest["serving_artifact_id"]
             if sha256_file(output/"market_serving.duckdb") != manifest["database_sha256"]:
