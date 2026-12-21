@@ -80,3 +80,26 @@ def test_cycle_cli_requires_binding_and_never_overwrites(tmp_path):
     with pytest.raises(FileExistsError):plan(source,out,'2026-08')
     source.write_text(json.dumps({**binding,'inventory_id':'b'*64}))
     with pytest.raises(ValueError,match='invalid binding'):plan(source,tmp_path/'bad.json','2026-08')
+
+
+def test_read_only_adoption_reconciles_and_rejects_source_drift(tmp_path,monkeypatch):
+    from regime.artifacts import RegimeArtifactStore
+    from regime.serving_input import sha256_file
+    import scripts.validate_governed_local_acs5 as verify
+    eligible=pd.DataFrame({'geo_id':[f'g{i}' for i in range(139)],'geo_name':[str(i) for i in range(139)]})
+    review=eligible[['geo_id']].assign(cohort='never_matched')
+    combined=pd.DataFrame({'geo_id':['g0'],'date':[pd.Timestamp('2024-12-31')],'canonical_metric_key':['population'],'value':[0.0],'metric_origin':['census_acs5_pop_total']})
+    derived=pd.DataFrame(columns=['geo_id','date','canonical_metric_key','value']);lineage=pd.DataFrame(columns=['geo_id','date','derived_metric_key','component_metric_key'])
+    native=pd.DataFrame({'geo_id':['g0'],'date':[pd.Timestamp('2024-12-31')],'canonical_metric_key':['population'],'native_geo_id':['zcta_00000__2020']})
+    root=tmp_path/'runs';store=RegimeArtifactStore(root);store.initialize_run('p1',experiment_id='fixture')
+    for name,frame in [('eligible_geographies',eligible),('continuity_cohorts',review),('source_metrics',pd.concat([combined,derived.assign(metric_origin='derived')],ignore_index=True)),('acs_mapping_lineage',native),('derived_lineage',lineage)]:store.write_dataframe('p1',name,frame)
+    store.update_manifest('p1',status='complete');monkeypatch.setattr(verify,'LP1_MANIFEST',sha256_file(root/'p1'/'manifest.json'))
+    monkeypatch.setattr(verify,'accept',lambda **kwargs:{'population_observations':1476,'income_observations':1421})
+    binding={'binding_id':'fixture'};monkeypatch.setattr(verify,'assemble',lambda **kwargs:(binding,(eligible,combined,review,native,derived,lineage,[{}]*55)))
+    result=verify.validate(db='unused',root='unused',mapping='unused',evidence='unused',acceptance='unused',production=root/'p1',output=tmp_path/'binding.json')
+    assert result['exact_composition'] and result['omissions']==55 and json.loads((tmp_path/'binding.json').read_text())==binding
+    broken=combined.copy();broken.loc[0,'value']=1.0
+    monkeypatch.setattr(verify,'assemble',lambda **kwargs:(binding,(eligible,broken,review,native,derived,lineage,[{}]*55)))
+    with pytest.raises(ValueError,match='source_metrics composition mismatch'):
+        verify.validate(db='unused',root='unused',mapping='unused',evidence='unused',acceptance='unused',production=root/'p1',output=tmp_path/'bad.json')
+    assert not (tmp_path/'bad.json').exists()
