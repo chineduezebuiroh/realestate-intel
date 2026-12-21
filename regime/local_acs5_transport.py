@@ -32,8 +32,8 @@ def stage(*,root,mapping,acceptance,evidence,binding,output):
     files=sorted({p for p in root.rglob('*') if p.is_file()}|{mapping,acceptance,evidence,binding})
     if any(p.is_symlink() for p in files):raise ValueError('symlink in frozen evidence')
     before={str(p):sha256_file(p) for p in files}
-    output.parent.mkdir(parents=True,exist_ok=True);output.mkdir(exist_ok=False)
     if len({r['batch']['batch_id'] for r in receipts})!=len(receipts):raise ValueError('duplicate receipt batch identity')
+    output.parent.mkdir(parents=True,exist_ok=True);output.mkdir(exist_ok=False)
     packages=[]
     for item in sorted(inv['artifacts'],key=lambda x:x['vintage']):
         name=f"acs5-{item['vintage']}.tar";meta=build_publication_package(root/f"acs5-{item['vintage']}",output/name)
@@ -75,6 +75,7 @@ def materialize(*,stage_manifest,expected_stage_id,expected_binding_id,catalog,r
     """Resolve exact source records from the existing catalog; never activate."""
     stage_manifest,evidence_package,output=map(Path,(stage_manifest,evidence_package,output))
     if output.exists():raise FileExistsError(output)
+    if any(output.resolve().is_relative_to(p.resolve()) for p in (stage_manifest.parent,evidence_package.parent)):raise ValueError('output overlaps staged inputs')
     doc=json.loads(stage_manifest.read_text());body={k:v for k,v in doc.items() if k!='stage_id'}
     if doc.get('schema_version')!=VERSION or doc.get('stage_id')!=sha256_json(body) or doc.get('stage_id')!=expected_stage_id or doc.get('binding_id')!=expected_binding_id or doc.get('catalog_pointer_advance') is not False:raise ValueError('invalid stage identity')
     validate_catalog(catalog);members=doc.get('evidence_member_hashes',{})
