@@ -26,3 +26,14 @@ PYTHONPATH=. python -m scripts.validate_governed_local_acs5 \
 ```
 
 No scoring, refresh, catalog write or source acquisition occurs. To use a validated binding in a future separately authorized Local run, pass its path as `--input-binding` to the existing Local production runner along with all its existing explicit inputs. The runner revalidates the binding against actual source content; this flag does not activate a catalog or waive any downstream gate. Fixture tests are not Mac-local evidence.
+
+An offline reuse preflight for a subsequent month can be prepared without provider or catalog access:
+
+```sh
+PYTHONPATH=. python -m scripts.plan_governed_local_acs5_cycle \
+  --binding artifacts/local_acs5_governed/lp2_august_r3_binding.json \
+  --target-month 2026-09 \
+  --output artifacts/local_acs5_governed/lp2_2026_09_preflight.json
+```
+
+The preflight records the prior immutable inventory and requires a separate provider-readiness check. A new serving snapshot requires a newly verified binding; this command does not assert that the prior serving snapshot is current. It is not wired into the production monthly workflow.
