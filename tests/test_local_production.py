@@ -3,7 +3,7 @@ from pathlib import Path
 import pandas as pd
 import pytest
 from pandas.testing import assert_frame_equal
-from regime.local_production import load_config,config_identity,geography_status,run
+from regime.local_production import load_config,config_identity,geography_status,run_offline as run
 from regime.local_engine import calculate
 from regime.diagnostics.local_lc3 import candidate_config_combined
 from test_local_lb1 import synthetic

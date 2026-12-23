@@ -82,19 +82,75 @@ def test_offline_stage_and_catalog_resolution_preserve_source_bytes(tmp_path,mon
 
     from core.source_artifacts.serving_market import create_serving_manifest
     from regime.local_acs5_cycle import resolve_cycle
-    serving=tmp_path/'serving';serving.mkdir();db=serving/'market_serving.duckdb';db.write_bytes(b'fixture db')
-    sm=create_serving_manifest(serving/'serving-market.json',database_path=db,canonical_market_artifact_id='fixture',canonical_database_sha256='c'*64,validation={'status':'passed','row_count':1},built_at='fixture',builder_git_sha='fixture')
-    sid=sm['serving_artifact_id'];smeta={'canonical_market_artifact_id':'fixture'}
-    spub=create_receipt(logical_artifact_uri='artifact://serving/'+sid,object_id=sid,object_type='serving_market',object_metadata=smeta,artifact_content_hash=sha256_json(sm),package_sha256='d'*64,member_hashes={},remote_backend='fixture',remote_repository='fixture/repo',release_tag='serving-market/fixture',release_id=3,asset_id=3,asset_filename='serving.tar',published_at='fixture',verified_at='fixture',publication_state='published_immutable_verified',publisher_git_sha='fixture',contract_versions=['fixture'])
-    sr={'object_type':'serving_market','object_id':sid,'logical_artifact_uri':spub['logical_artifact_uri'],'remote_repository':spub['remote_repository'],'release_tag':spub['release_tag'],'release_id':3,'asset_id':3,'asset_filename':'serving.tar','package_sha256':spub['package_sha256'],'artifact_content_hash':spub['artifact_content_hash'],'publication_receipt_id':spub['receipt_id'],'publication_state':spub['publication_state'],'metadata':smeta}
-    from core.source_artifacts.catalog import activate_object
-    both=activate_object(add_record(active,sr,spub),'serving_market',sid)
-    all_resolver=LocalArtifactResolver({uri:out/entry['package_filename'],pub2['logical_artifact_uri']:extracted,spub['logical_artifact_uri']:serving})
+    from core.source_artifacts.catalog import activate_object, record_key, validate_catalog
     import regime.local_acs5_cycle as cycle
-    monkeypatch.setattr(cycle,'assemble',lambda **kwargs:({'binding_id':sha256_json({'db':kwargs['db_sha256'],'inventory':kwargs['inventory_id']})},None))
-    one=resolve_cycle(catalog=both,resolver=all_resolver,target_month='2026-08',output=tmp_path/'cycle-1')
-    two=resolve_cycle(catalog=both,resolver=all_resolver,target_month='2026-09',output=tmp_path/'cycle-2')
-    assert one['aggregate_id']==two['aggregate_id']==aid and one['binding_id']==two['binding_id'] and one['resolution_id']!=two['resolution_id']
+    import regime.local_production as production
+    import regime.local_acs5_governed as governed
+    from jobs.monthly_refresh import local
+
+    monkeypatch.setattr(local, 'INITIAL_ID', aid)
+    monkeypatch.setattr(local, 'INITIAL_SHA', annual['package_sha256'])
+    def assemble(**kwargs):
+        body = dict.fromkeys(governed.BINDING_FIELDS - {'binding_id'}, None)
+        body.update(schema_version=governed.VERSION, serving_db_sha256=kwargs['db_sha256'],
+                    inventory_id=kwargs['inventory_id'], inventory_sha256=sha256_file(kwargs['inventory']),
+                    mapping_sha256=kwargs['mapping_sha256'], evidence_sha256=kwargs['evidence_sha256'],
+                    acceptance_sha256=kwargs['acceptance_sha256'], acceptance_identity=kwargs['acceptance_id'],
+                    geo_manifest_sha256=sha256_file(governed.GEO_MANIFEST))
+        return {**body, 'binding_id':sha256_json(body)}, None
+
+    def capture(**kwargs):
+        binding = json.loads(kwargs['input_binding_path'].read_text())
+        fields = {k:kwargs[k] for k in ('db_sha256','inventory_id','mapping_sha256',
+                                        'evidence_sha256','acceptance_sha256','acceptance_id')}
+        fields['inventory_sha256'] = sha256_file(kwargs['inventory_path'])
+        assert governed.validate_binding(binding, **fields) == kwargs['resolution']['binding_id']
+        with pytest.raises(ValueError, match='identity'):
+            governed.validate_binding({**binding,'binding_id':'0'*64}, **fields)
+        return kwargs['resolution']
+
+    monkeypatch.setattr(cycle, 'assemble', assemble)
+    monkeypatch.setattr(production, '_execute', capture)
+    snapshots = []
+    for month in ('2026-08','2026-09'):
+        cycle_id = f'monthly_cycle__{month}__7cab1c5df177a1e4'
+        serving = tmp_path/month
+        serving.mkdir()
+        db = serving/'market_serving.duckdb'
+        db.write_bytes(month.encode())
+        sm = create_serving_manifest(serving/'serving-market.json', database_path=db,
+            canonical_market_artifact_id='market', canonical_database_sha256='c'*64,
+            validation={'status':'passed','row_count':1,'reporting_month':month,'cycle_id':cycle_id},
+            built_at='fixture', builder_git_sha='fixture')
+        sid = sm['serving_artifact_id']
+        both = copy.deepcopy(active)
+        for number, (kind, oid, metadata) in enumerate([
+            ('source_set','set',{'cycle_id':cycle_id}),
+            ('canonical_market','market',{'source_set_id':'set'}),
+            ('serving_market',sid,{'canonical_market_artifact_id':'market'})], 3):
+            both['immutable_records'].append({**record, 'object_type':kind, 'object_id':oid,
+                'asset_id':number, 'release_id':number, 'metadata':metadata,
+                'logical_artifact_uri':'artifact://'+kind+'/'+oid, 'artifact_content_hash':sha256_json(sm)})
+            both['immutable_records'].sort(key=record_key)
+            both = activate_object(both, kind, oid)
+        validate_catalog(both)
+        assert both['accepted'][local.KIND] == aid
+        unbound = copy.deepcopy(both)
+        del unbound['accepted'][local.KIND]
+        assert activate_verified(unbound, agg, expected_old=None, resolver=aggregate_resolver) == both
+        all_resolver = LocalArtifactResolver({uri:out/entry['package_filename'],
+            pub2['logical_artifact_uri']:extracted,'artifact://serving_market/'+sid:serving})
+        snapshots.append(local.monthly(catalog=both,resolver=all_resolver,cycle=cycle_id,
+                                       serving_id=sid,workspace=tmp_path/('run-'+month)))
+        with pytest.raises(ValueError,match='reporting month'):
+            resolve_cycle(catalog=both,resolver=all_resolver,target_month='2026-07',output=tmp_path/'wrong')
+        with pytest.raises(ValueError,match='serving identity'):
+            local.monthly(catalog=both,resolver=all_resolver,cycle=cycle_id,
+                          serving_id='wrong',workspace=tmp_path/'wrong')
+    one, two = snapshots
+    assert one['aggregate_id'] == two['aggregate_id'] == aid
+    assert one['binding_id'] != two['binding_id']
+    assert one['serving_artifact_id'] != two['serving_artifact_id']
     with pytest.raises(ValueError,match='accepted Local'):resolve_cycle(catalog=catalog2,resolver=all_resolver,target_month='2026-08',output=tmp_path/'unaccepted')
 
     with pytest.raises(PublicationError,match='stale'):activate_verified(active,agg,expected_old=None,resolver=aggregate_resolver)
@@ -119,3 +175,17 @@ def test_annual_catalog_schema_and_activation_are_additive():
     with pytest.raises(PublicationError,match='identity mismatch'):validate_aggregate(broken)
     with pytest.raises(PublicationError,match='missing from catalog'):activate_verified(old,aggregate,expected_old=None,resolver=None)
     assert old['accepted']==empty_catalog()['accepted']
+
+
+def test_no_implicit_hosted_authorization(tmp_path):
+    from types import SimpleNamespace
+    from scripts.local_acs5_initial import handoff
+    from jobs.monthly_refresh.local import run
+    api = SimpleNamespace(repository="fixture/repo")
+    cas = SimpleNamespace(api=api, branch="main")
+    with pytest.raises(ValueError, match="authorization"):
+        handoff(cas, "publish", "", tmp_path, tmp_path, "stage")
+    with pytest.raises(ValueError, match="absent"):
+        handoff(cas, "activate", "", tmp_path)
+    with pytest.raises(ValueError, match="authorization"):
+        run(api=api, branch="main", cycle="cycle", serving_id="id", workspace=tmp_path, authorization="")

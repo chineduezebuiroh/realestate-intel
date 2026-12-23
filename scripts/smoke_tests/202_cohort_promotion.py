@@ -244,7 +244,7 @@ with tempfile.TemporaryDirectory() as td:
     working = copy.deepcopy(catalog)
     ss_hash = sha256_json(source_set)
     def object_record(kind, object_id, content_hash, asset_id):
-        prefix={"source_set":"source-set","canonical_market":"canonical-market"}[kind]
+        prefix={"source_set":"source-set","canonical_market":"canonical-market","local_acs5_supplement":"local-acs5-supplement"}[kind]
         return {"object_type":kind, "object_id":object_id,
             "logical_artifact_uri":f"artifact://{kind}/{object_id}", "remote_repository":"fixture/repo",
             "release_tag":f"{prefix}/{object_id}", "release_id":asset_id, "asset_id":asset_id,
@@ -255,7 +255,10 @@ with tempfile.TemporaryDirectory() as td:
     market_id = "market__2026-07__r1__" + "1"*16
     market_hash = "d"*64
     market_record = object_record("canonical_market", market_id, market_hash, 700002)
-    working["immutable_records"].extend([ss_record, market_record])
+    local_id = "local_acs5_supplement__" + "3"*64
+    local_record = object_record("local_acs5_supplement", local_id, "f"*64, 700003)
+    working["immutable_records"].extend([ss_record, market_record, local_record])
+    working["accepted"]["local_acs5_supplement"] = local_id
     working["immutable_records"].sort(key=lambda r:(r["object_type"],r["object_id"]))
     validate_catalog_namespace(working,fixture=False)
     targets = {e["source_id"]:e["artifact_id"] for e in source_set["sources"]}
@@ -281,6 +284,7 @@ with tempfile.TemporaryDirectory() as td:
             promotion, working, readiness, max_operations=stop)
         final_catalog, final_readiness, final = recover_promotion(promotion, partial_catalog, partial_readiness)
         assert final["complete"] and final["redfin_consumed"]
+        assert final_catalog["accepted"]["local_acs5_supplement"] == local_id
         assert final_catalog["accepted"]["source"]["bps"] == resolution["output_artifact_id"]
         assert final_catalog["accepted"]["source"]["acs"] == acs_resolution["output_artifact_id"]
         assert "census_bps" not in final_catalog["accepted"]["source"]
