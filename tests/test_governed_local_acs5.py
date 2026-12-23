@@ -42,9 +42,9 @@ def test_binding_reconciles_source_lineage_and_detects_conflicts(tmp_path,monkey
     def stop(*args,**kw):raise ReachedScoring()
     monkeypatch.setattr(prod,'calculate',stop)
     runargs=dict(db_path=input_root/'db',db_sha256=dh,inventory_path=input_root/'inventory.json',inventory_id=iid,mapping_path=input_root/'mapping',mapping_sha256=mh,evidence_path=input_root/'evidence',evidence_sha256=eh,acceptance_path=input_root/'acceptance',acceptance_sha256=ah,acceptance_id=aid,expected_config_id=config_identity()[0],reporting_month='2026-08',run_id='local_production_fixture',artifact_root=tmp_path/'runs',input_binding_path=binding_path)
-    with pytest.raises(ReachedScoring):prod.run(**runargs)
+    with pytest.raises(ReachedScoring):prod.run_offline(**runargs)
     forged={**binding,'canonical_input_sha256':'d'*64};forged['binding_id']=sha256_json({k:v for k,v in forged.items() if k!='binding_id'});binding_path.write_text(json.dumps(forged))
-    with pytest.raises(ValueError,match='composition differs'):prod.run(**runargs)
+    with pytest.raises(ValueError,match='composition differs'):prod.run_offline(**runargs)
 
 
 def test_cycle_reuse_and_new_vintage_requires_approved_evidence():

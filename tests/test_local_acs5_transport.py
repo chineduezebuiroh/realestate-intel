@@ -90,27 +90,19 @@ def test_offline_stage_and_catalog_resolution_preserve_source_bytes(tmp_path,mon
 
     monkeypatch.setattr(local, 'INITIAL_ID', aid)
     monkeypatch.setattr(local, 'INITIAL_SHA', annual['package_sha256'])
-    def assemble(**kwargs):
-        body = dict.fromkeys(governed.BINDING_FIELDS - {'binding_id'}, None)
-        body.update(schema_version=governed.VERSION, serving_db_sha256=kwargs['db_sha256'],
-                    inventory_id=kwargs['inventory_id'], inventory_sha256=sha256_file(kwargs['inventory']),
-                    mapping_sha256=kwargs['mapping_sha256'], evidence_sha256=kwargs['evidence_sha256'],
-                    acceptance_sha256=kwargs['acceptance_sha256'], acceptance_identity=kwargs['acceptance_id'],
-                    geo_manifest_sha256=sha256_file(governed.GEO_MANIFEST))
-        return {**body, 'binding_id':sha256_json(body)}, None
+    from test_local_lb1 import synthetic
+    data, cohorts = synthetic()
+    eligible = pd.DataFrame({'geo_id':cohorts.geo_id,'geo_name':cohorts.geo_id})
+    native = pd.DataFrame({'geo_id':[cohorts.iloc[0].geo_id],'date':[pd.Timestamp('2024-12-31')],
+                           'canonical_metric_key':['population']})
 
-    def capture(**kwargs):
-        binding = json.loads(kwargs['input_binding_path'].read_text())
-        fields = {k:kwargs[k] for k in ('db_sha256','inventory_id','mapping_sha256',
-                                        'evidence_sha256','acceptance_sha256','acceptance_id')}
-        fields['inventory_sha256'] = sha256_file(kwargs['inventory_path'])
-        assert governed.validate_binding(binding, **fields) == kwargs['resolution']['binding_id']
-        with pytest.raises(ValueError, match='identity'):
-            governed.validate_binding({**binding,'binding_id':'0'*64}, **fields)
-        return kwargs['resolution']
+    def compose(db, *args, **kwargs):
+        return eligible, data.copy(), None, (native.copy(), pd.DataFrame()), sha256_file(db)
 
-    monkeypatch.setattr(cycle, 'assemble', assemble)
-    monkeypatch.setattr(production, '_execute', capture)
+    for module in (production, governed):
+        monkeypatch.setattr(module, 'validate_geography', lambda *args: cohorts)
+        monkeypatch.setattr(module, 'compose_verified_inventory_for_serving', compose)
+    check_initial_transport(tmp_path, monkeypatch, out, result['stage_id'], aid, annual['package_sha256'])
     snapshots = []
     for month in ('2026-08','2026-09'):
         cycle_id = f'monthly_cycle__{month}__7cab1c5df177a1e4'
@@ -140,8 +132,12 @@ def test_offline_stage_and_catalog_resolution_preserve_source_bytes(tmp_path,mon
         assert activate_verified(unbound, agg, expected_old=None, resolver=aggregate_resolver) == both
         all_resolver = LocalArtifactResolver({uri:out/entry['package_filename'],
             pub2['logical_artifact_uri']:extracted,'artifact://serving_market/'+sid:serving})
-        snapshots.append(local.monthly(catalog=both,resolver=all_resolver,cycle=cycle_id,
-                                       serving_id=sid,workspace=tmp_path/('run-'+month)))
+        run = local.monthly(catalog=both,resolver=all_resolver,cycle=cycle_id,
+                                       serving_id=sid,workspace=tmp_path/('run-'+month))
+        assert run['status'] == 'complete' and run['metadata']['input_mode'] == 'catalog'
+        resolution = run['metadata']['cycle_resolution']
+        assert run['metadata']['input_binding_id'] == resolution['binding_id']
+        snapshots.append(resolution)
         with pytest.raises(ValueError,match='reporting month'):
             resolve_cycle(catalog=both,resolver=all_resolver,target_month='2026-07',output=tmp_path/'wrong')
         with pytest.raises(ValueError,match='serving identity'):
@@ -189,3 +185,72 @@ def test_no_implicit_hosted_authorization(tmp_path):
         handoff(cas, "activate", "", tmp_path)
     with pytest.raises(ValueError, match="authorization"):
         run(api=api, branch="main", cycle="cycle", serving_id="id", workspace=tmp_path, authorization="")
+
+
+class MemoryGitHub:
+    repository = 'fixture/repo'
+
+    def __init__(self):
+        self.catalog = empty_catalog()
+        self.releases = {}
+        self.assets = {}
+        self.version = 1
+
+    def request(self, method, url, *, payload=None, **kwargs):
+        import base64
+        from urllib.parse import unquote
+        if url.startswith('/contents/'):
+            oid = f'{self.version:040x}'
+            if method == 'PUT':
+                assert payload['sha'] == oid
+                self.catalog = json.loads(base64.b64decode(payload['content']))
+                self.version += 1
+                return {}, {}
+            return {'sha':oid, 'content':base64.b64encode(json.dumps(self.catalog).encode()).decode()}, {}
+        if url.startswith('/releases/tags/'):
+            tag = unquote(url.split('/tags/')[1])
+            return next((r for r in self.releases.values() if r['tag_name'] == tag), None), {}
+        if url == '/releases' and method == 'POST':
+            number = len(self.releases)+1
+            self.releases[number] = dict(payload, id=number, assets=[], upload_url=f'upload/{number}')
+            return self.releases[number], {}
+        if url.startswith('upload/'):
+            path, name = url.split('?name=')
+            number = int(path.split('/')[1])
+            asset = {'id':number, 'name':unquote(name), 'state':'uploaded'}
+            self.assets[number] = payload
+            self.releases[number]['assets'].append(asset)
+            return asset, {}
+        assert url.startswith('/releases/')
+        release = self.releases[int(url.split('/')[-1])]
+        if method == 'PATCH':
+            release.update(payload)
+        return copy.deepcopy(release), {}
+
+    def download_asset(self, asset_id, destination):
+        destination.write_bytes(self.assets[asset_id])
+
+
+def check_initial_transport(root, monkeypatch, stage, stage_id, oid, digest):
+    from scripts import local_acs5_initial as initial
+    from core.source_artifacts.github_release import GitHubCatalogCAS
+    from core.source_artifacts.publication import PublicationError
+    monkeypatch.setattr(initial, 'INITIAL_ID', oid)
+    monkeypatch.setattr(initial, 'INITIAL_SHA', digest)
+    api = MemoryGitHub()
+    cas = GitHubCatalogCAS(api, 'config/artifact_catalog.json', 'main')
+    target = f'fixture/repo/main/{oid}/{digest}'
+    initial.handoff(cas, 'publish', f'PUBLISH/{target}/{stage_id}', root/'publish', stage, stage_id)
+    assert api.catalog['accepted'] == empty_catalog()['accepted']
+    assert len(api.releases) == 2
+    auth = f'ACTIVATE/{target}/absent'
+    original = api.assets[2]
+    api.assets[2] = original + b'corrupt'
+    with pytest.raises(PublicationError, match='package hash'):
+        initial.handoff(cas, 'activate', auth, root/'corrupt', expected_old='absent')
+    assert api.catalog['accepted'] == empty_catalog()['accepted']
+    api.assets[2] = original
+    initial.handoff(cas, 'activate', auth, root/'activate', expected_old='absent')
+    assert api.catalog['accepted'][initial.KIND] == oid
+    with pytest.raises(ValueError, match='stale'):
+        initial.handoff(cas, 'activate', auth, root/'stale', expected_old='absent')
