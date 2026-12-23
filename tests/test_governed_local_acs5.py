@@ -88,6 +88,7 @@ def test_read_only_adoption_reconciles_and_rejects_source_drift(tmp_path,monkeyp
     import scripts.validate_governed_local_acs5 as verify
     eligible=pd.DataFrame({'geo_id':[f'g{i}' for i in range(139)],'geo_name':[str(i) for i in range(139)]})
     review=eligible[['geo_id']].assign(cohort='never_matched')
+    review['candidate_vintages']=[[2011, 2020, 2021, 2024] if i == 0 else [] for i in range(len(review))]
     combined=pd.DataFrame({'geo_id':['g0'],'date':[pd.Timestamp('2024-12-31')],'canonical_metric_key':['population'],'value':[0.0],'metric_origin':['census_acs5_pop_total']})
     derived=pd.DataFrame(columns=['geo_id','date','canonical_metric_key','value']);lineage=pd.DataFrame(columns=['geo_id','date','derived_metric_key','component_metric_key'])
     native=pd.DataFrame({'geo_id':['g0'],'date':[pd.Timestamp('2024-12-31')],'canonical_metric_key':['population'],'native_geo_id':['zcta_00000__2020']})
@@ -103,3 +104,51 @@ def test_read_only_adoption_reconciles_and_rejects_source_drift(tmp_path,monkeyp
     with pytest.raises(ValueError,match='source_metrics composition mismatch'):
         verify.validate(db='unused',root='unused',mapping='unused',evidence='unused',acceptance='unused',production=root/'p1',output=tmp_path/'bad.json')
     assert not (tmp_path/'bad.json').exists()
+
+
+def test_vintage_parquet_round_trip_preserves_null_and_empty(tmp_path):
+    import numpy as np
+    from pandas.testing import assert_frame_equal
+    from scripts.validate_governed_local_acs5 import equal
+    frame=pd.DataFrame({'geo_id':['populated','empty','null'],
+                        'candidate_vintages':[[2011,2012,2024],[],None], 'cohort':['a','b','c']})
+    path=tmp_path/'cohorts.parquet';frame.to_parquet(path,index=False);persisted=pd.read_parquet(path)
+    assert isinstance(persisted.loc[0,'candidate_vintages'],np.ndarray)
+    assert isinstance(persisted.loc[1,'candidate_vintages'],np.ndarray)
+    assert persisted.loc[1,'candidate_vintages'].size==0 and persisted.loc[2,'candidate_vintages'] is None
+    with pytest.raises(AssertionError):assert_frame_equal(frame,persisted,check_dtype=False,check_exact=True)
+    equal(frame,persisted,['geo_id'],'continuity_cohorts')
+    # Neither the in-memory inputs nor the persisted file is changed.
+    assert isinstance(frame.loc[0,'candidate_vintages'],list)
+    assert isinstance(persisted.loc[0,'candidate_vintages'],np.ndarray)
+
+
+@pytest.mark.parametrize('changed',[[2011,2013,2024],[2011,2024],[2011,2012,2023,2024],[2012,2011,2024],[],None])
+def test_vintage_reconciliation_rejects_changed_sequences(tmp_path,changed):
+    from scripts.validate_governed_local_acs5 import equal
+    original=pd.DataFrame({'geo_id':['g'],'candidate_vintages':[[2011,2012,2024]]})
+    path=tmp_path/'cohorts.parquet';original.to_parquet(path,index=False);persisted=pd.read_parquet(path)
+    altered=pd.DataFrame({'geo_id':['g'],'candidate_vintages':[changed]})
+    with pytest.raises(ValueError,match='continuity_cohorts composition mismatch'):
+        equal(altered,persisted,['geo_id'],'continuity_cohorts')
+
+
+@pytest.mark.parametrize('left,right',[(None,[]),([],None)])
+def test_vintage_reconciliation_distinguishes_null_and_empty(left,right):
+    from scripts.validate_governed_local_acs5 import equal
+    a=pd.DataFrame({'geo_id':['g'],'candidate_vintages':[left]})
+    b=pd.DataFrame({'geo_id':['g'],'candidate_vintages':[right]})
+    with pytest.raises(ValueError,match='continuity_cohorts composition mismatch'):equal(a,b,['geo_id'],'continuity_cohorts')
+
+
+def test_reconciliation_preserves_strict_scalar_and_schema_checks():
+    import numpy as np
+    from scripts.validate_governed_local_acs5 import equal
+    a=pd.DataFrame({'geo_id':['g'],'candidate_vintages':[[2024]],'share_2010_land':[1.0]})
+    b=a.copy(deep=True);b.loc[0,'share_2010_land']=np.nextafter(1.0,2.0)
+    with pytest.raises(ValueError,match='composition mismatch'):equal(a,b,['geo_id'],'continuity_cohorts')
+    with pytest.raises(ValueError,match='schema or key mismatch'):equal(a,b.drop(columns='share_2010_land'),['geo_id'],'continuity_cohorts')
+    malformed=pd.DataFrame({'geo_id':['g'],'candidate_vintages':[['2024']],'share_2010_land':[1.0]})
+    with pytest.raises(ValueError,match='candidate_vintages element'):equal(malformed,a,['geo_id'],'continuity_cohorts')
+    # A same-named field on another artifact must not receive vintage validation.
+    equal(malformed,malformed.copy(),['geo_id'],'other_artifact')
