@@ -48,7 +48,7 @@ def validate_receipt(receipt: dict[str, Any], *, require_eligible: bool = False)
                 "published_at", "verified_at", "publication_state", "publisher_git_sha", "contract_versions"}
     if set(receipt) != required or receipt["receipt_schema_version"] != RECEIPT_VERSION:
         raise PublicationError("publication receipt schema mismatch")
-    if receipt["object_type"] not in {"source", "source_set", "canonical_market", "serving_market"}:
+    if receipt["object_type"] not in {"source", "source_set", "canonical_market", "serving_market", "local_acs5_supplement"}:
         raise PublicationError("invalid publication object type")
     if not isinstance(receipt["object_metadata"], dict) or (receipt["object_type"] == "source" and not receipt["object_metadata"].get("source_id")):
         raise PublicationError("publication receipt object metadata incomplete")

@@ -8,7 +8,7 @@ from .hashing import sha256_json
 from .publication import IdentityCollisionError, PublicationError, validate_receipt
 
 CATALOG_VERSION = "artifact_catalog_v1"
-OBJECT_TYPES = {"source", "source_set", "canonical_market", "serving_market"}
+OBJECT_TYPES = {"source", "source_set", "canonical_market", "serving_market", "local_acs5_supplement"}
 SHA = re.compile(r"[0-9a-f]{64}")
 GIT_OBJECT_ID = re.compile(r"(?:[0-9a-f]{40}|[0-9a-f]{64})")
 
@@ -83,14 +83,14 @@ def validate_catalog(catalog: dict[str, Any]) -> dict[str, Any]:
     # Catalogs written before cohort promotion did not have a source-set
     # pointer.  They remain valid inputs to the one-way migration performed by
     # the first cohort promotion.
-    if set(accepted) not in ({"source", "canonical_market", "serving_market"},
+    if (set(accepted) - {"local_acs5_supplement"}) not in ({"source", "canonical_market", "serving_market"},
                              {"source", "source_set", "canonical_market", "serving_market"}) \
             or not isinstance(accepted["source"], dict):
         raise PublicationError("catalog accepted pointer schema mismatch")
     for source_id, object_id in accepted["source"].items():
         if ("source", object_id) not in keys or not any(r["object_id"] == object_id and r["metadata"].get("source_id") == source_id for r in records):
             raise PublicationError("dangling source accepted pointer")
-    for kind in ("source_set", "canonical_market", "serving_market"):
+    for kind in ("source_set", "canonical_market", "serving_market", "local_acs5_supplement"):
         if kind not in accepted: continue
         if accepted[kind] is not None and (kind, accepted[kind]) not in keys: raise PublicationError(f"dangling {kind} accepted pointer")
     return catalog
@@ -112,7 +112,7 @@ def validate_catalog_namespace(catalog: dict[str, Any], *, fixture: bool) -> dic
                 raise PublicationError("production catalog contains a fixture source")
         else:
             expected = {"source_set":"source-set/", "canonical_market":"canonical-market/",
-                        "serving_market":"serving-market/"}[record["object_type"]]
+                        "serving_market":"serving-market/", "local_acs5_supplement":"local-acs5-supplement/"}[record["object_type"]]
             if fixture or not tag.startswith(expected):
                 raise PublicationError("non-source object belongs to an invalid Release namespace")
     return catalog

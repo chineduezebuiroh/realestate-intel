@@ -67,4 +67,9 @@ class CatalogPackageResolver(ArtifactResolver):
         if sha256_file(package) != record["package_sha256"]: raise PublicationError("catalog package hash mismatch")
         target = self.workspace / record["package_sha256"]
         if target.exists(): return target
+        if record["object_type"] in {"local_acs5_supplement", "serving_market"}:
+            from .object_package import validate_object_package
+            return validate_object_package(package,target,object_type=record["object_type"],expected={
+                "member_hashes":receipt["member_hashes"],"object_id":record["object_id"],
+                "artifact_content_hash":record["artifact_content_hash"]})
         return extract_publication_package(package, target, expected_sha256=record["package_sha256"])

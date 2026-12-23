@@ -69,6 +69,10 @@ def test_end_to_end_fixture_production_and_exact_reconciliation(tmp_path,monkeyp
     full=store.read_dataframe('local_production_fixture','coverage_by_cohort')
     assert not coverage.empty and not full.empty
     assert coverage.loc[coverage.stage.eq('assignments'),'geographies'].sum()<=full.loc[full.stage.eq('assignments'),'geographies'].sum()
+    bad_binding=tmp_path/'bad-binding.json';bad_binding.write_text('{}')
+    with pytest.raises(ValueError,match='invalid Local input binding identity'):
+        run(db_path=mock/'db',db_sha256=sha256_file(mock/'db'),inventory_path=inventory,inventory_id=iid,mapping_path=mock/'mapping',mapping_sha256=sha256_file(mock/'mapping'),evidence_path=mock/'evidence',evidence_sha256=sha256_file(mock/'evidence'),acceptance_path=mock/'acceptance',acceptance_sha256=sha256_file(mock/'acceptance'),acceptance_id=aid,expected_config_id=config_identity()[0],reporting_month='2026-08',run_id='local_production_bad_binding',artifact_root=root,input_binding_path=bad_binding)
+    assert not (root/'local_production_bad_binding').exists()
     with pytest.raises(ValueError,match='configuration identity mismatch'):
         run(db_path=mock/'db',db_sha256=sha256_file(mock/'db'),inventory_path=inventory,inventory_id=iid,mapping_path=mock/'mapping',mapping_sha256=sha256_file(mock/'mapping'),evidence_path=mock/'evidence',evidence_sha256=sha256_file(mock/'evidence'),acceptance_path=mock/'acceptance',acceptance_sha256=sha256_file(mock/'acceptance'),acceptance_id=aid,expected_config_id='c'*64,reporting_month='2026-08',run_id='local_production_wrong_config',artifact_root=root)
     with pytest.raises(FileExistsError):run(db_path=mock/'db',db_sha256=sha256_file(mock/'db'),inventory_path=inventory,inventory_id=iid,mapping_path=mock/'mapping',mapping_sha256=sha256_file(mock/'mapping'),evidence_path=mock/'evidence',evidence_sha256=sha256_file(mock/'evidence'),acceptance_path=mock/'acceptance',acceptance_sha256=sha256_file(mock/'acceptance'),acceptance_id=aid,expected_config_id=config_identity()[0],reporting_month='2026-08',run_id='local_production_fixture',artifact_root=root)

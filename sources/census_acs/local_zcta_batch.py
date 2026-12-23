@@ -165,3 +165,35 @@ def receipt_observations(receipts: list[dict]) -> list[dict]:
                            'missing_reason':checked['missing_reason'],'batch_id':batch['batch_id'],'receipt_sha256':receipt['receipt_sha256']})
     reconcile_observations(result)
     return result
+
+
+def plan_governed_local_cycle(*, target_month: str, active_inventory_id: str, active_vintage: int,
+                              proposed_vintage: int | None = None, approval: dict | None = None) -> dict:
+    """Plan annual reuse or a reviewed future ZCTA release without provider calls.
+
+    This offline interface never advances a catalog. Future-vintage output is a
+    preflight only until the existing historical artifact validator supports it.
+    """
+    if not isinstance(target_month,str) or not re.fullmatch(r'\d{4}-(0[1-9]|1[0-2])',target_month):raise ValueError('invalid target month')
+    if not isinstance(active_inventory_id,str) or not re.fullmatch(r'[0-9a-f]{64}',active_inventory_id):raise ValueError('immutable active inventory identity required')
+    if type(active_vintage) is not int or active_vintage<2011:raise ValueError('invalid active vintage')
+    base={'schema_version':'local_acs5_cycle_plan_v1','target_month':target_month,'active_inventory_id':active_inventory_id,'active_vintage':active_vintage,'catalog_pointer_advance':False}
+    if proposed_vintage is None or proposed_vintage==active_vintage:
+        result={**base,'action':'reuse_immutable_inventory','provider_readiness_check_required':True,'candidate_acquisition':False}
+    else:
+        if type(proposed_vintage) is not int or proposed_vintage<=active_vintage:raise ValueError('new vintage must advance')
+        if not isinstance(approval,dict):raise ValueError('explicit new-vintage approval required')
+        identifier=approval.get('approval_id');body={k:v for k,v in approval.items() if k!='approval_id'}
+        if identifier!=sha256_json(body) or approval.get('vintage')!=proposed_vintage or approval.get('reviewer_disposition')!='approved' or not approval.get('reviewer') or not re.fullmatch(r'[0-9a-f]{64}',str(approval.get('provider_geography_evidence_sha256',''))) or not re.fullmatch(r'[0-9a-f]{64}',str(approval.get('acceptance_identity',''))):raise ValueError('invalid new-vintage approval or provider evidence')
+        mappings=approval.get('mappings')
+        if not isinstance(mappings,list) or not mappings:raise ValueError('explicit approved geography mappings required')
+        keys=set();codes=set()
+        for row in mappings:
+            if not isinstance(row,dict) or row.get('acs_vintage')!=proposed_vintage or row.get('reviewer_disposition')!='approved' or not row.get('reviewer') or row.get('acceptance_identity')!=approval['acceptance_identity']:raise ValueError('unapproved future mapping')
+            code=row.get('zcta');geo=row.get('zip_geo_id');basis=row.get('geography_vintage')
+            if not isinstance(geo,str) or not geo.endswith('__zip') or not isinstance(code,str) or not re.fullmatch(r'\d{5}',code) or type(basis) is not int or row.get('zcta_geo_id')!=f'zcta_{code}__{basis}' or row.get('boundary_equivalence')!='not_established':raise ValueError('invalid future geography identity')
+            if geo in keys:raise ValueError('duplicate future ZIP mapping')
+            keys.add(geo);codes.add(code)
+        if len(codes)!=len(keys):raise ValueError('ambiguous future native mapping')
+        result={**base,'action':'preflight_new_vintage','proposed_vintage':proposed_vintage,'approval_id':identifier,'zctas':sorted(codes),'summary_level':'860','params':{'get':'NAME,'+','.join(VARIABLES),'for':GEO+':'+','.join(sorted(codes))},'provider_readiness_check_required':True,'candidate_acquisition':False,'execution_blocked_reason':'future_vintage_artifact_contract_not_yet_implemented'}
+    return {**result,'plan_id':sha256_json(result)}
