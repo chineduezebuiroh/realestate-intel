@@ -64,6 +64,8 @@ def reporting_coverage(eligible,frames,cohorts,cutoff):
     return pd.DataFrame(rows,columns=['stage','cohort','geographies'])
 
 def _execute(*,resolution=None,db_path,db_sha256,inventory_path,inventory_id,mapping_path,mapping_sha256,evidence_path,evidence_sha256,acceptance_path,acceptance_sha256,acceptance_id,expected_config_id,reporting_month,run_id,artifact_root,input_binding_path=None):
+    if resolution is not None and (input_binding_path is None or resolution['target_month'] != reporting_month):
+        raise ValueError('monthly resolution requires matching month and binding')
     if not re.fullmatch(r'\d{4}-(0[1-9]|1[0-2])',reporting_month):raise ValueError('reporting_month must be YYYY-MM')
     if not run_id.startswith('local_production_'):raise ValueError('production run identity required')
     for value in (db_sha256,inventory_id,mapping_sha256,evidence_sha256,acceptance_sha256,acceptance_id,expected_config_id):

@@ -35,3 +35,4 @@ jobs:
           tests/test_governed_local_acs5.py tests/test_local_production.py
           tests/test_local_lb1.py::test_macro_eight_stage_equivalence_fixture
       - run: python -m scripts.smoke_tests.202_cohort_promotion
+      - run: python -m scripts.smoke_tests.207_phase3_hosted_handoff_and_serving

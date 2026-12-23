@@ -140,6 +140,9 @@ def test_offline_stage_and_catalog_resolution_preserve_source_bytes(tmp_path,mon
         snapshots.append(resolution)
         with pytest.raises(ValueError,match='reporting month'):
             resolve_cycle(catalog=both,resolver=all_resolver,target_month='2026-07',output=tmp_path/'wrong')
+        with pytest.raises(ValueError,match='canonical cycle'):
+            local.monthly(catalog=both,resolver=all_resolver,cycle=cycle_id+'wrong',
+                          serving_id=sid,workspace=tmp_path/'wrong')
         with pytest.raises(ValueError,match='serving identity'):
             local.monthly(catalog=both,resolver=all_resolver,cycle=cycle_id,
                           serving_id='wrong',workspace=tmp_path/'wrong')

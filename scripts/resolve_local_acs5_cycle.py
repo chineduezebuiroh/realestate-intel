@@ -18,6 +18,7 @@ def main():
     a=p.parse_args()
     if a.output.resolve().is_relative_to(a.transport_cache.resolve()) or a.transport_cache.resolve().is_relative_to(a.output.resolve()):
         raise ValueError('output and transport cache must not overlap')
+    a.transport_cache.mkdir(parents=True,exist_ok=False)
     api=GitHubAPI(a.repository,os.environ.get('GITHUB_TOKEN',''),read_only=True)
     catalog,_=GitHubCatalogCAS(api,a.catalog_path,a.branch).read()
     resolver=GitHubReleaseArtifactResolver(catalog,api,a.transport_cache)

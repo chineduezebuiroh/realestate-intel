@@ -27,7 +27,7 @@ def cycle_month(catalog, cycle, canonical):
     if (canonical != accepted["canonical_market"]
             or market["metadata"]["source_set_id"] != source_set["object_id"]
             or source_set["metadata"]["cycle_id"] != cycle
-            or len(parts) < 2 or not re.fullmatch(r"[0-9]{4}-(0[1-9]|1[0-2])", parts[1])):
+            or not re.fullmatch(r"monthly_cycle__[0-9]{4}-(0[1-9]|1[0-2])__[0-9a-f]{16}", cycle)):
         raise ValueError("accepted canonical cycle mismatch")
     return parts[1]
 
