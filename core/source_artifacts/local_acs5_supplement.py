@@ -13,6 +13,7 @@ from .catalog import validate_catalog
 from .hashing import sha256_json
 from .publication import PublicationError
 
+SUCCESSOR = 'local_acs5_supplement_v2'
 VERSION = 'local_acs5_supplement_v1'
 SHA = re.compile(r'[0-9a-f]{64}')
 
@@ -21,7 +22,12 @@ def validate_aggregate(document: dict[str, Any]) -> dict[str, Any]:
     fields = {'schema_version', 'inventory_id', 'inventory_sha256', 'mapping_sha256',
               'acceptance_identity', 'acceptance_sha256', 'evidence_sha256',
               'evidence_package_sha256', 'evidence_member_hashes', 'artifacts', 'aggregate_id'}
-    if not isinstance(document, dict) or set(document) != fields or document.get('schema_version') != VERSION:
+    if isinstance(document, dict) and document.get('schema_version') == SUCCESSOR:
+        fields.update(('predecessor_id', 'authorization_id'))
+        if (not re.fullmatch(r'local_acs5_supplement__[0-9a-f]{64}', str(document.get('predecessor_id')))
+                or not SHA.fullmatch(str(document.get('authorization_id')))):
+            raise PublicationError('invalid successor references')
+    if not isinstance(document, dict) or set(document) != fields or document.get('schema_version') not in (VERSION, SUCCESSOR):
         raise PublicationError('Local aggregate schema mismatch')
     body = {k: v for k, v in document.items() if k != 'aggregate_id'}
     if document['aggregate_id'] != 'local_acs5_supplement__' + sha256_json(body):
@@ -78,7 +84,10 @@ def activate_verified(catalog: dict, aggregate: dict, *, expected_old: str | Non
     from pathlib import Path
     from .hashing import sha256_file
     from regime.local_acs5_transport import materialize_annual_aggregate
-    package=Path(resolver.resolve(matches[0]['logical_artifact_uri']))
+    from regime.local_acs5_successor import resolved_package
+    if aggregate.get('predecessor_id') != old:
+        raise PublicationError('conflicting Local predecessor')
+    _, package = resolved_package(matches[0], resolver)
     if not package.is_dir() or json.loads((package/'local-acs5-supplement.json').read_text())!=aggregate or sha256_file(package/'evidence.tar')!=aggregate['evidence_package_sha256']:
         raise PublicationError('resolved Local aggregate package mismatch')
     with tempfile.TemporaryDirectory() as temp:

@@ -198,5 +198,7 @@ def materialize_annual_aggregate(*, aggregate, evidence_package, catalog, resolv
     load_acceptance(output/'acceptance.json',expected_sha256=aggregate['acceptance_sha256'],expected_id=aggregate['acceptance_identity'])
     inventory,receipts,records,physical=verify_supplement_inventory(output/'inventory.json',aggregate['inventory_id'],aggregate['mapping_sha256'])
     if inventory.get('acceptance_identity')!=aggregate['acceptance_identity'] or sorted(x['artifact_id'] for x in inventory['artifacts'])!=sorted(x['artifact_id'] for x in aggregate['artifacts']):raise ValueError('annual inventory mismatch')
+    from regime.local_acs5_successor import verify_transition
+    verify_transition(aggregate, inventory, catalog, resolver)
     reconcile_observations(records)
     return {'aggregate_id':aggregate['aggregate_id'],'verified':True,'physical_rows':len(physical),'receipts':len(receipts)}

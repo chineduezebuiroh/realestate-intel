@@ -31,8 +31,8 @@ GEO_FIELD = 'zip code tabulation area'
 
 
 def geography_vintage(vintage: int) -> int:
-    if type(vintage) is not int or not 2011 <= vintage <= 2024:
-        raise ValueError('ACS5 ZCTA vintage outside 2011–2024')
+    if type(vintage) is not int or not 2011 <= vintage <= 2099:
+        raise ValueError('ACS5 ZCTA vintage outside supported range')
     return 2010 if vintage <= 2020 else 2020
 
 
@@ -173,7 +173,8 @@ def reconcile_observations(responses: list[dict[str, Any]]) -> tuple[list[dict],
 def build_supplement(output: Path, responses: list[dict], *, mapping_sha256: str,
                      evidence_sha256: str, retrieved_at: str, artifact_created_at: str) -> dict:
     """Build an immutable physical source artifact with native-geography lineage."""
-    if not re.fullmatch(r'[0-9a-f]{64}', mapping_sha256) or evidence_sha256 != EVIDENCE_SHA256: raise ValueError('unrecognized evidence or mapping hash')
+    if not re.fullmatch(r'[0-9a-f]{64}', mapping_sha256) or not re.fullmatch(r'[0-9a-f]{64}', evidence_sha256) or any(
+            (r['vintage'] <= 2024) != (evidence_sha256 == EVIDENCE_SHA256) for r in responses): raise ValueError('unrecognized evidence or mapping hash')
     rows, omissions = reconcile_observations(responses)
     if not rows: raise ValueError('no verified observations')
     years = {r['acs_vintage'] for r in rows}

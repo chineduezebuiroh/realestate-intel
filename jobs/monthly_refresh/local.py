@@ -19,6 +19,13 @@ def record(catalog, kind, oid):
     return matches[0]
 
 
+def check_annual_root(catalog, annual_id, inventory):
+    history = inventory.get("authorizations", [])
+    root = history[0]["predecessor_id"] if history else annual_id
+    if root != INITIAL_ID or record(catalog, KIND, root)["package_sha256"] != INITIAL_SHA:
+        raise ValueError("accepted Local predecessor mismatch")
+
+
 def cycle_month(catalog, cycle, canonical):
     accepted = catalog["accepted"]
     market = record(catalog, "canonical_market", canonical)
@@ -37,7 +44,8 @@ def monthly(*, catalog, resolver, cycle, serving_id, workspace):
     from regime.local_production import _execute, APPROVED_CONFIG_ID
 
     accepted = catalog["accepted"]
-    if accepted.get(KIND) != INITIAL_ID or record(catalog, KIND, INITIAL_ID)["package_sha256"] != INITIAL_SHA:
+    annual_id = accepted.get(KIND)
+    if not annual_id:
         raise ValueError("accepted Local package mismatch")
     if not serving_id or serving_id != accepted.get("serving_market"):
         raise ValueError("accepted serving identity mismatch")
@@ -50,25 +58,28 @@ def monthly(*, catalog, resolver, cycle, serving_id, workspace):
     receipt = resolve_cycle(catalog=catalog, resolver=resolver, target_month=month,
                             expected_serving_id=serving_id, output=inputs)
     annual = inputs / "annual"
-    directory = Path(resolver.resolve(record(catalog, KIND, INITIAL_ID)["logical_artifact_uri"]))
-    aggregate = json.loads((directory / "local-acs5-supplement.json").read_text())
+    inventory = json.loads((annual / "inventory.json").read_text())
+    check_annual_root(catalog, annual_id, inventory)
+    binding = json.loads((inputs / "binding.json").read_text())
     return _execute(
         resolution=receipt, input_binding_path=inputs / "binding.json",
         db_path=serving_dir / "market_serving.duckdb", db_sha256=serving["database_sha256"],
-        inventory_path=annual / "inventory.json", inventory_id=aggregate["inventory_id"],
-        mapping_path=annual / "mapping.json", mapping_sha256=aggregate["mapping_sha256"],
-        evidence_path=annual / "evidence.zip", evidence_sha256=aggregate["evidence_sha256"],
-        acceptance_path=annual / "acceptance.json", acceptance_sha256=aggregate["acceptance_sha256"],
-        acceptance_id=aggregate["acceptance_identity"], expected_config_id=APPROVED_CONFIG_ID,
+        inventory_path=annual / "inventory.json", inventory_id=binding["inventory_id"],
+        mapping_path=annual / "mapping.json", mapping_sha256=binding["mapping_sha256"],
+        evidence_path=annual / "evidence.zip", evidence_sha256=binding["evidence_sha256"],
+        acceptance_path=annual / "acceptance.json", acceptance_sha256=binding["acceptance_sha256"],
+        acceptance_id=binding["acceptance_identity"], expected_config_id=APPROVED_CONFIG_ID,
         reporting_month=month, run_id="local_production_" + receipt["resolution_id"],
         artifact_root=workspace / "runs")
 
 
 def run(*, api, branch, cycle, serving_id, workspace, authorization):
-    expected = f"EXECUTE_LOCAL/{api.repository}/{branch}/{cycle}/{serving_id}/{INITIAL_ID}"
-    if authorization != expected:
+    prefix = f"EXECUTE_LOCAL/{api.repository}/{branch}/{cycle}/{serving_id}/"
+    if not authorization or not authorization.startswith(prefix):
         raise ValueError("exact Local execution authorization required")
     catalog, _ = GitHubCatalogCAS(api, "config/artifact_catalog.json", branch).read()
+    if authorization != prefix + (catalog["accepted"].get(KIND) or ""):
+        raise ValueError("exact Local execution authorization required")
     workspace.mkdir(parents=True, exist_ok=False)
     resolver = GitHubReleaseArtifactResolver(catalog, api, workspace / "transport")
     return monthly(catalog=catalog, resolver=resolver, cycle=cycle,
