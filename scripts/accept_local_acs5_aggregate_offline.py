@@ -11,13 +11,12 @@ from core.source_artifacts.fixture_remote import CatalogPackageResolver,OfflineA
 from core.source_artifacts.hashing import sha256_file
 from core.source_artifacts.object_package import publish_object
 from core.source_artifacts.package import extract_publication_package
-from core.source_artifacts.publication import create_receipt
 from core.source_artifacts.validation import validate_artifact
 from core.source_artifacts.local_acs5_supplement import activate_verified
 from regime.local_acs5_transport import register_staged_records,build_annual_aggregate,materialize_annual_aggregate
 
 
-def accept(*,stage_dir,expected_stage_id,output):
+def build_fixture(*,stage_dir,expected_stage_id,output):
     stage_dir,output=Path(stage_dir),Path(output)
     if output.exists():raise FileExistsError(output)
     if output.resolve().is_relative_to(stage_dir.resolve()):raise ValueError('output overlaps source stage')
@@ -30,8 +29,13 @@ def accept(*,stage_dir,expected_stage_id,output):
             artifact=extract_publication_package(package,Path(td)/str(number),expected_sha256=item['package_sha256'])
             manifest=validate_artifact(artifact,expected_source_id='census_acs5')['manifest']
             metadata={'source_id':'census_acs5','data_sha256':item['data_sha256'],'provider_release_id':manifest['provider_release_id'],'observation_max':manifest['observation_max']}
-            r=create_receipt(logical_artifact_uri=manifest['artifact_uri'],object_id=item['artifact_id'],object_type='source',object_metadata=metadata,
-                artifact_content_hash=item['artifact_content_hash'],package_sha256=item['package_sha256'],member_hashes={},remote_backend='offline_fixture',remote_repository='fixture/local',release_tag='source-artifact/local-fixture',release_id=number,asset_id=number,asset_filename=item['package_filename'],published_at='offline',verified_at='offline',publication_state='published_immutable_verified',publisher_git_sha='offline',contract_versions=['offline'])
+            _, r, _ = publish_object(
+                publisher=OfflineArtifactPublisher(), catalog=empty_catalog(), package=package,
+                logical_uri=manifest['artifact_uri'], object_id=item['artifact_id'], object_type='source',
+                object_metadata=metadata, artifact_content_hash=item['artifact_content_hash'],
+                member_hashes={}, remote_repository='fixture/local', release_tag='source-artifact/local-fixture',
+                release_id=number, asset_id=number, asset_filename=item['package_filename'],
+                published_at='offline', publisher_git_sha='offline', contract_versions=['offline'])
             receipts.append(r);packages[number]=package
     original=empty_catalog();catalog=register_staged_records(stage_manifest=stage_dir/'stage.json',expected_stage_id=expected_stage_id,catalog=original,publication_receipts=receipts)
     rmap={r['receipt_id']:r for r in receipts};resolver=CatalogPackageResolver(catalog,packages,rmap,output/'source-cache')
@@ -44,7 +48,12 @@ def accept(*,stage_dir,expected_stage_id,output):
     extracted=resolver.resolve(uri);active=activate_verified(updated,aggregate,expected_old=None,resolver=resolver)
     result=materialize_annual_aggregate(aggregate=aggregate,evidence_package=extracted/'evidence.tar',catalog=active,resolver=resolver,output=output/'materialized')
     report={'schema_version':'local_acs5_aggregate_offline_acceptance_v1','status':'passed','aggregate_id':oid,'aggregate_package_sha256':sha256_file(output/'aggregate.tar'),'inventory_id':aggregate['inventory_id'],'source_count':len(aggregate['artifacts']),'physical_rows':result['physical_rows'],'receipt_count':result['receipts'],'registration_and_activation':'in_memory_fixture_only','network_used':False,'scoring_performed':False}
-    (output/'acceptance.json').write_text(json.dumps(report,sort_keys=True,indent=2)+'\n');return report
+    (output/'acceptance.json').write_text(json.dumps(report,sort_keys=True,indent=2)+'\n')
+    return report, active, packages, rmap
+
+
+def accept(*, stage_dir, expected_stage_id, output):
+    return build_fixture(stage_dir=stage_dir, expected_stage_id=expected_stage_id, output=output)[0]
 
 
 def main():

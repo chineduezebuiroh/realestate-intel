@@ -16,3 +16,24 @@ jobs:
       - run: python -m pip install --upgrade pip
       - run: pip install -r requirements.txt
       - run: python -c "import duckdb, pandas; print('Env OK')"
+
+  local-offline:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install -r requirements.txt pytest
+      - run: >-
+          python -m pytest -q tests/test_local_acs5_transport.py
+          tests/test_governed_local_acs5.py tests/test_local_production.py
+          tests/test_local_monthly_offline.py
+          tests/test_local_lb1.py::test_macro_eight_stage_equivalence_fixture
+      - run: python -m scripts.smoke_tests.202_cohort_promotion
+      - run: python -m scripts.smoke_tests.207_phase3_hosted_handoff_and_serving

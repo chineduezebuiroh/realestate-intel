@@ -88,7 +88,7 @@ def _persist(store: GitHubJSONCAS, plan: dict[str, Any]) -> tuple[dict[str, Any]
 
 
 def run(*, api: GitHubAPI, branch: str, workspace: Path, git_sha: str,
-        mutate: bool, supplied_authorization: str="") -> dict[str, Any]:
+        mutate: bool, supplied_authorization: str="", local_cycle: str | None=None) -> dict[str, Any]:
     if mutate and not supplied_authorization: raise PublicationError("serving live promotion requires exact preflight authorization")
     workspace.mkdir(parents=True,exist_ok=True)
     cas=GitHubCatalogCAS(api,"config/artifact_catalog.json",branch); catalog,catalog_oid=cas.read()
@@ -124,6 +124,10 @@ def run(*, api: GitHubAPI, branch: str, workspace: Path, git_sha: str,
         raise PublicationError("accepted canonical materialization identity mismatch")
     serving_db=build_candidate(extracted/"market.duckdb",workspace/"market_serving.duckdb")
     validation=validate_snapshot_path(serving_db)
+    if local_cycle:
+        from jobs.monthly_refresh.local import cycle_month
+        validation["reporting_month"] = cycle_month(catalog, local_cycle, canonical_id)
+        validation["cycle_id"] = local_cycle
     serving=create_serving_manifest(workspace/"serving-market.json",database_path=serving_db,
         canonical_market_artifact_id=canonical_id,canonical_database_sha256=manifest["database_sha256"],
         validation=validation,built_at=manifest["built_at"],builder_git_sha=git_sha)
@@ -150,9 +154,23 @@ def run(*, api: GitHubAPI, branch: str, workspace: Path, git_sha: str,
 def main() -> int:
     parser=argparse.ArgumentParser(); parser.add_argument("--repository",required=True); parser.add_argument("--branch",required=True)
     parser.add_argument("--workspace",type=Path,required=True); parser.add_argument("--git-sha",required=True)
+    parser.add_argument("--local-cycle", help="Bind a prepared serving snapshot to this accepted monthly cycle")
+    parser.add_argument("--execute-local-for", metavar="SERVING_ID",
+                        help="Only run Local against an already accepted serving snapshot")
     parser.add_argument("--live",action="store_true"); parser.add_argument("--authorization-token",default="")
     parser.add_argument("--output",type=Path,required=True); args=parser.parse_args()
-    report=run(api=GitHubAPI(args.repository,os.environ.get("GITHUB_TOKEN","")),branch=args.branch,
+    if args.execute_local_for is not None:
+        if args.live or not args.local_cycle:
+            parser.error("Local execution requires --local-cycle and excludes --live")
+        from jobs.monthly_refresh.local import run as run_local
+        report = run_local(api=GitHubAPI(args.repository, os.environ.get("GITHUB_TOKEN", ""), read_only=True),
+                           branch=args.branch, workspace=args.workspace, cycle=args.local_cycle,
+                           serving_id=args.execute_local_for, authorization=args.authorization_token)
+        write_canonical_json(args.output, report)
+        return 0
+    if args.live and args.local_cycle:
+        parser.error("--local-cycle applies only during serving preparation")
+    report=run(local_cycle=args.local_cycle,api=GitHubAPI(args.repository,os.environ.get("GITHUB_TOKEN","")),branch=args.branch,
         workspace=args.workspace,git_sha=args.git_sha,mutate=args.live,supplied_authorization=args.authorization_token)
     write_canonical_json(args.output,report); print(json.dumps(report,sort_keys=True)); return 0
 

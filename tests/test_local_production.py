@@ -3,7 +3,7 @@ from pathlib import Path
 import pandas as pd
 import pytest
 from pandas.testing import assert_frame_equal
-from regime.local_production import load_config,config_identity,geography_status,run
+from regime.local_production import load_config,config_identity,geography_status,run_offline as run
 from regime.local_engine import calculate
 from regime.diagnostics.local_lc3 import candidate_config_combined
 from test_local_lb1 import synthetic
@@ -57,6 +57,11 @@ def test_end_to_end_fixture_production_and_exact_reconciliation(tmp_path,monkeyp
     monkeypatch.setattr(prod,'reconcile_observations',lambda records:([],omissions))
     root=tmp_path/'runs';meta=run(db_path=mock/'db',db_sha256=sha256_file(mock/'db'),inventory_path=inventory,inventory_id=iid,mapping_path=mock/'mapping',mapping_sha256=sha256_file(mock/'mapping'),evidence_path=mock/'evidence',evidence_sha256=sha256_file(mock/'evidence'),acceptance_path=mock/'acceptance',acceptance_sha256=sha256_file(mock/'acceptance'),acceptance_id=aid,expected_config_id=config_identity()[0],reporting_month='2026-08',run_id='local_production_fixture',artifact_root=root)
     assert meta['status']=='complete';store=RegimeArtifactStore(root);status=store.read_dataframe('local_production_fixture','geography_status');assert len(status)==139
+    from scripts.accept_local_monthly_offline import reconcile as compare_monthly
+    fixture = root / "local_production_fixture"
+    import shutil
+    control = shutil.copytree(fixture, tmp_path / "control" / fixture.name)
+    assert len(compare_monthly(fixture, control)) == 24
     assert pd.to_datetime(store.read_dataframe('local_production_fixture','source_metrics').date).max()>pd.Timestamp('2026-08-31')
     assert pd.to_datetime(store.read_dataframe('local_production_fixture','acs_mapping_lineage').date).max()>pd.Timestamp('2026-08-31')
     assert pd.to_datetime(store.read_dataframe('local_production_fixture','invalidation_windows').invalid_from).max()>pd.Timestamp('2026-08-31')
@@ -85,6 +90,8 @@ def test_end_to_end_fixture_production_and_exact_reconciliation(tmp_path,monkeyp
     assert result['exact_full_history'] and result['exact_cutoff'] and result['eligible_geographies']==139
     axes=store.read_dataframe('local_production_fixture','axis_scores');axes.loc[axes.index[0],'axis_score']+=1e-14
     store.write_dataframe('local_production_fixture','axis_scores',axes,allow_overwrite=True)
+    with pytest.raises(ValueError, match='axis_scores composition mismatch'):
+        compare_monthly(fixture, control)
     with pytest.raises(ValueError,match='full-history analytical mismatch: axis_scores'):
         recon.reconcile(production=root/'local_production_fixture',lc3=lcroot/'fixture',output=tmp_path/'mismatch')
 

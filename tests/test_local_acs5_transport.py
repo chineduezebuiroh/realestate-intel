@@ -82,19 +82,74 @@ def test_offline_stage_and_catalog_resolution_preserve_source_bytes(tmp_path,mon
 
     from core.source_artifacts.serving_market import create_serving_manifest
     from regime.local_acs5_cycle import resolve_cycle
-    serving=tmp_path/'serving';serving.mkdir();db=serving/'market_serving.duckdb';db.write_bytes(b'fixture db')
-    sm=create_serving_manifest(serving/'serving-market.json',database_path=db,canonical_market_artifact_id='fixture',canonical_database_sha256='c'*64,validation={'status':'passed','row_count':1},built_at='fixture',builder_git_sha='fixture')
-    sid=sm['serving_artifact_id'];smeta={'canonical_market_artifact_id':'fixture'}
-    spub=create_receipt(logical_artifact_uri='artifact://serving/'+sid,object_id=sid,object_type='serving_market',object_metadata=smeta,artifact_content_hash=sha256_json(sm),package_sha256='d'*64,member_hashes={},remote_backend='fixture',remote_repository='fixture/repo',release_tag='serving-market/fixture',release_id=3,asset_id=3,asset_filename='serving.tar',published_at='fixture',verified_at='fixture',publication_state='published_immutable_verified',publisher_git_sha='fixture',contract_versions=['fixture'])
-    sr={'object_type':'serving_market','object_id':sid,'logical_artifact_uri':spub['logical_artifact_uri'],'remote_repository':spub['remote_repository'],'release_tag':spub['release_tag'],'release_id':3,'asset_id':3,'asset_filename':'serving.tar','package_sha256':spub['package_sha256'],'artifact_content_hash':spub['artifact_content_hash'],'publication_receipt_id':spub['receipt_id'],'publication_state':spub['publication_state'],'metadata':smeta}
-    from core.source_artifacts.catalog import activate_object
-    both=activate_object(add_record(active,sr,spub),'serving_market',sid)
-    all_resolver=LocalArtifactResolver({uri:out/entry['package_filename'],pub2['logical_artifact_uri']:extracted,spub['logical_artifact_uri']:serving})
+    from core.source_artifacts.catalog import activate_object, record_key, validate_catalog
     import regime.local_acs5_cycle as cycle
-    monkeypatch.setattr(cycle,'assemble',lambda **kwargs:({'binding_id':sha256_json({'db':kwargs['db_sha256'],'inventory':kwargs['inventory_id']})},None))
-    one=resolve_cycle(catalog=both,resolver=all_resolver,target_month='2026-08',output=tmp_path/'cycle-1')
-    two=resolve_cycle(catalog=both,resolver=all_resolver,target_month='2026-09',output=tmp_path/'cycle-2')
-    assert one['aggregate_id']==two['aggregate_id']==aid and one['binding_id']==two['binding_id'] and one['resolution_id']!=two['resolution_id']
+    import regime.local_production as production
+    import regime.local_acs5_governed as governed
+    from jobs.monthly_refresh import local
+
+    monkeypatch.setattr(local, 'INITIAL_ID', aid)
+    monkeypatch.setattr(local, 'INITIAL_SHA', annual['package_sha256'])
+    from test_local_lb1 import synthetic
+    data, cohorts = synthetic()
+    eligible = pd.DataFrame({'geo_id':cohorts.geo_id,'geo_name':cohorts.geo_id})
+    native = pd.DataFrame({'geo_id':[cohorts.iloc[0].geo_id],'date':[pd.Timestamp('2024-12-31')],
+                           'canonical_metric_key':['population']})
+
+    def compose(db, *args, **kwargs):
+        return eligible, data.copy(), None, (native.copy(), pd.DataFrame()), sha256_file(db)
+
+    for module in (production, governed):
+        monkeypatch.setattr(module, 'validate_geography', lambda *args: cohorts)
+        monkeypatch.setattr(module, 'compose_verified_inventory_for_serving', compose)
+    check_initial_transport(tmp_path, monkeypatch, out, result['stage_id'], aid, annual['package_sha256'])
+    snapshots = []
+    for month in ('2026-08','2026-09'):
+        cycle_id = f'monthly_cycle__{month}__7cab1c5df177a1e4'
+        serving = tmp_path/month
+        serving.mkdir()
+        db = serving/'market_serving.duckdb'
+        db.write_bytes(month.encode())
+        sm = create_serving_manifest(serving/'serving-market.json', database_path=db,
+            canonical_market_artifact_id='market', canonical_database_sha256='c'*64,
+            validation={'status':'passed','row_count':1,'reporting_month':month,'cycle_id':cycle_id},
+            built_at='fixture', builder_git_sha='fixture')
+        sid = sm['serving_artifact_id']
+        both = copy.deepcopy(active)
+        for number, (kind, oid, metadata) in enumerate([
+            ('source_set','set',{'cycle_id':cycle_id}),
+            ('canonical_market','market',{'source_set_id':'set'}),
+            ('serving_market',sid,{'canonical_market_artifact_id':'market'})], 3):
+            both['immutable_records'].append({**record, 'object_type':kind, 'object_id':oid,
+                'asset_id':number, 'release_id':number, 'metadata':metadata,
+                'logical_artifact_uri':'artifact://'+kind+'/'+oid, 'artifact_content_hash':sha256_json(sm)})
+            both['immutable_records'].sort(key=record_key)
+            both = activate_object(both, kind, oid)
+        validate_catalog(both)
+        assert both['accepted'][local.KIND] == aid
+        unbound = copy.deepcopy(both)
+        del unbound['accepted'][local.KIND]
+        assert activate_verified(unbound, agg, expected_old=None, resolver=aggregate_resolver) == both
+        all_resolver = LocalArtifactResolver({uri:out/entry['package_filename'],
+            pub2['logical_artifact_uri']:extracted,'artifact://serving_market/'+sid:serving})
+        run = local.monthly(catalog=both,resolver=all_resolver,cycle=cycle_id,
+                                       serving_id=sid,workspace=tmp_path/('run-'+month))
+        assert run['status'] == 'complete' and run['metadata']['input_mode'] == 'catalog'
+        resolution = run['metadata']['cycle_resolution']
+        assert run['metadata']['input_binding_id'] == resolution['binding_id']
+        snapshots.append(resolution)
+        with pytest.raises(ValueError,match='reporting month'):
+            resolve_cycle(catalog=both,resolver=all_resolver,target_month='2026-07',output=tmp_path/'wrong')
+        with pytest.raises(ValueError,match='canonical cycle'):
+            local.monthly(catalog=both,resolver=all_resolver,cycle=cycle_id+'wrong',
+                          serving_id=sid,workspace=tmp_path/'wrong')
+        with pytest.raises(ValueError,match='serving identity'):
+            local.monthly(catalog=both,resolver=all_resolver,cycle=cycle_id,
+                          serving_id='wrong',workspace=tmp_path/'wrong')
+    one, two = snapshots
+    assert one['aggregate_id'] == two['aggregate_id'] == aid
+    assert one['binding_id'] != two['binding_id']
+    assert one['serving_artifact_id'] != two['serving_artifact_id']
     with pytest.raises(ValueError,match='accepted Local'):resolve_cycle(catalog=catalog2,resolver=all_resolver,target_month='2026-08',output=tmp_path/'unaccepted')
 
     with pytest.raises(PublicationError,match='stale'):activate_verified(active,agg,expected_old=None,resolver=aggregate_resolver)
@@ -119,3 +174,86 @@ def test_annual_catalog_schema_and_activation_are_additive():
     with pytest.raises(PublicationError,match='identity mismatch'):validate_aggregate(broken)
     with pytest.raises(PublicationError,match='missing from catalog'):activate_verified(old,aggregate,expected_old=None,resolver=None)
     assert old['accepted']==empty_catalog()['accepted']
+
+
+def test_no_implicit_hosted_authorization(tmp_path):
+    from types import SimpleNamespace
+    from scripts.local_acs5_initial import handoff
+    from jobs.monthly_refresh.local import run
+    api = SimpleNamespace(repository="fixture/repo")
+    cas = SimpleNamespace(api=api, branch="main")
+    with pytest.raises(ValueError, match="authorization"):
+        handoff(cas, "publish", "", tmp_path, tmp_path, "stage")
+    with pytest.raises(ValueError, match="absent"):
+        handoff(cas, "activate", "", tmp_path)
+    with pytest.raises(ValueError, match="authorization"):
+        run(api=api, branch="main", cycle="cycle", serving_id="id", workspace=tmp_path, authorization="")
+
+
+class MemoryGitHub:
+    repository = 'fixture/repo'
+
+    def __init__(self):
+        self.catalog = empty_catalog()
+        self.releases = {}
+        self.assets = {}
+        self.version = 1
+
+    def request(self, method, url, *, payload=None, **kwargs):
+        import base64
+        from urllib.parse import unquote
+        if url.startswith('/contents/'):
+            oid = f'{self.version:040x}'
+            if method == 'PUT':
+                assert payload['sha'] == oid
+                self.catalog = json.loads(base64.b64decode(payload['content']))
+                self.version += 1
+                return {}, {}
+            return {'sha':oid, 'content':base64.b64encode(json.dumps(self.catalog).encode()).decode()}, {}
+        if url.startswith('/releases/tags/'):
+            tag = unquote(url.split('/tags/')[1])
+            return next((r for r in self.releases.values() if r['tag_name'] == tag), None), {}
+        if url == '/releases' and method == 'POST':
+            number = len(self.releases)+1
+            self.releases[number] = dict(payload, id=number, assets=[], upload_url=f'upload/{number}')
+            return self.releases[number], {}
+        if url.startswith('upload/'):
+            path, name = url.split('?name=')
+            number = int(path.split('/')[1])
+            asset = {'id':number, 'name':unquote(name), 'state':'uploaded'}
+            self.assets[number] = payload
+            self.releases[number]['assets'].append(asset)
+            return asset, {}
+        assert url.startswith('/releases/')
+        release = self.releases[int(url.split('/')[-1])]
+        if method == 'PATCH':
+            release.update(payload)
+        return copy.deepcopy(release), {}
+
+    def download_asset(self, asset_id, destination):
+        destination.write_bytes(self.assets[asset_id])
+
+
+def check_initial_transport(root, monkeypatch, stage, stage_id, oid, digest):
+    from scripts import local_acs5_initial as initial
+    from core.source_artifacts.github_release import GitHubCatalogCAS
+    from core.source_artifacts.publication import PublicationError
+    monkeypatch.setattr(initial, 'INITIAL_ID', oid)
+    monkeypatch.setattr(initial, 'INITIAL_SHA', digest)
+    api = MemoryGitHub()
+    cas = GitHubCatalogCAS(api, 'config/artifact_catalog.json', 'main')
+    target = f'fixture/repo/main/{oid}/{digest}'
+    initial.handoff(cas, 'publish', f'PUBLISH/{target}/{stage_id}', root/'publish', stage, stage_id)
+    assert api.catalog['accepted'] == empty_catalog()['accepted']
+    assert len(api.releases) == 2
+    auth = f'ACTIVATE/{target}/absent'
+    original = api.assets[2]
+    api.assets[2] = original + b'corrupt'
+    with pytest.raises(PublicationError, match='package hash'):
+        initial.handoff(cas, 'activate', auth, root/'corrupt', expected_old='absent')
+    assert api.catalog['accepted'] == empty_catalog()['accepted']
+    api.assets[2] = original
+    initial.handoff(cas, 'activate', auth, root/'activate', expected_old='absent')
+    assert api.catalog['accepted'][initial.KIND] == oid
+    with pytest.raises(ValueError, match='stale'):
+        initial.handoff(cas, 'activate', auth, root/'stale', expected_old='absent')
