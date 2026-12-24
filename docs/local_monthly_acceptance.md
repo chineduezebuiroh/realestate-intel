@@ -14,7 +14,15 @@ python -m scripts.smoke_tests.207_phase3_hosted_handoff_and_serving
 
 Require two completed fixture runs with different serving IDs and independently verified bindings, identical annual identity, and no provider access. The fixture substitutes synthetic geography and serving data at the composition boundary. It exercises actual package publication through an in-memory GitHub API, catalog CAS, readback, annual materialization, binding verification and scoring. Check rejection of wrong cycle/month/serving ID, absent pointers, corrupted downloads, stale expectations and altered bindings. Smoke 202 must preserve Local through Macro recovery. Check L-P1 reconciliation and all eight Macro stages. Stop on any difference.
 
-## Required Mac acceptance for August R3
+## August R3 real-data acceptance
+
+Mac-local offline acceptance passed at commit `1e4b3e86e0e8e32067d263569b49b1d067671baa`, tree `671065367a92fa5e1a485302410a9cc5892a7bdc`. All 27 regression tests passed.
+
+The monthly run reconciled exactly to L-P1 across 22 analytical and two reporting artifacts, including 13,504 regime assignments. It covered 139 eligible geographies, 2,897 ACS5 observations and 55 governed omissions. The accepted annual aggregate and binding identities matched exactly. Frozen inputs remained unchanged.
+
+Candidate run manifest SHA-256 was `1396c684b615eb487cda3aa9e279a8688afc0335197d071975d381375feac374`. The run used an in-memory fixture catalog with no network access, remote publication or production activation.
+
+## Offline reproduction procedure
 
 Use the reviewed PR head in the Mac repository with the accepted files and the same Python environment as L-P2A. Verify the printed commit against the review. Leave the frozen inputs in place. Allow room for a tar package and an extracted copy of the database, the annual materializations and one scored run. The output directory must be new. A failure may leave partial diagnostics. Preserve them and choose a fresh output for any reviewed retry.
 
@@ -49,4 +57,4 @@ Use a fresh workspace per invocation. Read the catalog at config/artifact_catalo
 3. During a separately approved future serving preparation, supply `--local-cycle` to the existing `jobs.monthly_refresh.serving_hosted` entry point before the serving plan is frozen. The accepted canonical record must reference the accepted Source Set for that cycle. The serving identity covers validation.cycle_id and validation.reporting_month. Existing snapshots lacking either field are ineligible. Do not replace an existing frozen plan. Serving promotion keeps its existing authorization.
 4. After execution approval only, the same serving entry point accepts `--execute-local-for <accepted-serving-id> --local-cycle <cycle-id>` with `--repository --branch --workspace --git-sha --output --authorization-token`. Confirmation is `EXECUTE_LOCAL/<owner/repo>/<branch>/<cycle-id>/<serving-id>/<aggregate-id>`. Use read-only credentials and a separate report path. This mode excludes `--live`. Check inputs/resolution.json against the run manifest and inputs/binding.json. Archive the reviewed run separately. No catalog change or Census acquisition belongs here.
 
-L-P2B remains open through review. L-P2C requires a separate decision.
+L-P2B offline acceptance is complete. Hosted publication, activation and execution each remain subject to separate approval. L-P2C is the next active implementation gate.
