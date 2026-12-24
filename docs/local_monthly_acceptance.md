@@ -7,14 +7,38 @@ The release, activation and scoring gates are independent. The default monthly w
 Use a clean checkout of the draft head with Python 3.11, requirements.txt and pytest. Leave GITHUB_TOKEN and Census credentials unset. Use synthetic fixtures only.
 
 ```sh
-python -m pytest -q tests/test_local_acs5_transport.py tests/test_governed_local_acs5.py tests/test_local_production.py tests/test_local_lb1.py::test_macro_eight_stage_equivalence_fixture
+python -m pytest -q tests/test_local_monthly_offline.py tests/test_local_acs5_transport.py tests/test_governed_local_acs5.py tests/test_local_production.py tests/test_local_lb1.py::test_macro_eight_stage_equivalence_fixture
 python -m scripts.smoke_tests.202_cohort_promotion
 python -m scripts.smoke_tests.207_phase3_hosted_handoff_and_serving
 ```
 
 Require two completed fixture runs with different serving IDs and independently verified bindings, identical annual identity, and no provider access. The fixture substitutes synthetic geography and serving data at the composition boundary. It exercises actual package publication through an in-memory GitHub API, catalog CAS, readback, annual materialization, binding verification and scoring. Check rejection of wrong cycle/month/serving ID, absent pointers, corrupted downloads, stale expectations and altered bindings. Smoke 202 must preserve Local through Macro recovery. Check L-P1 reconciliation and all eight Macro stages. Stop on any difference.
 
-For an optional Mac-only readback use the frozen accepted stage and its reviewed stage ID with `python -m scripts.accept_local_acs5_aggregate_offline --stage-dir <frozen-stage> --expected-stage-id <reviewed-id> --output <new-directory>` and the L-P2A offline procedure in a fresh directory. Require the exact aggregate and package digest in the [roadmap](regime_engine_roadmap.md). No production action is part of this review. The raw-path runner now requires `--offline` for L-P1 reproduction.
+## Required Mac acceptance for August R3
+
+Use the reviewed PR head in the Mac repository with the accepted files and the same Python environment as L-P2A. Verify the printed commit against the review. Leave the frozen inputs in place. Allow room for a tar package and an extracted copy of the database, the annual materializations and one scored run. The output directory must be new. A failure may leave partial diagnostics. Preserve them and choose a fresh output for any reviewed retry.
+
+```sh
+git rev-parse HEAD
+env -u GITHUB_TOKEN -u GH_TOKEN -u CENSUS_API_KEY PYTHONPATH=. \
+  python -m scripts.accept_local_monthly_offline \
+  --stage-dir artifacts/local_acs5_governed/lp2_source_staging \
+  --db artifacts/accepted_serving/serving__market__2026-08__r3__ad3ee357861fa93e__ec64d03c751e1117/materialized/market_serving.duckdb \
+  --production artifacts/local_regime_production/runs/local_production_august_2026_r3_v1 \
+  --output artifacts/local_acs5_governed/lp2b_august_r3_offline
+```
+
+Require a zero exit and the **top-level** `artifacts/local_acs5_governed/lp2b_august_r3_offline/receipt.json`. The intermediate annual receipt alone is insufficient. Verify the following before accepting the run.
+
+- `status=passed`, `catalog=in_memory_fixture_only`, `production_activation=false`, `remote_publication=false`, `network_used=false` and `frozen_inputs_unchanged=true`.
+- The [accepted annual identity and package SHA-256](regime_engine_roadmap.md) match. Expect 14 source artifacts, 23 acquisition receipts, 2,897 physical observations, 55 omissions and 139 eligible geographies.
+- Cycle `monthly_cycle__2026-08__a9e022a980d29cd7`, month `2026-08`, serving DB SHA-256 `2b488806cdaaa86a9945d600fb1e3d4ff5e78b8348a00f66c1e321307479136c`. The binding ID must equal the accepted stage binding. The new fixture serving ID must differ from the legacy serving ID.
+- The run manifest records catalog input mode, the reviewed git SHA, the approved configuration and the exact cycle resolution. Review any dirty-worktree flag before relying on the receipt. The generated run lives under the output's `runs/` and has no production standing.
+- Exact keyed reconciliation to the pinned L-P1 manifest across 22 full-history analytical tables, 13,504 assignments and both reporting tables. The existing Parquet vintage-list normalization applies. No numerical tolerance is allowed.
+
+The utility reads the tracked R3 lineage, copies only the historical canonical and Source Set records into the fixture, and wraps the unchanged database with an offline-only validation block. It leaves the legacy manifest and all durable pointers untouched. The actual monthly stage performs geography validation, serving composition, binding verification and scoring. Stop after receipt review. This gate grants no production permissions.
+
+The separate raw-path L-P1 reproduction command requires `--offline`.
 
 ## Later operator gates, outside this acceptance
 
