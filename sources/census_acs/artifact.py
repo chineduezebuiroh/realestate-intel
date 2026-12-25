@@ -48,8 +48,8 @@ def request_params(item: Mapping[str, str]) -> dict[str, str]:
         # ZCTAs are an explicitly scoped ACS5-only experimental identity. The
         # shared include_census flag and all existing Macro plans remain unchanged.
         vintage = item.get("vintage")
-        if item.get("source_id") != "census_acs5" or type(vintage) is not int or not 2011 <= vintage <= 2024:
-            raise ValueError("ZCTA requests require ACS5 and vintage 2011-2024")
+        if item.get("source_id") != "census_acs5" or type(vintage) is not int or not 2011 <= vintage <= 2099:
+            raise ValueError("ZCTA requests require ACS5 and supported vintage")
         if not isinstance(code, str) or not re.fullmatch(r"[0-9]{5}", code):
             raise ValueError("ZCTA code must be a five-digit string")
         if vintage <= 2019:

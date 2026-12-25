@@ -5,7 +5,6 @@ import re
 from pathlib import Path
 from core.source_artifacts.catalog import validate_catalog
 from core.source_artifacts.hashing import sha256_file,sha256_json
-from core.source_artifacts.local_acs5_supplement import validate_aggregate
 from core.source_artifacts.serving_market import validate_serving_manifest
 from regime.local_acs5_governed import assemble
 from regime.local_acs5_transport import materialize_annual_aggregate
@@ -26,9 +25,9 @@ def resolve_cycle(*, catalog, resolver, target_month, output, expected_serving_i
         records[kind]=found[0]
     output=Path(output)
     if output.exists():raise FileExistsError(output)
-    aggregate_dir=Path(resolver.resolve(records['local_acs5_supplement']['logical_artifact_uri']))
+    from regime.local_acs5_successor import resolved_package
+    aggregate, aggregate_dir = resolved_package(records['local_acs5_supplement'], resolver)
     serving_dir=Path(resolver.resolve(records['serving_market']['logical_artifact_uri']))
-    aggregate=json.loads((aggregate_dir/'local-acs5-supplement.json').read_text());validate_aggregate(aggregate)
     serving=json.loads((serving_dir/'serving-market.json').read_text());validate_serving_manifest(serving)
     if aggregate['aggregate_id']!=ids['local_acs5_supplement'] or sha256_json(aggregate)!=records['local_acs5_supplement']['artifact_content_hash']:
         raise ValueError('aggregate catalog identity mismatch')

@@ -299,9 +299,11 @@ The monthly Local stage resolves the accepted annual ACS5 aggregate and the exac
 
 Hosted publication, production pointer activation and hosted execution remain outstanding. Each requires separate review and authorization. Hosted Local execution remains disabled by default.
 
-### L-P2C is the next active implementation gate
+### L-P2C implemented in draft for offline review
 
-Future-vintage acquisition and annual aggregate succession remain unimplemented.
+[Annual succession](local_acs5_succession.md) extends the existing preflight and preserves the accepted inventory `aeb38a36e23e7d2f28ff873810bf659f0a86b02475024875025384521bed68fc`. Synthetic 2025 exercises acquisition, immutable receipt recovery, successor registration, expected-old activation and monthly reuse. It makes no claim about live availability.
+
+Outstanding gates include Mac compatibility review, initial hosted publication and activation, actual provider and geography verification, approval of mappings and acquisition, verified successor publication, catalog registration, explicit predecessor CAS and separate hosted monthly authorization. Hosted Local remains disabled by default. Analytical policy remains frozen.
 
 A shared Macro and Local calibration-objective investigation remains explicitly deferred. Revisit the existing Macro evidence and assess dynamic range and attenuation, feature and dimension cancellation, cyclical signal versus short-term noise, responsiveness versus stability, normalization and weighting, historical transition effectiveness, and eventual out-of-sample forecasting usefulness. Greater range utilization alone is not an optimization objective. This investigation remains deferred and does not reorder the critical path.
 

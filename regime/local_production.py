@@ -87,6 +87,8 @@ def _execute(*,resolution=None,db_path,db_sha256,inventory_path,inventory_id,map
     input_config=RegimeConfig(config.source_metrics,config.features,input_dimensions,config.axes)
     eligible,combined,_,lineages,_=compose_verified_inventory_for_serving(db_path,db_sha256,inventory_path,inventory_id,mapping_path,mapping_sha256,input_config=input_config)
     verified_inventory,receipts,records,physical=verify_supplement_inventory(inventory_path,inventory_id,mapping_sha256);_,omissions=reconcile_observations(records)
+    from regime.local_acs5_successor import additions
+    mapping = mapping + additions(verified_inventory)
     binding_id=None;binding_sha256=None
     if input_binding_path is not None:
         from regime.local_acs5_governed import validate_binding,verify_resolved

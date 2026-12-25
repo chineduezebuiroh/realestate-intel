@@ -10,7 +10,7 @@ The offline source-transport stage packages each existing physical artifact unch
 
 ## Outstanding implementation gate
 
-This draft does **not** yet integrate the Local aggregate into the existing monthly orchestrator or implement future-vintage acquisition/artifact construction. The Macro serving Source Set is unchanged by design. The current experimental artifact validator and batch provider contract are limited to 2011–2024. The future preflight is deliberately marked blocked; it is not a production activation path. A follow-up must extend those existing governed workflows and contracts under explicit review, including provider-vintage evidence, independently approved geography mappings and source-family isolation. No full L-P2 acceptance or operational authorization is implied by this draft.
+L-P2B added the [explicit monthly Local path](../local_monthly_acceptance.md). [L-P2C](../local_acs5_succession.md) extends the preflight for separately authorized annual acquisition and successor construction. The original 2011–2024 evidence and mapping contract remains frozen. New evidence travels with each successor inventory. Hosted execution remains disabled by default.
 
 ## Read-only Mac validation
 

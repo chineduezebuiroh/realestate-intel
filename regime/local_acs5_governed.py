@@ -58,6 +58,8 @@ def assemble(*,db,db_sha256,inventory,inventory_id,mapping,mapping_sha256,eviden
     inv,receipts,records,physical=verify_supplement_inventory(inventory,inventory_id,mapping_sha256)
     if inv.get('acceptance_identity')!=acceptance_id:raise ValueError('inventory acceptance identity mismatch')
     eligible,combined,_,lineages,actual=compose_verified_inventory_for_serving(db,db_sha256,inventory,inventory_id,mapping,mapping_sha256,input_config=input_config)
+    from regime.local_acs5_successor import additions
+    approved = approved + additions(inv)
     _,omissions=reconcile_observations(records);windows,_=invalidation_windows(combined,omissions,approved);derived,derived_lineage=_derive_local(combined,review,windows)
     after_paths=sorted({p for p in inventory.parent.rglob('*') if p.is_file()}|{db,mapping,evidence,acceptance})
     if after_paths!=paths or before!={str(p):sha256_file(p) for p in after_paths}:raise ValueError('input changed during verification')

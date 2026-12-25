@@ -29,7 +29,8 @@ def compose_local_acs5(db_path: Path, expected_sha256: str, observations: pd.Dat
         if (key in keys or m['zip_geo_id'] not in allowed or m['zcta_geo_id'] != native_id(code, year)
                 or m['mapping_version'] != MAPPING_VERSION or m.get('geography_vintage') != (2010 if year <= 2020 else 2020)
                 or m.get('reviewer_disposition') != 'approved' or not m.get('reviewer')
-                or m.get('evidence_sha256') != EVIDENCE_SHA256 or m.get('zip5') != code):
+                or (year <= 2024 and m.get('evidence_sha256') != EVIDENCE_SHA256)
+                or (year > 2024 and m.get('continuity_status') != 'reviewed_same_2020_basis') or m.get('zip5') != code):
             raise ValueError('invalid or unapproved experimental mapping')
         keys.add(key); selected.append(m)
     required = {'geo_id','metric_id','date','value','source_id','property_type_id'}
@@ -75,11 +76,14 @@ def compose_local_acs5(db_path: Path, expected_sha256: str, observations: pd.Dat
     source_lineage = o[['geo_id','date','canonical_metric_key','native_geo_id','zcta','acs_vintage','geography_vintage','mapping_version']].copy()
     source_lineage['continuity_status'] = o.get('continuity_status', pd.Series('unverified', index=o.index)).fillna('unverified')
     source_lineage['mapping_sha256'] = mapping_sha256
+    future = o.acs_vintage.gt(2024)
+    if future.any():
+        source_lineage.loc[future, 'mapping_sha256'] = o.loc[future, 'approval_id']
     source_lineage['income_dollar_year'] = source_lineage.acs_vintage.where(source_lineage.canonical_metric_key.eq('median_household_income'))
     return eligible, combined, derived, (source_lineage, lineage), actual
 
 
-def _verify_experimental_artifact(artifact_path, expected_artifact_id, expected_mapping_sha256):
+def _verify_experimental_artifact(artifact_path, expected_artifact_id, expected_mapping_sha256, expected_evidence=EVIDENCE_SHA256):
     from core.source_artifacts.hashing import sha256_json
     from core.source_artifacts.models import REFRESH_VERSION
     from core.source_artifacts.validation import validate_artifact
@@ -93,7 +97,7 @@ def _verify_experimental_artifact(artifact_path, expected_artifact_id, expected_
     if not manifest.get('lineage_filename'): raise ValueError('supplement provenance missing')
     # create_artifact encodes the revision in the governed artifact ID; its
     # manifest does not contain a revision field.
-    pattern = r'src__census_acs5__(20(?:1[1-9]|2[0-4])-12)__r([1-9][0-9]*)__([0-9a-f]{16})'
+    pattern = r'src__census_acs5__(20(?:1[1-9]|[2-9][0-9])-12)__r([1-9][0-9]*)__([0-9a-f]{16})'
     match = re.fullmatch(pattern, manifest['artifact_id'])
     if (not match or match.group(1) != manifest.get('target_month')
             or manifest.get('provider_release_id') != 'acs/acs5:' + match.group(1)[:4]):
@@ -107,7 +111,7 @@ def _verify_experimental_artifact(artifact_path, expected_artifact_id, expected_
     content_hash = sha256_json(identity)
     if manifest['artifact_content_hash'] != content_hash or match.group(3) != content_hash[:16]: raise ValueError('supplement content identity mismatch')
     lineage = manifest.get('raw_source_lineage') or {}
-    if (manifest['identity_context'].get('evidence_sha256') != EVIDENCE_SHA256
+    if (manifest['identity_context'].get('evidence_sha256') != expected_evidence
             or sha256_json(lineage.get('responses')) != manifest['identity_context'].get('snapshot_sha256')
             or manifest['source_request_identity'] != manifest['identity_context'].get('snapshot_sha256')):
         raise ValueError('supplement snapshot identity mismatch')
@@ -145,15 +149,17 @@ def verify_supplement_inventory(inventory_path: Path, expected_inventory_id: str
     root=inventory_path.parent;frames=[];years=set()
     receipts=[json.loads(p.read_text()) for p in sorted((root/'receipts').glob('*.json'))]
     if sorted(r['receipt_sha256'] for r in receipts)!=inventory['receipt_sha256s']:raise ValueError('inventory receipt mismatch')
+    from regime.local_acs5_successor import verify_history
+    contexts = verify_history(root, inventory, receipts)
     records=receipt_observations(receipts)
     fact_columns=['geo_id','metric_id','date','property_type_id','value','source_id','property_type']
     lineage_columns=['geo_id','metric_id','date','property_type_id','acs_vintage','geography_vintage','income_dollar_year','request_states','variable']
     keys=['geo_id','metric_id','date','property_type_id']
     for item in inventory['artifacts']:
         year=item['vintage']
-        if type(year) is not int or year in years or not 2011<=year<=2024:raise ValueError('duplicate or invalid artifact vintage')
+        if type(year) is not int or year in years or not (2011<=year<=2024 or year in contexts):raise ValueError('duplicate or invalid artifact vintage')
         years.add(year);path=root/f'acs5-{year}'
-        manifest=_verify_experimental_artifact(path,item['artifact_id'],expected_mapping_sha256)
+        manifest=_verify_experimental_artifact(path,item['artifact_id'],*contexts.get(year, (expected_mapping_sha256, EVIDENCE_SHA256)))
         year_records=[r for r in records if r['vintage']==year]
         snapshot=[{k:r[k] for k in ('vintage','zcta','request_state','params','summary_level','http_status','payload','missing_reason','batch_id','receipt_sha256') if k in r} for r in year_records]
         snapshot.sort(key=lambda r:json.dumps(r,sort_keys=True,separators=(',',':')))
@@ -203,5 +209,7 @@ def compose_verified_inventory_for_serving(db_path: Path, expected_sha256: str, 
                                            expected_inventory_id: str, mapping_path: Path, expected_mapping_sha256: str, *, input_config):
     """Compose a verified serving snapshot using the accepted supplement contract."""
     mappings=_verified_mapping(expected_sha256,mapping_path,expected_mapping_sha256,require_august_r3=False)
-    _,_,_,data=verify_supplement_inventory(inventory_path,expected_inventory_id,expected_mapping_sha256)
+    inv,_,_,data=verify_supplement_inventory(inventory_path,expected_inventory_id,expected_mapping_sha256)
+    for auth in inv.get('authorizations', []):
+        mappings.extend(dict(row, approval_id=auth['approval']['approval_id']) for row in auth['approval']['mappings'])
     return compose_local_acs5(db_path,expected_sha256,data,mappings,mapping_sha256=expected_mapping_sha256,input_config=input_config)
