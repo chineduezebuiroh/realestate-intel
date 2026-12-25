@@ -35,7 +35,7 @@ Large architectural changes should build upon previously stabilized components r
 This section governs current priorities. Earlier phase descriptions and sequences below are historical records, not current instructions; their still-relevant items remain candidates for future work. Frozen Macro policies and their governed revisit triggers remain in the ADRs.
 
 1. **August Macro production closeout:** operationally complete; close upon acceptance of the [documentation closeout](audit/august_2026_macro_production_closeout.md). The separate [August data refresh closeout](audit/august_2026_production_refresh_closeout.md) remains authoritative for its own boundary.
-2. **Local Regime engine — next active development workstream:** define geographic hierarchy and local markets; assess source availability and coverage; select and transform local metrics; develop scoring, classification and validation; and develop visualization and interpretation. Prioritize Deanwood and relevant ZIP geography as initial use cases. Reuse Macro infrastructure where justified, without assuming its scoring policies transfer. Preserve immutable run identities, observation dates, publication dates where available, source provenance and configuration versions. Do not implement the full point-in-time reconstruction system yet.
+2. **L-P3 Local visualization** is the next active workstream. L-P2A, L-P2B and L-P2C are accepted implementation gates. Use the accepted Local outputs for visualization and interpretation while preserving the frozen analytical policy. Prioritize Deanwood and relevant ZIP geography as initial use cases. Reuse Macro infrastructure where justified, without assuming its scoring policies transfer. Preserve immutable run identities, observation dates, publication dates where available, source provenance and configuration versions. Do not implement the full point-in-time reconstruction system yet.
 3. **Shared historical restatement and point-in-time integrity:** support restated and as-published trajectories, reconstruction where historical vintages permit, restatement attribution, initialization and window stability, and source revision monitoring.
 4. **Shared engine hardening and historical validation:** address confidence and coverage policies, initialization stability, calibration, historical backtesting, transition effectiveness, runtime reproducibility, and shared validation and diagnostics.
 5. **Macro and Local forecasting:** begin after relevant historical integrity and validation prerequisites are established; parallel development is permitted where justified.
@@ -299,15 +299,21 @@ The monthly Local stage resolves the accepted annual ACS5 aggregate and the exac
 
 Hosted publication, production pointer activation and hosted execution remain outstanding. Each requires separate review and authorization. Hosted Local execution remains disabled by default.
 
-### L-P2C implemented in draft for offline review
+### L-P2C implemented and accepted offline on Mac
 
 [Annual succession](local_acs5_succession.md) extends the existing preflight and preserves the accepted inventory `aeb38a36e23e7d2f28ff873810bf659f0a86b02475024875025384521bed68fc`. Synthetic 2025 exercises acquisition, immutable receipt recovery, successor registration, expected-old activation and monthly reuse. It makes no claim about live availability.
 
-Outstanding gates include Mac compatibility review, initial hosted publication and activation, actual provider and geography verification, approval of mappings and acquisition, verified successor publication, catalog registration, explicit predecessor CAS and separate hosted monthly authorization. Hosted Local remains disabled by default. Analytical policy remains frozen.
+The [Mac-local acceptance record](local_acs5_succession.md#mac-local-offline-acceptance-passed) separately confirms real-data compatibility with the 2011–2024 predecessor. All 22 analytical and two reporting artifacts matched L-P1 exactly, including 13,504 regime assignments.
+
+### L-P3 Local visualization is the next active workstream
+
+L-P2A through L-P2C are accepted implementation gates. Local analytical policy remains frozen.
+
+Operational gates remain open for initial hosted publication and registration, production pointer activation, live vintage acquisition after provider, geography, variable and mapping review, successor publication and registration, and explicit expected-old activation. Integrated monthly refresh and hosted Local execution require separate review and authorization. Hosted Local execution remains disabled by default.
 
 A shared Macro and Local calibration-objective investigation remains explicitly deferred. Revisit the existing Macro evidence and assess dynamic range and attenuation, feature and dimension cancellation, cyclical signal versus short-term noise, responsiveness versus stability, normalization and weighting, historical transition effectiveness, and eventual out-of-sample forecasting usefulness. Greater range utilization alone is not an optimization objective. This investigation remains deferred and does not reorder the critical path.
 
-The following work is deferred and does not interrupt or reorder active implementation gates. The critical path remains: complete Local calibration and production integration; and address shared historical integrity and engine validation requirements. These gates govern subsequent research and do not authorize changes to current production policies.
+The following work is deferred and does not interrupt or reorder active implementation gates. The critical path includes Local visualization, the outstanding operational gates, shared historical integrity and engine validation. These gates govern subsequent research and do not authorize changes to current production policies.
 
 The intended architecture has three complementary layers at both Macro and Local scales, using shared infrastructure and geography-appropriate inputs:
 
