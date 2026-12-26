@@ -1,0 +1,63 @@
+"""Manifest-backed Macro projection using the original v0.3 numerical resolver."""
+
+from pathlib import Path
+import pandas as pd
+from regime.pipeline_runner import _config_hashes
+from regime.serving_input import sha256_file
+from visualization.foundation import COMMON, Market, read_run, trajectory
+
+REGISTRIES = tuple(
+    Path("config") / name
+    for name in ("axis_registry.csv", "metric_dimension_registry.csv", "source_metric_registry.csv")
+)
+
+
+class MacroAdapter:
+    def __init__(self, path, month, *, expected_manifest=None):
+        self.context, self.tables = read_run(
+            path, month, "macro", COMMON, expected_manifest=expected_manifest
+        )
+        meta = self.context.metadata
+        if meta["pipeline_version"] != "C4.3b_v1" or not self.context.experiment_id:
+            raise ValueError("Macro model mismatch")
+        if meta["config_hashes"] != _config_hashes():
+            raise ValueError("Macro configuration mismatch")
+        self.path = path
+        self.month = month
+
+    def snapshot(self, geo_id, registries=REGISTRIES):
+        from visualization.regime_snapshot import resolve_snapshot
+
+        for supplied, expected in zip(registries, REGISTRIES, strict=True):
+            if (
+                supplied is None
+                or sha256_file(supplied) != self.context.metadata["config_hashes"][str(expected)]
+            ):
+                raise ValueError("Macro registry mismatch")
+        return resolve_snapshot(
+            self.path, geo_id, *registries, reporting_month=self.month, _tables=self.tables
+        )
+
+    def market(self, geo_id, name):
+        snap = self.snapshot(geo_id)
+        dims = pd.concat(snap.drivers.values(), ignore_index=True)
+        dims["date"] = self.context.cutoff
+        dims["effective_dimension_weight"] = dims.dimension_weight
+        metrics = pd.concat(snap.metric_drivers.values(), ignore_index=True)
+        metrics = metrics.rename(
+            columns={"weighted_metric_contribution": "weighted_contribution", "evidence_date": "metric_date"}
+        )
+        metrics["evaluation_date"] = self.context.cutoff
+        rows = self.tables["regime_assignments"]
+        return Market(
+            self.context,
+            geo_id,
+            name,
+            "current",
+            snap.current,
+            trajectory(rows[rows.geo_id.eq(geo_id) & rows.date.le(self.context.cutoff)]),
+            dims,
+            metrics,
+            {},
+            snap.freshness,
+        )

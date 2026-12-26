@@ -147,11 +147,12 @@ def _metric_drivers(metrics: pd.DataFrame, memberships: pd.DataFrame, geo_id: st
     )
     if latest_metrics.duplicated("canonical_metric_key").any():
         raise ValueError("Metric evidence is not unique after production as-of alignment")
+    latest_metrics["evidence_geo_id"] = latest_metrics.geo_id
     latest_metrics["metric_score"] = pd.to_numeric(latest_metrics.metric_score, errors="coerce")
     latest_metrics["metric_age_days"] = (latest - latest_metrics.date).dt.days
     result = {}
     for dimension, governed in memberships.groupby("dimension", sort=True):
-        rows = governed.merge(latest_metrics[["canonical_metric_key", "metric_score", "metric_age_days"]],
+        rows = governed.merge(latest_metrics[["canonical_metric_key", "metric_score", "metric_age_days", "evidence_geo_id"]],
                               on="canonical_metric_key", how="left", validate="one_to_one")
         available = rows.metric_score.notna()
         if rows.loc[available, "metric_weight"].sum() <= 0:
@@ -242,7 +243,7 @@ def _interpretation(current: dict, drivers: dict[str, pd.DataFrame], path: pd.Da
             "materiality_note": "Contributions are reported with magnitude; 'largest' is relative and is not a production materiality classification."}
 
 
-def resolve_snapshot(run_dir: Path, geo_id: str, axis_registry_path: Path, metric_registry_path: Path, source_registry_path: Path | None = None, *, reporting_month: str | None = None) -> Snapshot:
+def resolve_snapshot(run_dir: Path, geo_id: str, axis_registry_path: Path, metric_registry_path: Path, source_registry_path: Path | None = None, *, reporting_month: str | None = None, _tables=None) -> Snapshot:
     requested_date = None
     if reporting_month is not None:
         if not re.fullmatch(r"[0-9]{4}-(0[1-9]|1[0-2])", reporting_month):
@@ -251,7 +252,7 @@ def resolve_snapshot(run_dir: Path, geo_id: str, axis_registry_path: Path, metri
             requested_date = pd.Timestamp(reporting_month + "-01") + pd.offsets.MonthEnd(0)
         except ValueError as exc:
             raise ValueError(f"Invalid reporting month: {reporting_month}") from exc
-    tables = _read_artifacts(run_dir)
+    tables = _read_artifacts(run_dir) if _tables is None else _tables
     memberships = load_axis_memberships(axis_registry_path)
     metric_memberships = load_metric_memberships(metric_registry_path, set(memberships.dimension))
     filtered = {name: table[table.geo_id.eq(geo_id)].copy() for name, table in tables.items() if name != "metric_scores"}
@@ -486,10 +487,12 @@ def _sha256(path: Path) -> str:
 def render_snapshot(run_dir: Path, geo_id: str, market_name: str, output_dir: Path,
                     axis_registry_path: Path, metric_registry_path: Path,
                     source_registry_path: Path | None = None, *, county_href: str | None = None,
-                    reporting_month: str | None = None) -> tuple[Path, Path, Snapshot]:
+                    reporting_month: str | None = None, _snapshot=None) -> tuple[Path, Path, Snapshot]:
+    if Path(geo_id).name != geo_id or not geo_id:
+        raise ValueError("Invalid geography filename")
     if output_dir.resolve() == run_dir.resolve() or run_dir.resolve() in output_dir.resolve().parents:
         raise ValueError("Visualization outputs must not be written into an immutable production run")
-    snapshot = resolve_snapshot(run_dir, geo_id, axis_registry_path, metric_registry_path, source_registry_path,
+    snapshot = _snapshot or resolve_snapshot(run_dir, geo_id, axis_registry_path, metric_registry_path, source_registry_path,
                                 reporting_month=reporting_month)
     output_dir.mkdir(parents=True, exist_ok=True)
     config = {"displayModeBar": False, "responsive": True}
@@ -576,12 +579,25 @@ def render_county_site(run_dir: Path, counties: list[dict[str, str]], output_dir
                        reporting_month: str | None = None) -> tuple[Path, Path]:
     if not counties:
         raise ValueError("County publication requires at least one governed county")
+    if output_dir.resolve().is_relative_to(run_dir.resolve()):
+        raise ValueError("Visualization outputs overlap immutable run")
+    registries = (axis_registry_path, metric_registry_path, source_registry_path)
+    if reporting_month is not None and (run_dir / "manifest.json").exists():
+        from visualization.macro import MacroAdapter
+        adapter = MacroAdapter(run_dir, reporting_month)
+        def resolve(geo_id):
+            return adapter.snapshot(geo_id, registries)
+    else:
+        # Legacy standalone MVP fixtures and latest-date previews.
+        tables = _read_artifacts(run_dir)
+        def resolve(geo_id):
+            return resolve_snapshot(run_dir, geo_id, *registries, reporting_month=reporting_month, _tables=tables)
     output_dir.mkdir(parents=True, exist_ok=True); county_dir = output_dir / "counties"; county_dir.mkdir(exist_ok=True)
     summaries, files = [], []
     for county in sorted(counties, key=lambda row: (row["market_name"], row["geo_id"])):
         html_path, json_path, snapshot = render_snapshot(run_dir, county["geo_id"], county["market_name"], county_dir,
             axis_registry_path, metric_registry_path, source_registry_path, county_href="../index.html",
-            reporting_month=reporting_month)
+            reporting_month=reporting_month, _snapshot=resolve(county["geo_id"]))
         monthly_text, annual_text = _freshness_text(snapshot.freshness)
         summaries.append({"geo_id": county["geo_id"], "market_name": county["market_name"], **snapshot.current,
                           "freshness": f"{monthly_text}; {annual_text}", "href": f"counties/{county['geo_id']}.html"})

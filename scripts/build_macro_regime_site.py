@@ -17,7 +17,7 @@ def build(run_dir: Path, output_dir: Path, *, reporting_month: str | None = None
     output_dir = output_dir.resolve()
     if not run_dir.is_dir():
         raise FileNotFoundError(f"Explicit production run does not exist: {run_dir}")
-    if output_dir == run_dir or run_dir in output_dir.parents:
+    if output_dir.is_relative_to(run_dir) or run_dir.is_relative_to(output_dir):
         raise ValueError("Deployment output must be outside the immutable production run")
 
     # A clean destination prevents stale counties from surviving a later publication.
