@@ -1,0 +1,78 @@
+*{box-sizing:border-box}
+:root{--ink:#142e42;--muted:#506777;--line:#d8e2e6;--accent:#006e68}
+body{margin:0;background:#f1f5f6;color:var(--ink);font:15px/1.52 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+header{background:var(--ink);color:white}
+header div,main{max-width:1190px;margin:auto;padding:0 28px}
+header div,.toolbar,nav,.legend{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+header div{min-height:65px}
+header b{font-size:19px;letter-spacing:-.6px}
+header b:before{content:"";display:inline-block;width:19px;height:18px;margin-right:10px;background:linear-gradient(90deg,#64cfbf 26%,transparent 26% 37%,#64cfbf 37% 63%,transparent 63% 74%,#64cfbf 74%);clip-path:polygon(0 57%,100% 0,100% 100%,0 100%)}
+header span{border-left:1px solid #ffffff40;padding-left:16px;color:#d4e2ea}
+header small{margin-left:auto;color:#c4d8dd}
+aside{text-align:center;color:#744211;background:#ffeac6;padding:7px;font-size:13px;font-weight:600}
+.toolbar{justify-content:space-between;padding:22px 0 28px}
+nav{gap:5px}
+button,label,summary{cursor:pointer;font:inherit;font-size:14px}
+button{padding:7px 15px;border:1px solid var(--line);border-radius:24px;background:white;color:var(--ink);font-weight:550}
+button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:white}
+button:hover{border-color:var(--accent)}
+input{accent-color:var(--accent);vertical-align:middle}
+article{padding-bottom:68px}
+.eyebrow{font-size:12px;text-transform:uppercase;color:var(--accent);letter-spacing:1.35px;font-weight:700}
+h1,h2,p{margin:0}
+h1,.overview h2{font:normal clamp(32px,4vw,47px)/1.16 Georgia,serif;letter-spacing:-1.2px}
+h1{margin:5px 0 20px}
+h2{font-size:21px;letter-spacing:-.55px;line-height:1.3}
+section{background:white;border:1px solid var(--line);border-radius:15px;padding:24px 28px;margin-top:16px;min-width:0}
+.overview{border-top:3px solid var(--accent)}
+.summary{display:grid;grid-template-columns:2fr repeat(3,1fr);margin:14px 0}
+.summary div+div{border-left:1px solid var(--line);padding-left:24px}
+.summary strong,.overview h2{display:block;font-size:32px;letter-spacing:-1px;margin-top:4px;line-height:1.25}
+.overview h2{color:var(--accent)}
+small,p,label,.legend{color:var(--muted)}
+small{font-size:13px}
+p{margin-top:10px}
+.charts{display:grid;grid-template-columns:2fr 3fr;gap:16px}
+.charts section{padding-bottom:16px}
+svg{display:block;width:100%;color:var(--ink);font-size:13px;fill:currentColor}
+.plane svg{max-height:310px}
+.plane small:last-child{display:block;text-align:center}
+.marker{color:#b23419}
+.legend{gap:9px 15px;font-size:13px;margin:7px 0}
+.legend span:before{content:"";display:inline-block;width:10px;height:10px;background:var(--key);border-radius:50%;margin-right:6px}
+.note{font-size:13px;padding:2px 5px}
+details{border-top:1px solid var(--line);margin-top:14px}
+summary{color:var(--accent);font-weight:650;padding-top:13px}
+.axis summary{font-size:17px}
+.scroll{overflow:auto}
+.charts .scroll{max-height:460px}
+.leads{font-size:14px;font-weight:550;color:var(--ink)}
+li{color:var(--muted);margin:5px 0}
+ul{padding-left:20px}
+table{width:100%;border-collapse:collapse;text-align:right;font-size:14px;white-space:nowrap;margin-top:10px}
+th,td{border-bottom:1px solid #e9eef1;padding:9px 12px}
+th:first-child{text-align:left}
+thead{position:sticky;top:0;background:white;color:var(--muted);font-size:13px}
+.dimension{background:#eef4f7;font-weight:650}
+.metric th{padding-left:30px;font-weight:500}
+th small{display:block;font-weight:400}
+.positive{color:#105e96}.negative{color:#ae3d29}
+data span:last-child,.exact data span:first-child{display:none}
+.exact data span:last-child{display:inline}
+.exact .summary{grid-template-columns:repeat(2,1fr);gap:16px}
+.exact .summary strong{font-size:20px;overflow-wrap:anywhere}
+dl{display:grid;grid-template-columns:minmax(130px,1fr) 2fr;gap:12px;font-size:13px;overflow-wrap:anywhere}
+dd{margin:0;font-family:monospace}
+@media(max-width:850px){
+.charts{display:block}
+.summary,.exact .summary{grid-template-columns:repeat(2,1fr);gap:16px}
+.summary div:nth-child(3){padding:0;border:0}
+.summary strong,.overview h2{font-size:24px}
+header div,main{padding:0 15px}
+header small{display:none}
+section{padding:18px}
+button{font-size:13px;padding:6px 10px}
+.toolbar{padding:14px 0 20px}
+dl{display:block}dd{margin-bottom:12px}
+svg{font-size:17px}
+}

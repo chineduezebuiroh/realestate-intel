@@ -309,8 +309,8 @@ The [Mac-local acceptance record](local_acs5_succession.md#mac-local-offline-acc
 
 L-P3A architecture discovery and L-P3B product design are closed. The [shared visualization contract](contracts/shared_visualization.md) records approved decisions. Deliver in order.
 
-1. **L-P3C.1 Shared visualization foundation** (active). Verify immutable runs and establish separate adapters and shared presentation contracts. [Offline acceptance](../scripts/accept_visualization_august.py) precedes closeout.
-2. **L-P3C.2 Core market briefing**
+1. **L-P3C.1 Shared visualization foundation** accepted offline. See [Mac-local acceptance](contracts/shared_visualization.md#l-p3c1-implementation-acceptance).
+2. **L-P3C.2 Core market briefing** (active, offline review only).
 3. **L-P3C.3 Navigation and discovery**
 4. **L-P3C.4 Evidence and supplementary views**
 5. **L-P3D Visualization acceptance**
