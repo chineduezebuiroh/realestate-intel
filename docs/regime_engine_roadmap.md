@@ -35,7 +35,7 @@ Large architectural changes should build upon previously stabilized components r
 This section governs current priorities. Earlier phase descriptions and sequences below are historical records, not current instructions; their still-relevant items remain candidates for future work. Frozen Macro policies and their governed revisit triggers remain in the ADRs.
 
 1. **August Macro production closeout:** operationally complete; close upon acceptance of the [documentation closeout](audit/august_2026_macro_production_closeout.md). The separate [August data refresh closeout](audit/august_2026_production_refresh_closeout.md) remains authoritative for its own boundary.
-2. **L-P3 Local visualization** is the next active workstream. L-P2A, L-P2B and L-P2C are accepted implementation gates. Use the accepted Local outputs for visualization and interpretation while preserving the frozen analytical policy. Prioritize Deanwood and relevant ZIP geography as initial use cases. Reuse Macro infrastructure where justified, without assuming its scoring policies transfer. Preserve immutable run identities, observation dates, publication dates where available, source provenance and configuration versions. Do not implement the full point-in-time reconstruction system yet.
+2. **L-P3 shared visualization** is active. L-P3A and L-P3B are accepted. Follow the [approved design contract](contracts/shared_visualization.md) and sequence below. L-P2A, L-P2B and L-P2C are accepted implementation gates. Use the accepted Local outputs for visualization and interpretation while preserving the frozen analytical policy. Prioritize Deanwood and relevant ZIP geography as initial use cases. Reuse Macro infrastructure where justified, without assuming its scoring policies transfer. Preserve immutable run identities, observation dates, publication dates where available, source provenance and configuration versions. Do not implement the full point-in-time reconstruction system yet.
 3. **Shared historical restatement and point-in-time integrity:** support restated and as-published trajectories, reconstruction where historical vintages permit, restatement attribution, initialization and window stability, and source revision monitoring.
 4. **Shared engine hardening and historical validation:** address confidence and coverage policies, initialization stability, calibration, historical backtesting, transition effectiveness, runtime reproducibility, and shared validation and diagnostics.
 5. **Macro and Local forecasting:** begin after relevant historical integrity and validation prerequisites are established; parallel development is permitted where justified.
@@ -305,7 +305,19 @@ Hosted publication, production pointer activation and hosted execution remain ou
 
 The [Mac-local acceptance record](local_acs5_succession.md#mac-local-offline-acceptance-passed) separately confirms real-data compatibility with the 2011–2024 predecessor. All 22 analytical and two reporting artifacts matched L-P1 exactly, including 13,504 regime assignments.
 
-### L-P3 Local visualization is the next active workstream
+### L-P3 shared visualization and acceptance
+
+L-P3A architecture discovery and L-P3B product design are closed. The [shared visualization contract](contracts/shared_visualization.md) records approved decisions. Deliver in order.
+
+1. **L-P3C.1 Shared visualization foundation** (active). Verify immutable runs and establish separate adapters and shared presentation contracts. [Offline acceptance](../scripts/accept_visualization_august.py) precedes closeout.
+2. **L-P3C.2 Core market briefing**
+3. **L-P3C.3 Navigation and discovery**
+4. **L-P3C.4 Evidence and supplementary views**
+5. **L-P3D Visualization acceptance**
+6. **L-P4 End-to-end acceptance**
+7. **Next governed production data refresh**, subject to existing operational gates.
+
+Historical integrity, engine validation, calibration and forecasting commitments above remain in force.
 
 L-P2A through L-P2C are accepted implementation gates. Local analytical policy remains frozen.
 
