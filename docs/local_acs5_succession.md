@@ -1,6 +1,21 @@
 # L-P2C annual Local ACS5 succession
 
-## Offline acceptance
+## Mac-local offline acceptance passed
+
+The Mac-local run tested commit `f0e919b04e88f9fb45259b820549a7a57d51ec51`, tree `7ba4ab82f9473c29b6f44bd6eb555da658a072b0`. All 60 regression tests, smokes 202 and 207, and Git diff integrity checks passed.
+
+**Synthetic successor validation.** The 2025 fixture exercised authorized acquisition, receipt recovery, preservation of historical identities, registration, expected-old activation in a disposable catalog and monthly resolution. Live 2025 availability and geography compatibility remain unverified.
+
+**Real-data predecessor compatibility.** The frozen August R3 run used the accepted 2011–2024 inventory. It retained 14 source artifacts, 23 acquisition receipts, 2,897 physical observations, 55 governed omissions and 139 eligible ZIP geographies. All 22 analytical and two reporting artifacts reconciled exactly to L-P1, including 13,504 regime assignments. The accepted aggregate, package, binding and resolution identities matched exactly.
+
+The receipt recorded no network use, remote publication or production activation. Frozen inputs remained unchanged.
+
+| Mac-local evidence | Value |
+| --- | --- |
+| Candidate run manifest SHA-256 | `fd28671f69370103684d3960ed586e256c2d28e82aafa533d2699e570103817e` |
+| Receipt path | `artifacts/local_acs5_governed/lp2c_august_r3_offline/receipt.json` |
+
+## Offline acceptance procedure
 
 From a clean checkout with Python 3.11, requirements.txt and pytest installed, run
 
