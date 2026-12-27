@@ -26,6 +26,14 @@ REGIME_RGB = {"expansion": "18,183,106", "hypersupply": "247,144,9",
 MICRO_REGIME_OPACITY = {"early": .18, "mid": .115, "late": .065}
 # Exact major-sector boundaries governed by regime/_08_geometry_engine.py.
 MAJOR_BOUNDARY_DEGREES = (45.0, 135.0, 225.0, 315.0)
+SECTOR_SPECS = (
+    (-45, -15, "hypersupply", "late"), (-15, 15, "hypersupply", "mid"),
+    (15, 45, "hypersupply", "early"), (45, 75, "expansion", "late"),
+    (75, 105, "expansion", "mid"), (105, 135, "expansion", "early"),
+    (135, 165, "recovery", "late"), (165, 195, "recovery", "mid"),
+    (195, 225, "recovery", "early"), (225, 255, "recession", "late"),
+    (255, 285, "recession", "mid"), (285, 315, "recession", "early"),
+)
 RADIAL_REFERENCES = (.25, .50)
 PLANE_EXTENT = .60
 NATIONAL_GEO_ID = "united_states__nation"
@@ -311,15 +319,7 @@ def _plane(snapshot: Snapshot) -> go.Figure:
     fig = go.Figure()
     # These angular bands mirror the governed minor-regime geometry. Persisted
     # labels remain authoritative for every plotted observation.
-    sector_specs = (
-        (-45, -15, "hypersupply", "late"), (-15, 15, "hypersupply", "mid"),
-        (15, 45, "hypersupply", "early"), (45, 75, "expansion", "late"),
-        (75, 105, "expansion", "mid"), (105, 135, "expansion", "early"),
-        (135, 165, "recovery", "late"), (165, 195, "recovery", "mid"),
-        (195, 225, "recovery", "early"), (225, 255, "recession", "late"),
-        (255, 285, "recession", "mid"), (285, 315, "recession", "early"),
-    )
-    for start, end, regime, phase in sector_specs:
+    for start, end, regime, phase in SECTOR_SPECS:
         angles = [math.radians(start + (end - start) * i / 24) for i in range(25)]
         fig.add_trace(go.Scatter(x=[0] + [PLANE_EXTENT * math.cos(a) for a in angles] + [0],
             y=[0] + [PLANE_EXTENT * math.sin(a) for a in angles] + [0], fill="toself", mode="lines",

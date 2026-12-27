@@ -39,3 +39,53 @@ python scripts/smoke_tests/100_109/108_macro_regime_static_deployment.py --run a
 ```
 
 Require zero exits. Record commit, input identities, elapsed times and output. The checker pins the Macro archive and embedded manifest and the Local control manifest, checks DC numerical parity, 139 eligible ZIPs, 109 current, 30 without current classification, 13,504 persisted assignments, exact cutoff score and contribution fidelity and unchanged input hashes. Smoke 108 renders twice into temporary directories. A missing package or mismatch blocks real-data acceptance. Never regenerate frozen inputs to satisfy this check.
+
+### L-P3C.1 implementation acceptance
+
+Mac-local acceptance passed on head `7bdc2b3a574c2bd3f066ae4498265e2c68c45e37`, tree `489bb326ff2ff3a626eece4814ac15e7b38b6794`. The supplied acceptance record confirms 68 regression tests and smokes 107 and 108 passed. Macro DC scores, regime and drivers matched exactly. Of 139 eligible Local ZIPs, 109 were classified at the August cutoff and 30 lacked current classification. All 13,504 persisted Local assignments and reviewed contributions matched exactly. Frozen input hashes were unchanged. Real-data Local loading and indexing took 0.756 seconds and resolving all 139 markets took 0.605 seconds. This closes implementation acceptance only. Publication and operational activation remain separately gated.
+
+## L-P3C.2 pre-refinement acceptance baseline
+
+The initial Mac-local automated review passed on head `3602aa2165b618b723a143ce85f4a675344bab2e`, tree `59c2bdade4cf6f48ba243aac38b00e9b80b7c8e5`. The supplied record confirms 69 regression tests, smokes 107 and 108, exact Macro DC August score, regime and driver parity, and exact Local parity across 139 eligible markets, 109 current, 30 without current classification and 13,504 persisted assignments. Frozen input hashes matched before and after preview generation. The tracked working tree was clean.
+
+The August 2026 preview rendered Macro DC, ZIP 20019 and ZIP 20020 as current and ZIP 20027 as never classified. The two manifest SHA-256 identities below pin that baseline. These observations apply to the frozen inputs only. The revised windows are product refinements. Acceptance of the earlier revision does not close final visual review or authorize operations.
+
+## Briefing display windows
+
+- Anchor both views to the explicit reporting month. The plane includes that month and the preceding 12 calendar months. Only the exact current assignment receives a current marker. Display both axes at ±0.75 by default. If any displayed coordinate exceeds that magnitude, expand both axes symmetrically to the largest absolute coordinate plus 10% padding, rounded up to the next hundredth. Show the actual extent and use equal SVG units per score on both axes. Keep diagonal observations visible beyond the circular shading. The analytical domain remains ±1 per axis. Future multi-market comparisons must use one common extent computed across all displayed coordinates in the comparison.
+- Default the timeline to 120 calendar months including the cutoff. August 2026 therefore shows September 2016 through August 2026. Preserve blank periods, observation dates, gaps, applicable geographic breaks and full-snapshot restatement disclosure. Expand **Complete history** for all available observations through cutoff and the longer plot when applicable.
+
+## Deferred product requirements
+
+- **L-P3C.3** implements the approved navigation and discovery architecture above, including verified Macro–Local geographic relationships.
+- **L-P3C.4** investigates signed contribution views from axis to dimension to metric to feature. Make metric-level feature drilldowns expandable and collapsed by default. Distinguish scores, configured weights, effective weights and weighted contributions at each applicable level. Retain detailed numerical tables as secondary audit views. Consume persisted contribution lineage where available. Never score independently in the presentation layer.
+- **Future forecasting visualization** should pair the next 12 months of projected coordinates with the recent plane and historical trajectory. Visually separate projections from historical evidence in both views. This is deferred until separately approved forecasting work.
+
+## L-P3C.2 offline briefing review
+
+From a clean checkout with the project environment active and the same frozen files as above, run the following commands. The acceptance checker verifies the release and control identities. Neither command runs scoring or publishes a site.
+
+```sh
+export PYTHONPATH=.
+python -m scripts.accept_visualization_august
+review_dir="$(mktemp -d)"
+python -m scripts.build_market_briefing \
+  --macro artifacts/regime/runs/macro_regime_production_202608_corrected_ec64d03c751e1117 \
+  --local artifacts/local_regime_production/runs/local_production_august_2026_r3_v1 \
+  --macro-manifest aab566629e89609da5d2df38b6c6e4512affaee67211be9b78bea6513da64ffc \
+  --local-manifest d5205c45f5a891840218b43d79454e8db1b59157e151c15a692a23d0636f55d6 \
+  --month 2026-08 --output "$review_dir/briefing.html"
+open "$review_dir/briefing.html"
+```
+
+The single HTML file embeds CSS, SVG and a small script. The review buttons switch only among DC, eligible 20019 and 20020, and one additional ZIP per availability state still missing from that selection, if present. No current marker or headline score appears for an unclassified market. Check the historical table, gaps, ACS basis breaks and exact cutoff. Turn on **Full precision** to compare scores, weights and contributions against the accepted evidence. Confirm the printed manifest identities and the source/configuration disclosure. Review both wide and narrow screens. Report missing states rather than substituting fixture evidence into a real review.
+
+For deterministic fixture review without frozen runs, use a fresh temporary directory. Fixture geography labels are real identifiers with synthetic observations and availability. Fixture manifests can have different creation timestamps across test sessions. Rebuilding from the same inputs must produce identical HTML.
+
+```sh
+cases="$(mktemp -d)"
+python -m pytest -q tests/test_market_briefing.py --basetemp="$cases/tests"
+open "$cases/tests/test_offline_preview0/briefing.html"
+```
+
+Use `--synthetic` for other synthetic runs. The renderer also recognizes the test manifests' synthetic flag. The existing Macro deployment command and published site are unchanged.

@@ -67,8 +67,8 @@ def local_run(tmp_path_factory):
     tables["reporting_coverage_by_cohort"] = reporting_coverage(eligible, tables, review, END)
     tables["acs_mapping_lineage"] = source[source.canonical_metric_key.eq("population")].assign(
         native_geo_id="native",
-        zcta="20019",
-        acs_vintage=2024,
+        zcta=lambda f: f.geo_id.str[:5],
+        acs_vintage=lambda f: f.date.dt.year,
         geography_vintage=2020,
         mapping_version="fixture",
         continuity_status="verified",
@@ -76,6 +76,7 @@ def local_run(tmp_path_factory):
     )
     identity, hashes = config_identity()
     meta = dict(
+        synthetic_fixture=True,
         model_id=MODEL,
         configuration_identity=identity,
         config_hashes=hashes,
@@ -198,7 +199,7 @@ def test_reject_invalid(local_run, tmp_path, failure):
         )
 
 
-def test_macro_adapter(tmp_path):
+def macro_fixture(tmp_path):
     run = tmp_path / "preview"
     run.mkdir()
     registries = [
@@ -214,12 +215,20 @@ def test_macro_adapter(tmp_path):
     metrics.loc[metrics.canonical_metric_key.eq("active_inventory"), "metric_score"] = (
         -0.08 * 0.95 - 0.03
     ) / 0.65
-    path = persist(
+    return persist(
         tmp_path / "macro",
         "production",
-        dict(pipeline_version="C4.3b_v1", config_hashes=_config_hashes()),
+        dict(pipeline_version="C4.3b_v1", config_hashes=_config_hashes(), synthetic_fixture=True),
         frames,
     )
+
+
+def test_macro_adapter(tmp_path):
+    path = macro_fixture(tmp_path)
+    registries = [
+        tmp_path / name
+        for name in ("axis_registry.csv", "metric_dimension_registry.csv", "source_metric_registry.csv")
+    ]
     from visualization.macro import REGISTRIES
 
     original = resolve_snapshot(path, smoke.GEO_ID, *REGISTRIES, reporting_month=MONTH)
