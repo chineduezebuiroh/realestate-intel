@@ -178,16 +178,45 @@ def test_both_charts_split_basis_change_and_missing_month():
     assert "Jan 2021 → Mar 2021" in rest
 
 
-def test_plane_fixed_scale_and_extremes():
-    import math
+def test_plane_default_maps_both_axes_and_reference_rings():
     from visualization.briefing_charts import plane
 
     case = chart_case(["2026-07-31", "2026-08-31"])
-    ordinary = plane(segments(case, 13), None)
-    case.trajectory.loc[1, ["supply_pressure_score", "demand_strength_score"]] = [1, -1]
-    extreme = plane(segments(case, 13), dict(supply_score=1, demand_score=-1))
-    assert ordinary.split("<polyline")[0] == extreme.split("<polyline")[0]
-    assert ordinary.split('points="')[1].split()[0] == extreme.split('points="')[1].split()[0]
-    x, y = map(float, re.search(r'class="current" cx="([^"]+)" cy="([^"]+)"', extreme).groups())
-    assert x == y and math.hypot(x, y) == pytest.approx(118, abs=0.01)
-    assert x + 9 < 195 and y + 9 < 157
+    case.trajectory.loc[0, ["supply_pressure_score", "demand_strength_score"]] = [-0.375, 0.375]
+    case.trajectory.loc[1, ["supply_pressure_score", "demand_strength_score"]] = [0.75, -0.75]
+    svg = plane(segments(case, 13), dict(supply_score=0.75, demand_score=-0.75))
+    assert "Both axes ±0.75" in svg
+    assert 'points="-59.00,-59.00 118.00,118.00"' in svg
+    assert 'class="current" cx="118.00" cy="118.00"' in svg
+    assert '<circle r="78.67"' in svg  # 0.50 score reference
+    assert "Both axes ±0.75" in plane([], None)
+
+
+@pytest.mark.parametrize("source", ["history", "current"])
+def test_plane_expands_symmetrically_with_padding(source):
+    from visualization.briefing_charts import plane
+
+    case = chart_case(["2026-07-31"])
+    case.trajectory.loc[0, ["supply_pressure_score", "demand_strength_score"]] = [
+        -1 if source == "history" else -0.55,
+        0.55,
+    ]
+    svg = plane(
+        segments(case, 13), dict(supply_score=0.55, demand_score=-1 if source == "current" else -0.55)
+    )
+    assert "Both axes ±1.10" in svg
+    assert ('points="-107.27,-59.00"' if source == "history" else 'points="-59.00,-59.00"') in svg
+    y = "107.27" if source == "current" else "59.00"
+    assert f'class="current" cx="59.00" cy="{y}"' in svg
+    assert 107.27 + 9 < 118
+
+
+def test_plane_ignores_outside_window_and_expands_without_current():
+    from visualization.briefing_charts import plane
+
+    case = chart_case(["2025-07-31", "2025-08-31"])
+    case.trajectory.loc[0, "supply_pressure_score"] = 1
+    assert "Both axes ±0.75" in plane(segments(case, 13), None)
+    case.trajectory.loc[1, "demand_strength_score"] = -0.751
+    svg = plane(segments(case, 13), None)
+    assert "Both axes ±0.83" in svg and 'class="current"' not in svg

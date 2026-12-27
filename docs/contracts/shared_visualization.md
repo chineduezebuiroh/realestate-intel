@@ -52,7 +52,7 @@ The August 2026 preview rendered Macro DC, ZIP 20019 and ZIP 20020 as current an
 
 ## Briefing display windows
 
-- Anchor both views to the explicit reporting month. The plane includes that month and the preceding 12 calendar months. Only the exact current assignment receives a current marker. Use the same scale for both axes and every market. Each axis spans the governed domain from −1 to +1, with room for diagonal positions at radius √2.
+- Anchor both views to the explicit reporting month. The plane includes that month and the preceding 12 calendar months. Only the exact current assignment receives a current marker. Display both axes at ±0.75 by default. If any displayed coordinate exceeds that magnitude, expand both axes symmetrically to the largest absolute coordinate plus 10% padding, rounded up to the next hundredth. Show the actual extent and use equal SVG units per score on both axes. Keep diagonal observations visible beyond the circular shading. The analytical domain remains ±1 per axis. Future multi-market comparisons must use one common extent computed across all displayed coordinates in the comparison.
 - Default the timeline to 120 calendar months including the cutoff. August 2026 therefore shows September 2016 through August 2026. Preserve blank periods, observation dates, gaps, applicable geographic breaks and full-snapshot restatement disclosure. Expand **Complete history** for all available observations through cutoff and the longer plot when applicable.
 
 ## Deferred product requirements

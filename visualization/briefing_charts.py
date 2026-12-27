@@ -41,9 +41,16 @@ def dot(x, y, row, color, radius):
 
 
 def plane(parts, current):
-    # build_coordinates bounds each axis at ±1. The circular field must fit
-    # the corners (±1, ±1) as well as points on either axis.
-    scale = 118 / math.sqrt(2)
+    # Fit the displayed Cartesian coordinates, not their radial distance.
+    # The circular sector shading is a reference, never a clipping mask.
+    peak = max(
+        (max(abs(r.supply_pressure_score), abs(r.demand_strength_score)) for part in parts for r in part),
+        default=0,
+    )
+    if current:
+        peak = max(peak, abs(current["supply_score"]), abs(current["demand_score"]))
+    extent = 0.75 if peak <= 0.75 else math.ceil(peak * 110) / 100
+    scale = 118 / extent
 
     def polar(angle):
         rad = math.radians(angle)
@@ -62,13 +69,13 @@ def plane(parts, current):
         svg.append(f'<circle r="{radius*scale:.2f}" fill="none" stroke="#a2b4ba" stroke-dasharray="2 3"/>')
     svg.append('<path d="M-118 0H118 M0 -118V118" stroke="#96a9b3"/>')
     for sign in (-1, 1):
-        tick = sign * scale
+        tick = sign * 118
         svg.append(f'<path d="M{tick:.2f} -4v8 M-4 {tick:.2f}h8" stroke="#506777"/>')
     for x, y, label in [
-        (0, -130, "Expansion"),
-        (150, 4, "Hypersupply"),
+        (0, -135, "Expansion"),
+        (159, 4, "Hypersupply"),
         (0, 139, "Recession"),
-        (-150, 4, "Recovery"),
+        (-159, 4, "Recovery"),
     ]:
         svg.append(
             f'<text x="{x}" y="{y}" text-anchor="middle" font-size="11" font-weight="600">{label}</text>'
@@ -86,7 +93,7 @@ def plane(parts, current):
             f'<circle class="current" cx="{x:.2f}" cy="{y:.2f}" r="8" fill="#ce4528" stroke="white" stroke-width="2"/>'
         )
     svg.append("</svg>")
-    return "".join(svg) + "<small>Supply → &nbsp; Demand ↑ &nbsp; · &nbsp; Axis ticks at ±1</small>"
+    return "".join(svg) + f"<small>Supply → &nbsp; Demand ↑ &nbsp; · &nbsp; Both axes ±{extent:.2f}</small>"
 
 
 def history(parts, cutoff, cohort, *, first_month=None):
