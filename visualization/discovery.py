@@ -46,38 +46,68 @@ def parent_links(rows, scope):
     return links
 
 
+def inventory(macro, local_ids, manifest):
+    """Reconcile represented Macro IDs and eligible Local IDs before rendering."""
+    represented = set()
+    for frame in macro.tables.values():
+        ids = frame.loc[frame.date.le(macro.context.cutoff), "geo_id"]
+        if ids.isna().any():
+            raise ValueError("Missing Macro identifier")
+        represented.update(ids)
+    represented.discard(NATIONAL_GEO_ID)
+    local_ids = set(local_ids)
+    if represented & local_ids:
+        raise ValueError("Ambiguous model identifiers")
+    governed = {}
+    codes = {}
+    for row in manifest:
+        key, level = row["geo_slug"], row["level"]
+        if not key or key in governed:
+            raise ValueError(f"Missing or duplicate manifest identifier: {key}")
+        governed[key] = row
+        if level in ("county", "cbsa_metro"):
+            for field in ("redfin_code", "census_code"):
+                code = row[field]
+                if code:
+                    identity = level, field, code
+                    if identity in codes:
+                        raise ValueError(f"Ambiguous {identity}: {codes[identity]}, {key}")
+                    codes[identity] = key
+    selected = []
+    for key in sorted(represented | local_ids):
+        if key not in governed:
+            raise ValueError(f"Unknown geography: {key}")
+        row = governed[key]
+        level = row["level"]
+        allowed = ("county", "cbsa_metro") if key in represented else ("zip",)
+        if level not in allowed or not key.endswith("__" + level):
+            raise ValueError(f"Unsupported geography level: {key} ({level})")
+        selected.append(row)
+    return selected
+
+
 def render_workspace(macro, local, *, synthetic=False):
     cutoff = macro.context.cutoff
     if local.context.cutoff != cutoff:
         raise ValueError("Different reporting cutoffs")
-    # Macro has no eligibility table. Include even metric-only markets.
-    present = set()
-    for frame in macro.tables.values():
-        present.update(frame.loc[frame.date.le(cutoff), "geo_id"])
-    present.discard(NATIONAL_GEO_ID)
+    rows = inventory(macro, local.catalog.index, read_rows(GEO_MANIFEST))
     metrics = macro.tables["metric_scores"]
     measured = set(metrics.loc[metrics.date.le(cutoff), "geo_id"])
-    wanted = present | set(local.catalog.index)
-    rows = [r for r in read_rows(GEO_MANIFEST) if r["geo_slug"] in wanted]
-    if len(rows) != len(wanted) or {r["geo_slug"] for r in rows} != wanted:
-        raise ValueError("Incomplete or ambiguous geography manifest")
     parents = parent_links(rows, read_rows("config/geo_scope_local.csv"))
     records, markets = [], []
     for row in sorted(rows, key=lambda r: (r["level"], r["geo_name"], r["geo_slug"])):
         key, level = row["geo_slug"], row["level"]
-        if level == "zip" and key not in present:
+        if level == "zip":
             market = local.market(key)
             evidence = not market.evidence["source_metrics"].empty
-        elif level in ("county", "cbsa_metro") and key in present:
+        else:
             market = macro.catalog_market(key, row["geo_name"])
             evidence = key in measured
-        else:
-            raise ValueError(f"Unexpected model geography: {key}")
         markets.append(market)
         records.append(dict(
             id=key, name=market.name, model=market.context.scale.title(), level=LEVELS[level],
             status=STATUS[market.availability], current=market.current is not None,
-            evidence=evidence, parent=parents.get(key), page=briefing(market),
+            evidence=evidence, cutoff=str(cutoff.date()), parent=parents.get(key), page=briefing(market),
         ))
     synthetic |= any(bool(m.context.metadata.get("synthetic_fixture")) for m in markets)
     root = Path(__file__).parent
@@ -105,6 +135,9 @@ def render_workspace(macro, local, *, synthetic=False):
 <select id="status" aria-label="Classification"><option value="">All classifications</option></select>
 <label><input type="checkbox" id="only"> Watchlist only</label><button id="clear">Reset filters</button></div>
 <p id="count" role="status"></p><div id="results"></div></div>
+<div id="compare" hidden><h1>Compare availability</h1>
+<p>Evidence covers observations through the reporting cutoff. Classification applies to the cutoff month only.</p>
+<div id="comparison"></div><p id="guidance"></p><a href="#explore">Explore markets →</a></div>
 <div id="detail" hidden><div id="context"></div><label><input type="checkbox" id="precision"> Full precision</label><div id="page"></div></div>
 <p id="storage" role="status"></p></main>
 <script>const markets = {data};

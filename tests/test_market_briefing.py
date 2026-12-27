@@ -187,7 +187,7 @@ def test_plane_default_maps_both_axes_and_reference_rings():
     svg = plane(segments(case, 13), dict(supply_score=0.75, demand_score=-0.75))
     assert "Both axes ±0.75" in svg
     assert 'points="-59.00,-59.00 118.00,118.00"' in svg
-    assert 'class="current" cx="118.00" cy="118.00" r="7"' in svg
+    assert 'class="current" cx="118.00" cy="118.00" r="5"' in svg
     assert '<circle r="78.67"' in svg  # 0.50 score reference
     assert "Both axes ±0.75" in plane([], None)
 
@@ -220,3 +220,18 @@ def test_plane_ignores_outside_window_and_expands_without_current():
     case.trajectory.loc[1, "demand_strength_score"] = -0.751
     svg = plane(segments(case, 13), None)
     assert "Both axes ±0.83" in svg and 'class="current"' not in svg
+
+
+@pytest.mark.parametrize("month,offset,ring", [("07", 0, True), ("07", .02, True),
+                                                ("06", 0, False), ("07", .3, False)])
+def test_close_positions(month, offset, ring):
+    from visualization.briefing_charts import plane
+
+    case = chart_case([f"2026-{month}-30" if month == "06" else "2026-07-31", "2026-08-31"])
+    case.trajectory["supply_pressure_score"] = [offset, 0]
+    case.trajectory["demand_strength_score"] = 0.
+    svg = plane(segments(case, 13), dict(supply_score=0, demand_score=0))
+    assert 'class="current" cx="0.00" cy="0.00" r="5" fill="#ce4528" stroke="white"' in svg
+    assert ('class="previous"' in svg) == ring
+    if ring:
+        assert f'class="previous" cx="{offset * 118 / .75:.2f}" cy="-0.00"' in svg

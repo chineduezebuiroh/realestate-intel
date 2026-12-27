@@ -48,7 +48,13 @@ def main():
     cli.add_argument("--synthetic", action="store_true", help="Mark all pages as synthetic fixtures")
     cli.add_argument("--workspace", action="store_true", help="Build all markets and discovery views")
     args = cli.parse_args()
-    for market in build(**vars(args)):
+    markets = build(**vars(args))
+    if args.workspace:
+        for level in ("county", "cbsa_metro"):
+            ids = sorted(m.geo_id for m in markets if m.context.scale == "macro"
+                         and m.geo_id.endswith("__" + level))
+            print("Macro represented markets", args.month, level, len(ids), *ids, sep="\t")
+    for market in markets:
         print(market.name, market.availability, market.context.manifest_sha256)
     print(args.output.resolve())
 

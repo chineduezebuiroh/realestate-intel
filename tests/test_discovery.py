@@ -56,7 +56,78 @@ def test_offline_browser(tmp_path, macro_run, local_run):
             page.set_default_timeout(3000)
             url = "https://offline.invalid/workspace.html"
             page.route(url, lambda route: route.fulfill(path=path, content_type="text/html"))
-            page.goto(url)
+            dc = "district_of_columbia_dc__county"
+            zip_id = "20019_district_of_columbia_dc__zip"
+            never = "20002_district_of_columbia_dc__zip"
+
+            def fits(selector):
+                page.wait_for_selector(selector)
+                assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+
+            def direct(fragment, selector):
+                page.goto(url + "#" + fragment)
+                page.reload()
+                fits(selector)
+
+            direct("home", "#home")
+            page.evaluate('document.querySelectorAll("#geography, #tree details").forEach(d => d.open=true)')
+            links = page.locator("#tree a").evaluate_all("links => links.map(a => a.hash.slice(1))")
+            assert len(links) == len(set(links)) == 140
+            assert set(links) == set(page.evaluate("markets.map(m => m.id)"))
+            assert page.locator(f'#tree details details:has(a[href="#{dc}"]) a[href="#{zip_id}"]').count() == 1
+            assert "represented markets" in page.inner_text("#coverage")
+            page.evaluate("""localStorage.setItem('realestate-intel.watch.v1', '["retired"]')""")
+            direct("compare", "#compare")
+            assert "Watch two markets" in page.inner_text("#guidance")
+            direct("compare/" + never, "#comparison .market")
+            assert "Watch another" in page.inner_text("#guidance")
+            assert "Never classified" in page.inner_text("#comparison")
+            assert "No evidence through cutoff" in page.inner_text("#comparison")
+            direct(dc, "#context")
+            assert page.get_attribute("#context button", "aria-pressed") == "false"
+            page.click("#context button")
+            direct("explore", "#explore")
+            page.fill("#query", "20019")
+            page.select_option("#model", "Local")
+            page.select_option("#level", "ZIP")
+            page.select_option("#status", STATUS["current"])
+            page.click("#results a")
+            page.click("#context > a")
+            fits("#comparison .market")
+            assert page.url.endswith("#compare/" + zip_id)
+            cards = page.locator("#comparison .market")
+            assert cards.count() == 2
+            for card, model, level in zip(cards.all(), ["Local", "Macro"], ["ZIP", "County"]):
+                assert card.locator("dd").all_text_contents() == [
+                    model, level, "Available through cutoff", STATUS["current"], "2025-08-31"]
+            page.click("#comparison button")
+            assert cards.count() == 2
+            page.go_back()
+            fits("#context")
+            assert page.get_attribute("#context button", "aria-pressed") == "true"
+            page.go_back()
+            fits("#results a")
+            assert [page.input_value("#" + k) for k in ("query", "model", "level", "status")] == [
+                "20019", "Local", "ZIP", STATUS["current"]]
+            assert page.get_attribute("#results button", "aria-pressed") == "true"
+            page.go_forward()
+            fits("#detail")
+            page.go_forward()
+            fits("#compare")
+            cards.last.locator("button").click()
+            assert cards.count() == 1
+            cards.first.locator("button").click()
+            assert cards.count() == 1 and "Selected market" in cards.first.text_content()
+            page.click("nav a[href='#home']")
+            fits("#saved a")
+            assert page.locator("#saved button").count() == 0
+            page.add_init_script("""Object.defineProperty(window, 'localStorage', {
+                get() { throw new DOMException('Denied', 'SecurityError'); }
+            })""")
+            direct("compare", "#compare")
+            assert "session only" in page.inner_text("#storage")
+            page.click("nav a[href='#home']")
+            fits("#home")
             assert page.locator("header small").is_visible()
             assert page.locator("#coverage section").count() == 2
             page.fill("#query", "20019")
@@ -73,7 +144,6 @@ def test_offline_browser(tmp_path, macro_run, local_run):
             page.click("#context button")
             page.click("nav a[href='#watch']")
             page.wait_for_selector("#saved .market")
-            page.reload()
             assert page.locator("#saved .market").count() == 2
             page.click("#saved button")
             assert page.locator("#saved .market").count() == 1
@@ -119,3 +189,40 @@ def test_macro_without_current(macro_run):
     assert "No current regime" in briefing(old)
     early = MacroAdapter(macro_run, "1900-01").catalog_market(DC_GEO_ID, "DC")
     assert early.availability == "never_classified" and early.trajectory.empty
+
+
+def test_macro_inventory(macro_run):
+    import pandas as pd
+    from visualization.discovery import inventory, read_rows, GEO_MANIFEST, NATIONAL_GEO_ID
+    from visualization.macro import MacroAdapter
+    from scripts.build_macro_regime_site import DC_GEO_ID
+
+    adapter = MacroAdapter(macro_run, MONTH)
+    manifest = read_rows(GEO_MANIFEST)
+    county = next(r for r in manifest if r["geo_slug"] == DC_GEO_ID)
+    metro = next(r["geo_slug"] for r in manifest if r["level"] == "cbsa_metro")
+    other = next(r["geo_slug"] for r in manifest if r["level"] == "county" and r != county)
+    cutoff = adapter.context.cutoff
+    # Scope spans repeated evidence, national support, a history-only county,
+    # and a metro without assignments. A future-only unknown ID is out of scope.
+    adapter.tables["metric_scores"] = pd.DataFrame({
+        "geo_id": [metro, metro, NATIONAL_GEO_ID, "future"],
+        "date": [cutoff, cutoff, cutoff, cutoff + pd.Timedelta(days=1)],
+    })
+    history = adapter.tables["regime_assignments"]
+    old = history[history.date.lt(cutoff)].head(1).assign(geo_id=other)
+    adapter.tables["regime_assignments"] = pd.concat([history, old])
+    assert {r["geo_slug"] for r in inventory(adapter, [], manifest)} == {DC_GEO_ID, metro, other}
+    assert adapter.catalog_market(metro, metro).availability == "never_classified"
+    assert adapter.catalog_market(other, other).availability == "historical_only"
+    with pytest.raises(ValueError, match="duplicate"):
+        inventory(adapter, [], manifest + [county])
+    with pytest.raises(ValueError, match="Ambiguous"):
+        inventory(adapter, [], manifest + [dict(county, geo_slug="alias__county")])
+    with pytest.raises(ValueError, match="Ambiguous"):
+        inventory(adapter, [metro], manifest)
+    for bad, reason in [("unknown", "Unknown"), (None, "Missing"),
+                        (next(r["geo_slug"] for r in manifest if r["level"] == "zip"), "Unsupported")]:
+        adapter.tables["metric_scores"].loc[0, "geo_id"] = bad
+        with pytest.raises(ValueError, match=reason):
+            inventory(adapter, [], manifest)

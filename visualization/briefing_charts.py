@@ -86,14 +86,28 @@ def plane(parts, current):
         svg.append(f'<polyline points="{points}" fill="none" stroke="#395a76" stroke-width="1.6"/>')
         for r, (x, y) in zip(part, xy):
             svg.append(dot(x, y, r, "#395a76", 2.2))
+    key = ""
     if current:
         x = current["supply_score"] * scale
         y = -current["demand_score"] * scale
+        # A hollow ring keeps even coincident observations visible at their true centers.
+        observations = [row for part in parts for row in part]
+        if len(observations) >= 2:
+            previous, latest = observations[-2:]
+            px = previous.supply_pressure_score * scale
+            py = -previous.demand_strength_score * scale
+            if (previous.date + pd.offsets.MonthEnd() == latest.date
+                    and math.hypot(px - x, py - y) <= 8):
+                svg.append(
+                    f'<circle class="previous" cx="{px:.2f}" cy="{py:.2f}" r="8" '
+                    f'fill="none" stroke="#142e42" stroke-width="1.5"><title>{previous.date:%b %Y}</title></circle>'
+                )
+                key = f" · ○ Previous month ({previous.date:%b %Y})"
         svg.append(
-            f'<circle class="current" cx="{x:.2f}" cy="{y:.2f}" r="7" fill="#ce4528" stroke="white" stroke-width="2"/>'
+            f'<circle class="current" cx="{x:.2f}" cy="{y:.2f}" r="5" fill="#ce4528" stroke="white" stroke-width="1.5"/>'
         )
     svg.append("</svg>")
-    return "".join(svg) + f"<small>Supply → &nbsp; Demand ↑ &nbsp; · &nbsp; Both axes ±{extent:.2f}</small>"
+    return "".join(svg) + f"<small>Supply → &nbsp; Demand ↑ &nbsp; · &nbsp; Both axes ±{extent:.2f}{key}</small>"
 
 
 def history(parts, cutoff, cohort, *, first_month=None):

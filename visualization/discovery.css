@@ -27,3 +27,11 @@ header div{gap:8px;padding-block:10px}
 }
 header small{display:block}
 @media(max-width:680px){header small{flex-basis:100%}}
+#comparison{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,310px),1fr));gap:16px;margin:20px 0}
+#comparison .market{display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;border:1px solid var(--line);border-radius:14px;padding:20px;overflow-wrap:anywhere}
+#comparison strong{text-transform:uppercase;font-size:12px;letter-spacing:1px;color:var(--muted)}
+#comparison a{font-size:18px}
+#comparison dl{display:grid;grid-template-columns:2fr 3fr;margin:auto 0 8px;font-size:14px}
+#comparison dt{color:var(--muted)}
+#comparison dd{font:inherit;font-weight:600;margin:0}
+#storage{margin-top:16px}
