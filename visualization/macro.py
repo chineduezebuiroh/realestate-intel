@@ -71,6 +71,6 @@ class MacroAdapter:
         return Market(
             self.context, geo_id, name,
             "never_classified" if history.empty else "historical_only",
-            None, trajectory(history), self.tables["dimension_scores"].iloc[:0],
+            None, trajectory(history), pd.DataFrame(columns=["axis", "dimension"]),
             self.tables["metric_scores"].iloc[:0], {}, {},
         )
