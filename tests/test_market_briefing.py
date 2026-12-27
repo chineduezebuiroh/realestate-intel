@@ -113,3 +113,81 @@ def test_offline_preview(tmp_path, macro_run, local_run):
     with pytest.raises(ValueError, match="Manifest identity"):
         write(tmp_path / "bad.html", macro_manifest="wrong")
     assert before == hashes(macro_run) | hashes(local_run)
+
+
+def chart_case(dates, cutoff="2026-08-31", cohort=None):
+    from types import SimpleNamespace
+    from visualization.foundation import trajectory
+
+    rows = pd.DataFrame(
+        dict(
+            date=pd.to_datetime(dates),
+            demand_strength_score=0.1234567890123456,
+            supply_pressure_score=-0.25,
+            regime_strength=0.28,
+            minor_regime="mid_recovery",
+            major_regime="recovery",
+        )
+    )
+    return SimpleNamespace(
+        trajectory=trajectory(rows),
+        current=None,
+        cohort=cohort,
+        context=SimpleNamespace(cutoff=pd.Timestamp(cutoff)),
+    )
+
+
+def test_calendar_boundaries_include_cutoff_and_leap_month():
+    case = chart_case(["2023-01-31", "2023-02-28", "2024-01-31", "2024-02-29"], "2024-02-29")
+    assert [[r.date for r in part] for part in segments(case, 13)] == [
+        [pd.Timestamp("2023-02-28")],
+        [pd.Timestamp("2024-01-31"), pd.Timestamp("2024-02-29")],
+    ]
+    months = pd.period_range("2016-08", "2026-08", freq="M").to_timestamp("M")
+    case = chart_case(months)
+    assert len(segments(case, 13)[0]) == 13
+    assert len(segments(case, 120)[0]) == 120
+    assert segments(case, 120)[0][0].date == pd.Timestamp("2016-09-30")
+
+
+def test_history_only_cutoff_and_complete_table():
+    from visualization.briefing import charts
+
+    case = chart_case(["2016-08-31", "2016-09-30", "2025-07-31", "2025-08-31", "2026-05-31"])
+    html = charts(case)
+    wheel, rest = html.split("Historical trajectory")
+    recent, full = rest.split("<details>")
+    assert "Jul 2025" not in wheel and "May 2026" in wheel and wheel.count("<polyline") == 2
+    assert 'class="current"' not in html
+    assert "Aug 2016" not in recent and "Sep 2016" in recent and "Aug 2026" in recent
+    assert "Complete history" in full and "2016-08" in full and "<svg" in full
+    assert re.findall(r'<data value="([^"]+)"', full) == ["0.1234567890123456", "-0.25", "0.28"] * 5
+    empty = charts(chart_case(["2015-04-30"]))
+    assert "No classifications in this window" in empty
+    assert "No classified observations in this window" in empty
+    assert "2015-04" in empty.split("<details>")[1]
+
+
+def test_both_charts_split_basis_change_and_missing_month():
+    from visualization.briefing import charts
+
+    case = chart_case(["2020-12-31", "2021-01-31", "2021-03-31"], "2021-04-30", "boundary_discontinuity")
+    wheel, rest = charts(case).split("Historical trajectory")
+    assert wheel.count("<polyline") == 3
+    assert rest.count("<polyline") == 6
+    assert "Jan 2021 → Mar 2021" in rest
+
+
+def test_plane_fixed_scale_and_extremes():
+    import math
+    from visualization.briefing_charts import plane
+
+    case = chart_case(["2026-07-31", "2026-08-31"])
+    ordinary = plane(segments(case, 13), None)
+    case.trajectory.loc[1, ["supply_pressure_score", "demand_strength_score"]] = [1, -1]
+    extreme = plane(segments(case, 13), dict(supply_score=1, demand_score=-1))
+    assert ordinary.split("<polyline")[0] == extreme.split("<polyline")[0]
+    assert ordinary.split('points="')[1].split()[0] == extreme.split('points="')[1].split()[0]
+    x, y = map(float, re.search(r'class="current" cx="([^"]+)" cy="([^"]+)"', extreme).groups())
+    assert x == y and math.hypot(x, y) == pytest.approx(118, abs=0.01)
+    assert x + 9 < 195 and y + 9 < 157

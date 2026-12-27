@@ -9,7 +9,6 @@ from regime.local_engine import TRANSITION
 from visualization.regime_snapshot import (
     MAJOR_BOUNDARY_DEGREES,
     MICRO_REGIME_OPACITY,
-    PLANE_EXTENT,
     RADIAL_REFERENCES,
     REGIME_COLORS,
     SECTOR_SPECS,
@@ -18,8 +17,12 @@ from visualization.regime_snapshot import (
 BREAK_COHORTS = {"boundary_discontinuity", "new_2020_basis", "discontinued_after_2010_basis"}
 
 
-def segments(market):
+def segments(market, months=None):
+    """Slice by calendar month before splitting. Missing months never extend a window."""
     history = market.trajectory
+    if months is not None:
+        end = market.context.cutoff.to_period("M")
+        history = history[history.date.dt.to_period("M").between(end - (months - 1), end)]
     breaks = history.gap_before.copy()
     if market.cohort in BREAK_COHORTS:
         breaks |= history.date.ge(TRANSITION) & history.date.shift().lt(TRANSITION)
@@ -38,14 +41,9 @@ def dot(x, y, row, color, radius):
 
 
 def plane(parts, current):
-    extent = max(
-        PLANE_EXTENT,
-        1.12
-        * max(
-            max(abs(r.supply_pressure_score), abs(r.demand_strength_score)) for part in parts for r in part
-        ),
-    )
-    scale = 118 / extent
+    # build_coordinates bounds each axis at ±1. The circular field must fit
+    # the corners (±1, ±1) as well as points on either axis.
+    scale = 118 / math.sqrt(2)
 
     def polar(angle):
         rad = math.radians(angle)
@@ -63,6 +61,9 @@ def plane(parts, current):
     for radius in RADIAL_REFERENCES:
         svg.append(f'<circle r="{radius*scale:.2f}" fill="none" stroke="#a2b4ba" stroke-dasharray="2 3"/>')
     svg.append('<path d="M-118 0H118 M0 -118V118" stroke="#96a9b3"/>')
+    for sign in (-1, 1):
+        tick = sign * scale
+        svg.append(f'<path d="M{tick:.2f} -4v8 M-4 {tick:.2f}h8" stroke="#506777"/>')
     for x, y, label in [
         (0, -130, "Expansion"),
         (150, 4, "Hypersupply"),
@@ -85,11 +86,13 @@ def plane(parts, current):
             f'<circle class="current" cx="{x:.2f}" cy="{y:.2f}" r="8" fill="#ce4528" stroke="white" stroke-width="2"/>'
         )
     svg.append("</svg>")
-    return "".join(svg) + f"<small>Supply → &nbsp; Demand ↑ &nbsp; · &nbsp; Equal axes ±{extent:.2f}</small>"
+    return "".join(svg) + "<small>Supply → &nbsp; Demand ↑ &nbsp; · &nbsp; Axis ticks at ±1</small>"
 
 
-def history(parts, cutoff, cohort):
-    start = parts[0][0].date.to_period("M").ordinal
+def history(parts, cutoff, cohort, *, first_month=None):
+    if not parts:
+        return "<p>No classified observations in this window.</p>"
+    start = (first_month if first_month is not None else parts[0][0].date.to_period("M")).ordinal
     end = cutoff.to_period("M").ordinal
     span = max(1, end - start)
 

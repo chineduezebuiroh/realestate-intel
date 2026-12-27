@@ -71,18 +71,29 @@ def assessment(m):
     Strength measures distance from the plane’s center.</p>{detail}"""
 
 
+def trajectory_chart(m, parts, first_month=None):
+    gaps = [
+        f"{prev[-1].date:%b %Y} → {nxt[0].date:%b %Y}"
+        for prev, nxt in zip(parts, parts[1:])
+        if nxt[0].gap_before
+    ]
+    note = "Gaps between observations: " + ", ".join(gaps) + "." if gaps else ""
+    if m.cohort in BREAK_COHORTS:
+        note += " ACS geography basis changed in January 2021. Read the two periods separately."
+    return history(parts, m.context.cutoff, m.cohort, first_month=first_month) + (
+        f"<p>{escape(note)}</p>" if note else ""
+    )
+
+
 def charts(m):
     rows = m.trajectory
     if rows.empty:
         return "<section><h2>Regime history</h2><p>No classified observations to plot.</p></section>"
-    parts = segments(m)
-    gaps = []
-    for prev, nxt in zip(parts, parts[1:]):
-        if nxt[0].gap_before:
-            gaps.append(f"{prev[-1].date:%b %Y} → {nxt[0].date:%b %Y}")
-    note = "Gaps between observations: " + ", ".join(gaps) + "." if gaps else ""
-    if m.cohort in BREAK_COHORTS:
-        note += " ACS geography basis changed in January 2021. Read the two periods separately."
+    end = m.context.cutoff.to_period("M")
+    plane_parts = segments(m, 13)
+    recent = segments(m, 120)
+    first = end - 119
+    full_chart = trajectory_chart(m, segments(m)) if rows.iloc[0].date.to_period("M") < first else ""
     table = "".join(
         f"<tr><th>{r.date:%Y-%m}</th><td>{label(r.minor_regime)}</td><td>{number(r.demand_strength_score)}</td><td>{number(r.supply_pressure_score)}</td><td>{number(r.regime_strength,False)}</td></tr>"
         for r in reversed(list(rows.itertuples()))
@@ -90,15 +101,20 @@ def charts(m):
     marker = (
         '<small class="marker">● Current position</small>'
         if m.current
-        else "<small>Historical positions only</small>"
+        else (
+            "<small>Historical positions only</small>"
+            if plane_parts
+            else "<small>No classifications in this window</small>"
+        )
     )
-    return f"""<div class="charts"><section class="plane"><h2>Regime plane</h2>{marker}
-    {plane(parts,m.current)}</section>
-    <section><h2>Historical trajectory</h2>
+    return f"""<div class="charts"><section class="plane"><h2>Regime plane</h2>
+    <small>{(end-12).to_timestamp():%b %Y} – {end.to_timestamp():%b %Y} · </small>{marker}
+    {plane(plane_parts,m.current)}</section>
+    <section><h2>Historical trajectory</h2><small>{first.to_timestamp():%b %Y} – {end.to_timestamp():%b %Y} · 10 years</small>
     <div class="legend"><span style="--key:#10659c">Demand</span><span style="--key:#bc571e">Supply</span></div>
-    {history(parts,m.context.cutoff,m.cohort)}<p>{escape(note)}</p>
-    <details><summary>{len(rows)} classified months · {rows.iloc[0].date:%b %Y} – {rows.iloc[-1].date:%b %Y}</summary>
-    <div class="scroll"><table><thead><tr><th>Month</th><th>Phase</th><th>Demand</th><th>Supply</th><th>Strength</th></tr></thead><tbody>{table}</tbody></table></div></details></section></div>"""
+    {trajectory_chart(m,recent,first)}
+    <details><summary>Complete history · {len(rows)} classified months · {rows.iloc[0].date:%b %Y} – {rows.iloc[-1].date:%b %Y}</summary>
+    {full_chart}<div class="scroll"><table><thead><tr><th>Month</th><th>Phase</th><th>Demand</th><th>Supply</th><th>Strength</th></tr></thead><tbody>{table}</tbody></table></div></details></section></div>"""
 
 
 def contribution(row, level):
