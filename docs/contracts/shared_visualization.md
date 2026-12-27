@@ -90,9 +90,15 @@ open "$cases/tests/test_offline_preview0/briefing.html"
 
 Use `--synthetic` for other synthetic runs. The renderer also recognizes the test manifests' synthetic flag. The existing Macro deployment command and published site are unchanged.
 
+## L-P3C.2 final acceptance
+
+**PASS.** The final Mac-local acceptance record supplied by the reviewer covers head `b5bebebbedb704dce6203e3add565968498f56ee`, tree `0fdd401e1eb0e034ad475f6e62968a20a8c116d0`. [PR #336](https://github.com/chineduezebuiroh/realestate-intel/pull/336) merged as `3076366c0f7b39755a98a51708781e10d789621f`. Git verification confirmed the merge has the identical tree and no file differences from the accepted head.
+
+All 76 regression tests passed in 16.39 seconds. Smokes 107 and 108 passed. Macro and Local numerical parity was exact. Of 139 eligible Local markets, 109 were classified at the August cutoff and 30 lacked current classification. All 13,504 persisted assignments matched. Frozen input integrity and clean tracked working tree checks passed. The reviewer approved the final real-data visuals. This closes C.2 offline acceptance. C.3 review, publication and operational activation remain separate.
+
 ## L-P3C.3 offline navigation review
 
-[PR #336](https://github.com/chineduezebuiroh/realestate-intel/pull/336) merged as `3076366c0f7b39755a98a51708781e10d789621f`. Its C.2 head `b5bebebbedb704dce6203e3add565968498f56ee` and merge share tree `0fdd401e1eb0e034ad475f6e62968a20a8c116d0`. The [pre-refinement Mac record](#l-p3c2-pre-refinement-acceptance-baseline) covers 69 tests, both smokes, numerical parity and unchanged hashes on 3602aa2. The PR reports 76 tests and fixture checks and requests final Mac validation. No final-head Mac result was available in the repository or PR discussion. Verify separately before sign-off.
+C.3 reduces the current-position marker radius from 8 to 7 SVG units on the shared regime plane. The observation markers, coordinates, axis scale and cutoff rules remain unchanged.
 
 Home shows counts and a configurable watchlist. Explore filters the same catalog by name or stable slug, model, level, classification and watchlist. Open a market to read its C.2 briefing. The geography drawer groups included ZIPs under verified counties while keeping every ZIP independently accessible. Browser storage holds only watched slugs, initially empty. File-origin persistence depends on browser policy. If storage fails the list remains usable in memory. Dedicated and contextual comparisons show availability only. Comparative analytics and a common-scale comparison plane remain unresolved.
 

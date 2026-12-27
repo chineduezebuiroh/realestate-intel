@@ -310,7 +310,7 @@ The [Mac-local acceptance record](local_acs5_succession.md#mac-local-offline-acc
 L-P3A architecture discovery and L-P3B product design are closed. The [shared visualization contract](contracts/shared_visualization.md) records approved decisions. Deliver in order.
 
 1. **L-P3C.1 Shared visualization foundation** accepted offline. See [Mac-local acceptance](contracts/shared_visualization.md#l-p3c1-implementation-acceptance).
-2. **L-P3C.2 Core market briefing** merged in #336. See [baseline and Mac evidence](contracts/shared_visualization.md#l-p3c3-offline-navigation-review).
+2. **L-P3C.2 Core market briefing** accepted offline in [PR #336](https://github.com/chineduezebuiroh/realestate-intel/pull/336). [Final Mac gate passed](contracts/shared_visualization.md#l-p3c2-final-acceptance) with 76 regression tests, both smokes, exact numerical parity, approved real-data visuals and a verified merge tree.
 3. **L-P3C.3 Navigation and discovery** (offline review). See [workspace and acceptance gates](contracts/shared_visualization.md#l-p3c3-offline-navigation-review).
 4. **L-P3C.4 Evidence and supplementary views**. Investigate hierarchical signed axis → dimension → metric → feature contributions. Default expandable metric-level feature drilldowns to collapsed. Separate scores, configured weights, effective weights and weighted contributions by level. Keep numerical audit tables secondary. Use persisted lineage where available without independent scoring.
 5. **L-P3D Visualization acceptance**

@@ -187,7 +187,7 @@ def test_plane_default_maps_both_axes_and_reference_rings():
     svg = plane(segments(case, 13), dict(supply_score=0.75, demand_score=-0.75))
     assert "Both axes ±0.75" in svg
     assert 'points="-59.00,-59.00 118.00,118.00"' in svg
-    assert 'class="current" cx="118.00" cy="118.00"' in svg
+    assert 'class="current" cx="118.00" cy="118.00" r="7"' in svg
     assert '<circle r="78.67"' in svg  # 0.50 score reference
     assert "Both axes ±0.75" in plane([], None)
 

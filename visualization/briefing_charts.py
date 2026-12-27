@@ -90,7 +90,7 @@ def plane(parts, current):
         x = current["supply_score"] * scale
         y = -current["demand_score"] * scale
         svg.append(
-            f'<circle class="current" cx="{x:.2f}" cy="{y:.2f}" r="8" fill="#ce4528" stroke="white" stroke-width="2"/>'
+            f'<circle class="current" cx="{x:.2f}" cy="{y:.2f}" r="7" fill="#ce4528" stroke="white" stroke-width="2"/>'
         )
     svg.append("</svg>")
     return "".join(svg) + f"<small>Supply → &nbsp; Demand ↑ &nbsp; · &nbsp; Both axes ±{extent:.2f}</small>"
