@@ -61,3 +61,16 @@ class MacroAdapter:
             {},
             snap.freshness,
         )
+
+    def catalog_market(self, geo_id, name):
+        """Keep historical/evidence-only entries without relaxing snapshot reconciliation."""
+        rows = self.tables["regime_assignments"]
+        history = rows[rows.geo_id.eq(geo_id) & rows.date.le(self.context.cutoff)]
+        if history.date.eq(self.context.cutoff).any():
+            return self.market(geo_id, name)
+        return Market(
+            self.context, geo_id, name,
+            "never_classified" if history.empty else "historical_only",
+            None, trajectory(history), self.tables["dimension_scores"].iloc[:0],
+            self.tables["metric_scores"].iloc[:0], {}, {},
+        )

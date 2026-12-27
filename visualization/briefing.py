@@ -140,7 +140,7 @@ def drivers(m):
     method = (
         "Persisted Local contributions use ZIP evidence only."
         if local
-        else "Reconciled Macro contributions use governed county and national evidence."
+        else "Reconciled Macro contributions use governed geography and national evidence."
     )
     content = []
     for axis in ("demand", "supply"):
@@ -213,6 +213,8 @@ def evidence(m):
         lines.append(
             f"Invalid evidence intervals: {len(m.evidence['invalidation_windows'])}. Carry-forward rows excluded: {len(m.evidence['basis_carry_forward_suppression'])}."
         )
+    elif not m.current:
+        lines.append("No current Macro assignment. Cutoff driver freshness unavailable.")
     else:
         for key in ("monthly_indicators", "annual_structural_axis_evidence"):
             item = m.freshness[key]
@@ -237,7 +239,8 @@ def evidence(m):
 def briefing(m: Market):
     ctx = m.context
     local = ctx.scale == "local"
-    return f"""<article><div class="eyebrow">{label(ctx.scale)} · {'ZIP' if local else 'County'} &nbsp; / &nbsp; Reporting month &nbsp; {ctx.cutoff:%B %Y}</div>
+    level = "ZIP" if local else ("CBSA metro" if m.geo_id.endswith("__cbsa_metro") else "County")
+    return f"""<article><div class="eyebrow">{label(ctx.scale)} · {level} &nbsp; / &nbsp; Reporting month &nbsp; {ctx.cutoff:%B %Y}</div>
     <h1>{escape(m.name)}</h1><section class="overview"><div class="eyebrow">{STATUS[m.availability]}</div>
     {assessment(m)}</section>
     {charts(m)}

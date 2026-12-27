@@ -310,8 +310,8 @@ The [Mac-local acceptance record](local_acs5_succession.md#mac-local-offline-acc
 L-P3A architecture discovery and L-P3B product design are closed. The [shared visualization contract](contracts/shared_visualization.md) records approved decisions. Deliver in order.
 
 1. **L-P3C.1 Shared visualization foundation** accepted offline. See [Mac-local acceptance](contracts/shared_visualization.md#l-p3c1-implementation-acceptance).
-2. **L-P3C.2 Core market briefing** (active). [Initial Mac acceptance](contracts/shared_visualization.md#l-p3c2-pre-refinement-acceptance-baseline) recorded. Review the cutoff month plus 12 prior months on a fixed-scale plane, the trailing 10-year timeline and expandable full history before closeout.
-3. **L-P3C.3 Navigation and discovery**. Implement the approved architecture including verified Macro–Local geographic relationships.
+2. **L-P3C.2 Core market briefing** merged in #336. See [baseline and Mac evidence](contracts/shared_visualization.md#l-p3c3-offline-navigation-review).
+3. **L-P3C.3 Navigation and discovery** (offline review). See [workspace and acceptance gates](contracts/shared_visualization.md#l-p3c3-offline-navigation-review).
 4. **L-P3C.4 Evidence and supplementary views**. Investigate hierarchical signed axis → dimension → metric → feature contributions. Default expandable metric-level feature drilldowns to collapsed. Separate scores, configured weights, effective weights and weighted contributions by level. Keep numerical audit tables secondary. Use persisted lineage where available without independent scoring.
 5. **L-P3D Visualization acceptance**
 6. **L-P4 End-to-end acceptance**
