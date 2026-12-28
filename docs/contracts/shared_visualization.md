@@ -100,6 +100,8 @@ All 76 regression tests passed in 16.39 seconds. Smokes 107 and 108 passed. Macr
 
 The supplied Mac review of head `1adf2e4949cc8617669f9a7777cfa9de953d6932`, tree `3e14a7cdff06c649aae38491c30b1f6fdd0f776a`, passed 84 tests with one optional Playwright skip, smokes 107 and 108, exact DC and Local parity and frozen integrity checks. Workspace generation then failed on 120 governed ZIPs shared by Macro metric evidence and Local eligibility. This was an inventory scope error. C.3 acceptance remains open.
 
+The supplied Mac review of `746d5fe670d7b54abb98a256c0ccab5a827721a9`, tree `02348a6163726c25906092b00f5d7f4fd9c8bdef`, passed 86 tests with one optional Playwright skip, smokes 107/108, DC and Local parity and input integrity. Inventory passed. The subsequent Macro diagnostic resolved 162 counties and 37 metros. It rejected 27 metros with partial dimensions and Franklin City County VA with a Supply reconciliation error. The corrected presentation requires a fresh Mac gate.
+
 Match the checkout to the updated [draft review identity](https://github.com/chineduezebuiroh/realestate-intel/pull/337) before running the gate below.
 
 The current marker has radius 5 SVG units and a contrasting white outline. When the preceding calendar month lies within 8 SVG units, a labeled hollow ring marks its true center, even for coincident observations. Gaps do not receive a previous-month ring. Coordinates, axes and cutoff rules remain unchanged.
@@ -113,6 +115,23 @@ Use `#home`, `#explore`, `#<geo_slug>`, `#compare` and `#compare/<geo_slug>` for
 - Union county and CBSA IDs across all five tables before checking for conflicts with Local presentation IDs. Retain historical-only and metric-only markets. Count current assignments at the exact cutoff. No Macro evidence fills Local gaps. The builder prints sorted represented IDs per level. The DC-only deployment stays independent.
 - The Mac diagnostic found 163 counties and 64 metros in each analytical table. The 353 metric IDs include those 227 plus 120 ZIPs, 5 states and 1 nation. All 120 ZIPs overlap the 139 eligible Local ZIPs. The remaining 19 remain discoverable. Expect 366 unique markets. The independent gate reads the five Parquet tables, Local eligibility and assignments, the manifest and the generated catalog. It verifies these sets and prints actual current counts, including by Macro level.
 - Join included ZIPs in `config/geo_scope_local.csv` to `config/geo_manifest.generated.csv` by Redfin ID and exact name. Resolve explicit `parent_county_table_id` to a unique included county in the build. These are Redfin context links, without any claim of polygon containment. Ambiguous or missing keys yield no link. No verified county-to-metro edges or geographic shapes or points accompany these inputs. Regime geometry and ACS mappings cannot supply a discovery map. Use the catalog pending verified geometry and vintage policy.
+
+### Macro driver reconciliation
+
+The accepted pipeline writes native scores, aligned scores, dimensions, axes and contribution lineage in [pipeline_runner.py](../../regime/pipeline_runner.py). The presenter reads the five core tables and projects the selected month from `aligned_metric_scores`, `metric_contributions` and `dimension_contributions` when recorded. The verified adapter checks the manifest and artifact hashes first. A declared file or contributing row that is missing or inconsistent blocks resolution. The five-table path remains available for runs without those extra artifacts.
+
+- [Production alignment](../../regime/_04_asof_aligner.py) broadcasts only the six national series in `CAPITAL_MARKET_METRICS` to Macro markets. Permits and permit intensity require the selected geography. For each key, use the last native date at or before month-end, then drop an absent score. Age is the difference in days. Older observations can contribute. There is no additional age cutoff. The presentation rejects source ties and checks aligned membership, scores, dates and ages against this selection. A missing metric is omitted from the weighted sum.
+- [Dimension aggregation](../../regime/_05_dimension_scorer.py) uses enabled, non-diagnostic Macro memberships. [Axis aggregation](../../regime/_06_axis_engine.py) joins available scored dimensions to enabled axis memberships. Each parent divides configured child weights by their available positive sum. Check child counts, weight sums, maximum ages and parent scores. Dimension omissions require supporting persisted axis coverage and absence of contributing metric evidence. No new threshold applies. The shared briefing and static county views distinguish configured from effective weights, list unavailable inputs and preserve the assignment.
+- [Production lineage](../../regime/contribution_lineage.py) supplies configured and effective weights, scores and weighted contributions. Verify parent and child identities and arithmetic before displaying these persisted values. Without persisted lineage the same registry arithmetic reconciles the persisted parent. The existing metric reconciliation tolerance remains in place. Production coverage and contribution comparisons use absolute tolerance 1e-12. Assignment and coordinate values must agree exactly.
+- The supplied Anaheim example has three Demand dimensions totaling 0.925 without affordability. Big Stone Gap has three totaling 0.35 without labor demand. Franklin's recorded Supply diagnostics are one metric, weight 0.65, age zero and rounded score 0.496667. The former resolver admitted unrelated national permits. That defect is reproducible synthetically. The Franklin input identities require verification from the pinned files. Never select a metric from its weight alone.
+
+### Standalone August Macro diagnostic
+
+From the repository root with the Python 3.11 project environment active and the expanded immutable run present, run the following read-only check. It requires no Local inputs. It validates the pinned Macro manifest and reports every market failure after run verification, including raw Franklin candidates and any persisted aligned and contributing rows. A failed global integrity or schema check blocks the audit. Require 227 attempted, 227 resolved, zero failures, unchanged hashes and exit status zero. Keep the output for review.
+
+```sh
+PYTHONPATH=. python -m scripts.check_macro_universe --macro artifacts/regime/runs/macro_regime_production_202608_corrected_ec64d03c751e1117
+```
 
 ### Generate a synthetic preview
 
@@ -136,7 +155,7 @@ set -e
 export PYTHONPATH=.
 git show -s --format='%H %T' HEAD
 git diff --exit-code HEAD
-python -m pytest -q -rs tests/test_visualization_foundation.py tests/test_macro_reporting_month.py tests/test_macro_deployment_contract.py tests/test_local_production.py tests/test_local_monthly_offline.py tests/test_market_briefing.py tests/test_discovery.py
+python -m pytest -q -rs tests/test_visualization_foundation.py tests/test_macro_reporting_month.py tests/test_macro_deployment_contract.py tests/test_local_production.py tests/test_local_monthly_offline.py tests/test_market_briefing.py tests/test_discovery.py tests/test_macro_evidence.py
 python scripts/smoke_tests/90_99/107_regime_visualization_mvp.py
 python -m scripts.accept_visualization_august
 review_dir="$(mktemp -d)"
@@ -144,6 +163,11 @@ macro=artifacts/regime/runs/macro_regime_production_202608_corrected_ec64d03c751
 local_run=artifacts/local_regime_production/runs/local_production_august_2026_r3_v1
 python scripts/smoke_tests/100_109/108_macro_regime_static_deployment.py --run "$macro" --reporting-month 2026-08
 find "$macro" "$local_run" -type f -exec shasum -a 256 {} + | sort > "$review_dir/before"
+python -m scripts.check_macro_universe --macro "$macro" > "$review_dir/macro-audit.log" 2>&1 || {
+  cat "$review_dir/macro-audit.log"
+  exit 1
+}
+cat "$review_dir/macro-audit.log"
 for copy in workspace repeat; do
   python -m scripts.build_market_briefing --workspace --month 2026-08 \
     --macro "$macro" --local "$local_run" \
@@ -163,4 +187,4 @@ git diff --exit-code HEAD
 open "$review_dir/workspace.html"
 ```
 
-Record head, tree, build time, file size, load responsiveness, model counts and any browser skips. Confirm 139 Local ZIPs, 109 current, 30 without current classification and parity across 13,504 assignments. Inspect DC, 20019, 20020 and 20027 using real statuses. Check parent links, cutoff, manifest IDs and numerical fidelity. Record absent states. No publication or activation is authorized.
+Record head, tree, build time, file size, load responsiveness, model counts and any browser skips. Confirm 139 Local ZIPs, 109 current, 30 without current classification and parity across 13,504 assignments. Inspect DC, Anaheim, Big Stone Gap, Franklin City County VA, 20019, 20020 and 20027 using real statuses. Review partial coverage, effective weights and the Franklin audit before accepting. Check parent links, cutoff, manifest IDs and numerical fidelity. Record absent states. No publication or activation is authorized.

@@ -28,7 +28,9 @@ def evidence(tmp_path):
     for name in REQUIRED_ARTIFACTS:
         path = run / name
         rows = pd.read_parquet(path)
-        rows["date"] = pd.to_datetime(rows.date) + pd.offsets.MonthEnd(1)
+        # Preserve native evidence ages while moving evaluation months.
+        month_end = pd.to_datetime(rows.date) + pd.offsets.MonthEnd(0)
+        rows["date"] = month_end + pd.offsets.MonthEnd(1) - (month_end - rows.date)
         future = rows[rows.date.eq(rows.date.max())].copy()
         future["date"] = pd.Timestamp("2026-09-30")
         if name == "dimension_scores.parquet":

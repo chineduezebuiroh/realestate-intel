@@ -212,8 +212,9 @@ def macro_fixture(tmp_path):
     metrics = frames["metric_scores"]
     metrics.loc[metrics.canonical_metric_key.eq("mortgage_30y"), "geo_id"] = "united_states__nation"
     # Match current Supply membership (0.65 inventory, 0.30 permits and missing intensity).
+    supply = frames["dimension_scores"].query("dimension == 'supply'").dimension_score.to_numpy()
     metrics.loc[metrics.canonical_metric_key.eq("active_inventory"), "metric_score"] = (
-        -0.08 * 0.95 - 0.03
+        supply * 0.95 - 0.03
     ) / 0.65
     return persist(
         tmp_path / "macro",

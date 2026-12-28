@@ -143,6 +143,14 @@ def drivers(m):
         else "Reconciled Macro contributions use governed geography and national evidence."
     )
     content = []
+    if not local and m.current:
+        for parent, missing in m.freshness["unavailable"].items():
+            names = ", ".join("Labor demand" if key == "demand" else label(key) for key in missing)
+            coverage = m.freshness["axis_coverage"].get(parent)
+            if coverage:
+                names += (f" · {coverage['available']} of {coverage['configured']} dimensions available"
+                          f" · available weight {coverage['available_weight']:.6g}")
+            content.append(f"<p><strong>Partial {label(parent)} coverage</strong> · Unavailable at cutoff — {names}</p>")
     for axis in ("demand", "supply"):
         rows = m.dimensions[m.dimensions.axis.eq(axis)].sort_values("dimension")
         if rows.empty:
@@ -216,6 +224,9 @@ def evidence(m):
     elif not m.current:
         lines.append("No current Macro assignment. Cutoff driver freshness unavailable.")
     else:
+        lineage = m.freshness["lineage"]
+        lines.append("Persisted driver evidence — " + ", ".join(label(key) for key in lineage)
+                     if lineage else "Drivers reconstructed from governed weights and persisted source scores.")
         for key in ("monthly_indicators", "annual_structural_axis_evidence"):
             item = m.freshness[key]
             lines.append(

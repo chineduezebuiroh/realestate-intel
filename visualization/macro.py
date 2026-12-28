@@ -4,6 +4,7 @@ from pathlib import Path
 import pandas as pd
 from regime.pipeline_runner import _config_hashes
 from regime.serving_input import sha256_file
+from visualization.macro_evidence import NATIONAL_GEO_ID, read_lineage
 from visualization.foundation import COMMON, Market, read_run, trajectory
 
 REGISTRIES = tuple(
@@ -22,6 +23,8 @@ class MacroAdapter:
             raise ValueError("Macro model mismatch")
         if meta["config_hashes"] != _config_hashes():
             raise ValueError("Macro configuration mismatch")
+        self.lineage = read_lineage(path, self.context.cutoff, verified_manifest=self.context.manifest_sha256)
+        self._indexed_metrics = None
         self.path = path
         self.month = month
 
@@ -34,15 +37,24 @@ class MacroAdapter:
                 or sha256_file(supplied) != self.context.metadata["config_hashes"][str(expected)]
             ):
                 raise ValueError("Macro registry mismatch")
+        # Index the immutable run once. National applicability remains the
+        # resolver's responsibility, including for five-table previews.
+        metrics = self.tables["metric_scores"]
+        if self._indexed_metrics is not metrics:
+            self._metric_index = metrics.groupby("geo_id", sort=False).indices
+            self._indexed_metrics = metrics
+        candidates = pd.concat([
+            metrics.iloc[self._metric_index.get(key, [])] for key in (geo_id, NATIONAL_GEO_ID)
+        ])
         return resolve_snapshot(
-            self.path, geo_id, *registries, reporting_month=self.month, _tables=self.tables
+            self.path, geo_id, *registries, reporting_month=self.month,
+            _tables={**self.tables, "metric_scores": candidates}, _lineage=self.lineage,
         )
 
     def market(self, geo_id, name):
         snap = self.snapshot(geo_id)
         dims = pd.concat(snap.drivers.values(), ignore_index=True)
         dims["date"] = self.context.cutoff
-        dims["effective_dimension_weight"] = dims.dimension_weight
         metrics = pd.concat(snap.metric_drivers.values(), ignore_index=True)
         metrics = metrics.rename(
             columns={"weighted_metric_contribution": "weighted_contribution", "evidence_date": "metric_date"}

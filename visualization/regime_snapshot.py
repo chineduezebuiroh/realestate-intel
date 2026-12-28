@@ -14,6 +14,10 @@ import pandas as pd
 import plotly.graph_objects as go
 import plotly.io as pio
 
+from visualization.macro_evidence import (
+    NATIONAL_GEO_ID, aligned_evidence, check_coverage, check_number, read_lineage, use_lineage,
+)
+
 REQUIRED_ARTIFACTS = (
     "regime_assignments.parquet", "coordinates.parquet", "axis_scores.parquet",
     "dimension_scores.parquet", "metric_scores.parquet",
@@ -36,7 +40,6 @@ SECTOR_SPECS = (
 )
 RADIAL_REFERENCES = (.25, .50)
 PLANE_EXTENT = .60
-NATIONAL_GEO_ID = "united_states__nation"
 VISUALIZATION_VERSION = "v0.3.0"
 SCHEMA_VERSION = "2.0"
 
@@ -138,39 +141,32 @@ def _sentence(axis: str, rows: pd.DataFrame) -> str:
 
 
 def _metric_drivers(metrics: pd.DataFrame, memberships: pd.DataFrame, geo_id: str, latest: pd.Timestamp,
-                    expected_dimensions: pd.DataFrame) -> dict[str, pd.DataFrame]:
+                    expected_dimensions: pd.DataFrame, aligned=None) -> dict[str, pd.DataFrame]:
     required = {"canonical_metric_key", "metric_score"}
     if not required.issubset(metrics):
         raise ValueError(f"metric_scores.parquet is missing columns: {sorted(required - set(metrics))}")
     wanted = set(memberships.canonical_metric_key)
-    candidates = metrics[metrics.canonical_metric_key.isin(wanted) & metrics.geo_id.isin({geo_id, NATIONAL_GEO_ID}) & metrics.date.le(latest)].copy()
-    # County evidence wins; national evidence supplies governed Capital Markets series.
-    candidates["geo_priority"] = candidates.geo_id.eq(geo_id).astype(int)
-    candidates = candidates.sort_values(["canonical_metric_key", "date", "geo_priority"])
-    latest_metrics = (
-        candidates
-        .groupby("canonical_metric_key", as_index=False)
-        .tail(1)
-        .copy()
-    )
-    if latest_metrics.duplicated("canonical_metric_key").any():
-        raise ValueError("Metric evidence is not unique after production as-of alignment")
-    latest_metrics["evidence_geo_id"] = latest_metrics.geo_id
-    latest_metrics["metric_score"] = pd.to_numeric(latest_metrics.metric_score, errors="coerce")
-    latest_metrics["metric_age_days"] = (latest - latest_metrics.date).dt.days
+    latest_metrics = aligned_evidence(metrics, wanted, geo_id, latest, aligned)
+    dimensions = expected_dimensions.set_index("dimension", verify_integrity=True)
     result = {}
     for dimension, governed in memberships.groupby("dimension", sort=True):
-        rows = governed.merge(latest_metrics[["canonical_metric_key", "metric_score", "metric_age_days", "evidence_geo_id"]],
-                              on="canonical_metric_key", how="left", validate="one_to_one")
-        available = rows.metric_score.notna()
-        if rows.loc[available, "metric_weight"].sum() <= 0:
+        rows = governed.merge(latest_metrics[["canonical_metric_key", "metric_score", "metric_date",
+                                              "metric_age_days", "evidence_geo_id"]],
+                              on="canonical_metric_key", how="inner", validate="one_to_one")
+        total = rows.metric_weight.sum()
+        if dimension not in dimensions.index:
+            if total > 0:
+                raise ValueError(f"Weighted active-axis dimensions are missing despite metric evidence: {dimension}")
+            continue
+        if total <= 0:
             raise ValueError(f"No persisted metric evidence can reconstruct active dimension: {dimension}")
-        rows = rows[available].copy()
-        rows["effective_metric_weight"] = rows.metric_weight / rows.metric_weight.sum()
+        expected = dimensions.loc[dimension]
+        check_coverage(expected, "metric", rows, rows.metric_age_days.max())
+        rows["effective_metric_weight"] = rows.metric_weight / total
         rows["weighted_metric_contribution"] = rows.metric_score * rows.effective_metric_weight
-        expected = float(expected_dimensions.set_index("dimension").loc[dimension, "dimension_score"])
-        if not math.isclose(rows.weighted_metric_contribution.sum(), expected, abs_tol=1e-6):
-            raise ValueError(f"Persisted metric evidence does not reconcile production dimension: {dimension}")
+        if not math.isclose(rows.weighted_metric_contribution.sum(), expected.dimension_score, abs_tol=1e-6):
+            raise ValueError(f"Persisted metric evidence does not reconcile production dimension: {dimension} "
+                             f"{rows.canonical_metric_key.tolist()}")
         rows["display_name"] = rows.canonical_metric_key.str.replace("_", " ").str.title()
         result[dimension] = rows.sort_values("weighted_metric_contribution", key=lambda s: s.abs(), ascending=False, kind="mergesort").reset_index(drop=True)
     return result
@@ -251,7 +247,7 @@ def _interpretation(current: dict, drivers: dict[str, pd.DataFrame], path: pd.Da
             "materiality_note": "Contributions are reported with magnitude; 'largest' is relative and is not a production materiality classification."}
 
 
-def resolve_snapshot(run_dir: Path, geo_id: str, axis_registry_path: Path, metric_registry_path: Path, source_registry_path: Path | None = None, *, reporting_month: str | None = None, _tables=None) -> Snapshot:
+def resolve_snapshot(run_dir: Path, geo_id: str, axis_registry_path: Path, metric_registry_path: Path, source_registry_path: Path | None = None, *, reporting_month: str | None = None, _tables=None, _lineage=None) -> Snapshot:
     requested_date = None
     if reporting_month is not None:
         if not re.fullmatch(r"[0-9]{4}-(0[1-9]|1[0-2])", reporting_month):
@@ -285,21 +281,61 @@ def resolve_snapshot(run_dir: Path, geo_id: str, axis_registry_path: Path, metri
     dims = filtered["dimension_scores"].query("date == @latest").copy()
     dims["dimension"] = dims.dimension.astype(str).str.strip().str.lower()
     active = dims[dims.dimension.isin(set(memberships.dimension))]
-    if active.duplicated("dimension").any() or set(active.dimension) != set(memberships.dimension) or active.dimension_score.isna().any():
-        raise ValueError("Weighted active-axis dimensions are missing at the selected reporting date")
-    drivers = {}
+    if active.empty or active.duplicated("dimension").any() or active.dimension_score.isna().any():
+        raise ValueError("Duplicate or invalid active dimension")
+    partial = set(active.dimension) != set(memberships.dimension)
+    if partial and not {"dimension_count", "dimension_weight_sum", "max_dimension_age_days"} <= set(latest_axes):
+        raise ValueError("Weighted active-axis dimensions are missing without persisted coverage")
+    lineage = read_lineage(run_dir, latest) if _lineage is None else _lineage
+    evidence = {name: frame.loc[frame.geo_id.eq(geo_id)] for name, frame in lineage.items()}
+    metrics = _metric_drivers(tables["metric_scores"], metric_memberships, geo_id, latest, active,
+                              evidence.get("aligned_metric_scores"))
+    use_lineage(metrics, evidence.get("metric_contributions"), "metric", set(memberships.dimension))
+    drivers, coverage = {}, {}
+    axes = latest_axes.set_index("axis")
     for axis in sorted(REQUIRED_AXES):
-        rows = memberships[memberships.axis.eq(axis)].merge(active[["dimension", "dimension_score"]], on="dimension", validate="one_to_one")
-        rows["weighted_contribution"] = rows.dimension_score.astype(float) * rows.dimension_weight
+        configured = memberships[memberships.axis.eq(axis)]
+        rows = configured.merge(active[["dimension", "dimension_score"]], on="dimension", validate="one_to_one")
+        if rows.empty:
+            raise ValueError(f"No contributing dimensions for {axis}")
+        missing = sorted(set(configured.dimension) - set(rows.dimension))
+        if missing:
+            coverage[axis] = missing
+        total = rows.dimension_weight.sum()
+        age = max(metrics[d].metric_age_days.max() for d in rows.dimension)
+        check_coverage(axes.loc[axis], "dimension", rows, age, required=bool(missing))
+        rows["effective_dimension_weight"] = rows.dimension_weight / total
+        rows["weighted_contribution"] = rows.dimension_score * rows.effective_dimension_weight
         rows["display_name"] = rows.dimension.str.replace("_", " ").str.title()
         drivers[axis] = rows
-    metrics = _metric_drivers(tables["metric_scores"], metric_memberships, geo_id, latest, active)
+    use_lineage(drivers, evidence.get("dimension_contributions"), "dimension", set(memberships.dimension))
+    for axis, rows in drivers.items():
+        check_number(axes.loc[axis, "axis_score"], rows.weighted_contribution.sum(), f"{axis} axis score")
+    for dimension, rows in metrics.items():
+        if "metric_count" in active:
+            check_number(active.loc[active.dimension.eq(dimension), "dimension_score"].item(),
+                         rows.weighted_metric_contribution.sum(), dimension)
+        configured = metric_memberships[metric_memberships.dimension.eq(dimension)]
+        missing = sorted(set(configured.canonical_metric_key) - set(rows.canonical_metric_key))
+        if missing:
+            coverage[dimension + " metrics"] = missing
     cadences = _cadences_from_registries(metric_registry_path, source_registry_path, metric_memberships)
     for dimension, rows in metrics.items():
-        rows["evidence_date"] = latest - pd.to_timedelta(rows.metric_age_days, unit="D")
+        rows["evidence_date"] = rows.pop("metric_date")
         metrics[dimension] = rows.merge(cadences, on="canonical_metric_key", how="left", validate="many_to_one")
     regime, coordinate = regime_rows.iloc[0], coordinate_rows.iloc[0]
     scores = latest_axes.set_index("axis").axis_score
+    if not (scores.supply == coordinate.x_supply == regime.supply_pressure_score
+            and scores.demand == coordinate.y_demand == regime.demand_strength_score):
+        raise ValueError("Assignment, coordinates and axis scores disagree")
+    if "radius" in coordinate and coordinate.radius != regime.regime_strength:
+        raise ValueError("Assignment strength and coordinate radius disagree")
+    if coordinate.max_axis_age_days != max(rows.metric_age_days.max() for rows in metrics.values()):
+        raise ValueError("Coordinate freshness disagrees with contributing metric dates")
+    if "max_dimension_age_days" in axes and axes.max_dimension_age_days.max() != coordinate.max_axis_age_days:
+        raise ValueError("Coordinate freshness disagrees with axes")
+    if "max_axis_age_days" in regime and regime.max_axis_age_days != coordinate.max_axis_age_days:
+        raise ValueError("Assignment freshness disagrees with coordinates")
     current = {"as_of_date": latest, "major_regime": regime.major_regime, "minor_regime": regime.minor_regime,
                "demand_score": float(scores.demand), "supply_score": float(scores.supply),
                "regime_strength": float(regime.regime_strength), "max_axis_age_days": int(coordinate.max_axis_age_days)}
@@ -311,6 +347,13 @@ def resolve_snapshot(run_dir: Path, geo_id: str, axis_registry_path: Path, metri
     path = chronology.tail(12).copy()
     interpretation = _interpretation(current, drivers, path)
     freshness = _freshness(metrics, latest)
+    freshness["unavailable"] = coverage
+    freshness["lineage"] = sorted(lineage)
+    freshness["axis_coverage"] = {
+        axis: {"available": len(rows), "configured": int(memberships.axis.eq(axis).sum()),
+               "available_weight": float(rows.dimension_weight.sum())}
+        for axis, rows in drivers.items()
+    }
     return Snapshot(current, drivers, metrics, path, history, transitions, explanation, interpretation, freshness)
 
 
@@ -355,8 +398,8 @@ def _plane(snapshot: Snapshot) -> go.Figure:
 def _drivers(rows: pd.DataFrame, title: str) -> go.Figure:
     rows = rows.sort_values("weighted_contribution")
     fig = go.Figure(go.Bar(x=rows.weighted_contribution, y=rows.display_name, orientation="h",
-        marker_color=["#b42318" if x < 0 else "#175cd3" for x in rows.weighted_contribution], customdata=rows[["dimension_score", "dimension_weight"]],
-        hovertemplate="%{y}<br>Raw score %{customdata[0]:+.3f}<br>Weight %{customdata[1]:.3f}<br>Contribution %{x:+.3f}<extra></extra>"))
+        marker_color=["#b42318" if x < 0 else "#175cd3" for x in rows.weighted_contribution], customdata=rows[["dimension_score", "dimension_weight", "effective_dimension_weight"]],
+        hovertemplate="%{y}<br>Raw score %{customdata[0]:+.3f}<br>Configured weight %{customdata[1]:.3f}<br>Effective weight %{customdata[2]:.3f}<br>Contribution %{x:+.3f}<extra></extra>"))
     fig.update_layout(template="plotly_white", title={"text": title, "font": {"size": 16}}, height=230, margin={"l": 120, "r": 20, "t": 45, "b": 35},
         xaxis={"title": "Weighted contribution", "zeroline": True, "zerolinecolor": "#667085"}, yaxis={"title": ""}, showlegend=False)
     return fig
@@ -459,7 +502,7 @@ def _presentation_summary(snapshot: Snapshot) -> dict[str, str | float]:
         rows = snapshot.drivers[axis]
         match = rows[rows.dimension.eq(dimension)]
         return (f"{float(match.iloc[0].weighted_contribution):+.3f} on {axis.title()}"
-                if not match.empty else "Not an active member")
+                if not match.empty else "Unavailable at cutoff")
 
     return {
         "interpretation": interpretation,
@@ -500,6 +543,12 @@ def render_snapshot(run_dir: Path, geo_id: str, market_name: str, output_dir: Pa
     dimensions = [pio.to_html(_drivers(snapshot.drivers[a], f"{a.title()} drivers"), full_html=False,
                               include_plotlyjs=False, config=config, div_id=f"{geo_id}-{a}-dimension-chart") for a in ("demand", "supply")]
     summaries = [_sentence(a, snapshot.drivers[a]) for a in ("demand", "supply")]
+    for key, missing in snapshot.freshness["unavailable"].items():
+        axis_names = [key] if key in REQUIRED_AXES else [
+            axis for axis, frame in snapshot.drivers.items() if key.split()[0] in set(frame.dimension)]
+        for name in axis_names:
+            summaries[("demand", "supply").index(name)] += (
+                f" Partial {key.replace('_', ' ')} coverage. Unavailable — {', '.join(missing).replace('_', ' ')}.")
     drilldowns = []
     for axis in ("demand", "supply"):
         blocks = []
@@ -538,14 +587,14 @@ def render_snapshot(run_dir: Path, geo_id: str, market_name: str, output_dir: Pa
 </main></body></html>'''
     html_path, json_path = output_dir / f"{geo_id}.html", output_dir / f"{geo_id}_snapshot.json"
     html_path.write_text(html, encoding="utf-8", newline="\n")
-    base = ["canonical_metric_key", "metric_score", "metric_weight", "effective_metric_weight",
+    base = ["canonical_metric_key", "evidence_geo_id", "metric_score", "metric_weight", "effective_metric_weight",
             "weighted_metric_contribution", "metric_age_days", "evidence_date", "frequency"]
     compact = {d: rows[base].to_dict("records") for d, rows in snapshot.metric_drivers.items()}
     legacy = {k: (v.date().isoformat() if isinstance(v, pd.Timestamp) else v) for k, v in current.items()}
     payload = {"schema_version": SCHEMA_VERSION, "visualization_version": VISUALIZATION_VERSION,
                "run_id": run_dir.name, "geo_id": geo_id, "market_name": market_name, **legacy, "latest_state": legacy,
-               "demand_drivers": snapshot.drivers["demand"][["dimension", "dimension_score", "dimension_weight", "weighted_contribution"]].to_dict("records"),
-               "supply_drivers": snapshot.drivers["supply"][["dimension", "dimension_score", "dimension_weight", "weighted_contribution"]].to_dict("records"),
+               "demand_drivers": snapshot.drivers["demand"][["dimension", "dimension_score", "dimension_weight", "effective_dimension_weight", "weighted_contribution"]].to_dict("records"),
+               "supply_drivers": snapshot.drivers["supply"][["dimension", "dimension_score", "dimension_weight", "effective_dimension_weight", "weighted_contribution"]].to_dict("records"),
                "metric_drivers": compact, "explanation": snapshot.explanation, "interpretation": interpretation,
                "executive_summary": executive,
                "cadence_freshness": snapshot.freshness,

@@ -28,15 +28,19 @@ def _hash(path: Path) -> str:
 
 def _fixture(run_dir: Path, axis_registry: Path, metric_registry: Path, source_registry: Path) -> None:
     dates = pd.date_range("2020-01-31", periods=79, freq=MONTH_END)
-    demand = np.linspace(-.2, .15, len(dates))
-    supply = np.linspace(.1, -.12, len(dates))
+    # Keep the synthetic path consistent with the fixture driver tables.
+    labor = np.linspace(-.2, .4, len(dates))
+    inventory = np.linspace(.2, -.2, len(dates))
+    demand = .65 * labor + .175 * (-.2) + .075 * .1 + .10 * (-.3)
+    supply = .85 * (.6 * inventory + .4 * .1) + .15 * (-.3)
+    ages = np.where(dates == dates[-1], 30, 0)
     major = np.repeat(list(MAJOR_REGIMES), [20, 20, 20, 19])
     minor = [f"mid_{value}" for value in major]
     regime = pd.DataFrame({"geo_id": GEO_ID, "date": dates, "major_regime": major, "minor_regime": minor,
                            "supply_pressure_score": supply, "demand_strength_score": demand,
-                           "regime_strength": np.hypot(supply, demand), "max_axis_age_days": 30})
+                           "regime_strength": np.hypot(supply, demand), "max_axis_age_days": ages})
     coordinates = pd.DataFrame({"geo_id": GEO_ID, "date": dates, "x_supply": supply, "y_demand": demand,
-                                "radius": np.hypot(supply, demand), "max_axis_age_days": 30})
+                                "radius": np.hypot(supply, demand), "max_axis_age_days": ages})
     axes = pd.concat([pd.DataFrame({"geo_id": GEO_ID, "date": dates, "axis": axis, "axis_score": values})
                       for axis, values in (("demand", demand), ("supply", supply))], ignore_index=True)
     scores = {"demand": .4, "price": -.2, "affordability": .1, "capital_markets": -.3,
@@ -60,6 +64,13 @@ def _fixture(run_dir: Path, axis_registry: Path, metric_registry: Path, source_r
     metric_rows = [{"geo_id": GEO_ID, "date": date, "canonical_metric_key": key, "metric_score": score}
                    for date in dates for specs in metric_specs.values() for key, _, score in specs]
     metrics = pd.DataFrame(metric_rows)
+    lagged = metrics.date.eq(dates[-1]) & metrics.canonical_metric_key.eq("payment_burden")
+    metrics.loc[lagged, "date"] -= pd.Timedelta(days=30)
+    dimensions.loc[dimensions.dimension.eq("demand"), "dimension_score"] = labor
+    dimensions.loc[dimensions.dimension.eq("supply"), "dimension_score"] = .6 * inventory + .4 * .1
+    for key, _, score in metric_specs["demand"]:
+        metrics.loc[metrics.canonical_metric_key.eq(key), "metric_score"] = labor + (score - .4)
+    metrics.loc[metrics.canonical_metric_key.eq("active_inventory"), "metric_score"] = inventory
     for name, frame in (("regime_assignments", regime), ("coordinates", coordinates), ("axis_scores", axes),
                         ("dimension_scores", dimensions), ("metric_scores", metrics)):
         frame.to_parquet(run_dir / f"{name}.parquet", index=False)
