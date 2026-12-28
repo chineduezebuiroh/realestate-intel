@@ -193,7 +193,8 @@ def test_macro_without_current(macro_run):
 
 def test_macro_inventory(macro_run):
     import pandas as pd
-    from visualization.discovery import inventory, read_rows, GEO_MANIFEST, NATIONAL_GEO_ID
+    from visualization.discovery import inventory, read_rows, GEO_MANIFEST
+    from visualization.regime_snapshot import NATIONAL_GEO_ID
     from visualization.macro import MacroAdapter
     from scripts.build_macro_regime_site import DC_GEO_ID
 
@@ -222,7 +223,87 @@ def test_macro_inventory(macro_run):
     with pytest.raises(ValueError, match="Ambiguous"):
         inventory(adapter, [metro], manifest)
     for bad, reason in [("unknown", "Unknown"), (None, "Missing"),
-                        (next(r["geo_slug"] for r in manifest if r["level"] == "zip"), "Unsupported")]:
+                        (next(r["geo_slug"] for r in manifest if r["level"] == "region"), "Unsupported")]:
         adapter.tables["metric_scores"].loc[0, "geo_id"] = bad
         with pytest.raises(ValueError, match=reason):
             inventory(adapter, [], manifest)
+
+
+@pytest.fixture
+def mixed_scope(macro_run, local_run):
+    """Reproduce August's ID sets in memory with synthetic observations only."""
+    import pandas as pd
+    from scripts.build_macro_regime_site import DC_GEO_ID
+    from visualization.discovery import GEO_MANIFEST, read_rows
+    from visualization.macro import MacroAdapter
+
+    macro = MacroAdapter(macro_run, MONTH)
+    local = LocalAdapter(local_run, MONTH)
+    manifest = read_rows(GEO_MANIFEST)
+    levels = {r["geo_slug"]: r["level"] for r in manifest}
+    markets = {k for k, v in levels.items() if v in ("county", "cbsa_metro")}
+    # Include a ZIP with no Local evidence and omit a current Local ZIP.
+    current = next(k for k in local.catalog.index if k.startswith("20019_"))
+    overlaps = sorted(set(local.catalog.index) - {current})[:120]
+    support = set(overlaps) | {k for k, v in levels.items() if v in ("state", "nation")}
+    for name, frame in macro.tables.items():
+        expected = markets | support if name == "metric_scores" else markets
+        old = frame[frame.geo_id.eq(DC_GEO_ID) & frame.date.lt(macro.context.cutoff)].iloc[[0]]
+        missing = sorted(expected - set(frame.geo_id))
+        extra = old.loc[old.index.repeat(len(missing))].assign(geo_id=missing)
+        macro.tables[name] = pd.concat([frame, extra], ignore_index=True)
+        assert set(macro.tables[name].geo_id) == expected
+    return macro, local, manifest
+
+
+def test_mixed_scope_workspace(mixed_scope, local_run, tmp_path):
+    from scripts.check_workspace_inventory import reconcile
+    from visualization.discovery import render_workspace
+    from scripts.build_macro_regime_site import DC_GEO_ID
+
+    macro, local, manifest = mixed_scope
+    html, markets = render_workspace(macro, local, synthetic=True)
+    rows = json.loads(html.split("const markets = ")[1].split(";\n")[0])
+    assert len(markets) == len(rows) == len({r["id"] for r in rows}) == 366
+    assert {r["id"] for r in rows if r["model"] == "Local"} == set(local.catalog.index)
+    assert {r["id"] for r in rows if r["model"] == "Macro"} == {
+        r["geo_slug"] for r in manifest if r["level"] in ("county", "cbsa_metro")
+    }
+    assert [r["id"] for r in rows if r["model"] == "Macro" and r["current"]] == [DC_GEO_ID]
+    assert "120 ZIPs, 5 states, 1 nation" in html
+    for prefix, overlap in [("20002_", True), ("20019_", False)]:
+        row = next(r for r in rows if r["id"].startswith(prefix))
+        assert (row["id"] in set(macro.tables["metric_scores"].geo_id)) == overlap
+        assert row["page"] == briefing(local.market(row["id"]))
+        assert row["evidence"] == (not overlap)
+
+    # Exercise the independent Mac gate against temporary synthetic projections.
+    for name, frame in macro.tables.items():
+        frame[["geo_id", "date"]].to_parquet(tmp_path / f"{name}.parquet", index=False)
+    output = tmp_path / "mixed.html"
+    output.write_text(html, encoding="utf-8")
+    assert reconcile(tmp_path, local_run, output, macro.context.cutoff) == sum(
+        r["current"] for r in rows if r["model"] == "Local"
+    )
+    altered = tmp_path / "altered.html"
+    altered.write_text(html.replace('"current": true', '"current": false', 1), encoding="utf-8")
+    with pytest.raises(AssertionError):
+        reconcile(tmp_path, local_run, altered, macro.context.cutoff)
+
+
+def test_analytical_scope_rejects_support_ids(mixed_scope):
+    from visualization.discovery import inventory
+
+    macro, local, manifest = mixed_scope
+    for name in ("regime_assignments", "coordinates", "axis_scores", "dimension_scores"):
+        frame = macro.tables[name]
+        original = frame.at[0, "geo_id"]
+        for level in ("zip", "state", "nation", "region"):
+            frame.at[0, "geo_id"] = next(r["geo_slug"] for r in manifest if r["level"] == level)
+            with pytest.raises(ValueError, match="Unsupported"):
+                inventory(macro, local.catalog.index, manifest)
+        frame.at[0, "geo_id"] = original
+    for level in ("zip", "state", "nation"):
+        key = next(k for k in macro.tables["metric_scores"].geo_id if k.endswith("__" + level))
+        with pytest.raises(ValueError, match="Unknown"):
+            inventory(macro, [], [r for r in manifest if r["geo_slug"] != key])

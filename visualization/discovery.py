@@ -1,5 +1,6 @@
 """Offline navigation over adapter-resolved markets. No geographic inference."""
 
+from collections import Counter
 import csv
 import json
 from pathlib import Path
@@ -7,8 +8,9 @@ import re
 
 from visualization.briefing import STATUS, briefing
 from regime.local_production import GEO_MANIFEST
-from visualization.regime_snapshot import NATIONAL_GEO_ID
 
+MACRO_LEVELS = {"county", "cbsa_metro"}
+METRIC_SUPPORT = {"zip", "state", "nation"}
 LEVELS = {"county": "County", "cbsa_metro": "CBSA metro", "zip": "ZIP"}
 
 
@@ -48,16 +50,6 @@ def parent_links(rows, scope):
 
 def inventory(macro, local_ids, manifest):
     """Reconcile represented Macro IDs and eligible Local IDs before rendering."""
-    represented = set()
-    for frame in macro.tables.values():
-        ids = frame.loc[frame.date.le(macro.context.cutoff), "geo_id"]
-        if ids.isna().any():
-            raise ValueError("Missing Macro identifier")
-        represented.update(ids)
-    represented.discard(NATIONAL_GEO_ID)
-    local_ids = set(local_ids)
-    if represented & local_ids:
-        raise ValueError("Ambiguous model identifiers")
     governed = {}
     codes = {}
     for row in manifest:
@@ -65,7 +57,7 @@ def inventory(macro, local_ids, manifest):
         if not key or key in governed:
             raise ValueError(f"Missing or duplicate manifest identifier: {key}")
         governed[key] = row
-        if level in ("county", "cbsa_metro"):
+        if level in MACRO_LEVELS | METRIC_SUPPORT:
             for field in ("redfin_code", "census_code"):
                 code = row[field]
                 if code:
@@ -73,26 +65,55 @@ def inventory(macro, local_ids, manifest):
                     if identity in codes:
                         raise ValueError(f"Ambiguous {identity}: {codes[identity]}, {key}")
                     codes[identity] = key
-    selected = []
-    for key in sorted(represented | local_ids):
+
+    def validate(key):
         if key not in governed:
             raise ValueError(f"Unknown geography: {key}")
-        row = governed[key]
-        level = row["level"]
-        allowed = ("county", "cbsa_metro") if key in represented else ("zip",)
-        if level not in allowed or not key.endswith("__" + level):
+        level = governed[key]["level"]
+        if not level or not key.endswith("__" + level):
             raise ValueError(f"Unsupported geography level: {key} ({level})")
-        selected.append(row)
-    return selected
+        return level
+
+    # Validate each artifact independently. A metric support ID is still
+    # invalid in an analytical table, even if it also occurs in metric_scores.
+    represented = set()
+    for name, frame in macro.tables.items():
+        ids = frame.loc[frame.date.le(macro.context.cutoff), "geo_id"]
+        if ids.isna().any():
+            raise ValueError(f"Missing Macro identifier in {name}")
+        for key in ids.unique():
+            level = validate(key)
+            if level in MACRO_LEVELS:
+                represented.add(key)
+            elif name != "metric_scores" or level not in METRIC_SUPPORT:
+                raise ValueError(f"Unsupported geography level in {name}: {key} ({level})")
+
+    local_ids = list(local_ids)
+    eligible = set(local_ids)
+    if len(eligible) != len(local_ids):
+        raise ValueError("Missing or duplicate Local identifier")
+    if represented & eligible:
+        raise ValueError("Ambiguous model identifiers")
+    for key in eligible:
+        if validate(key) != "zip":
+            raise ValueError(f"Unsupported Local geography: {key}")
+    return [governed[key] for key in sorted(represented | eligible)]
 
 
 def render_workspace(macro, local, *, synthetic=False):
     cutoff = macro.context.cutoff
     if local.context.cutoff != cutoff:
         raise ValueError("Different reporting cutoffs")
-    rows = inventory(macro, local.catalog.index, read_rows(GEO_MANIFEST))
+    manifest = read_rows(GEO_MANIFEST)
+    rows = inventory(macro, local.catalog.index, manifest)
     metrics = macro.tables["metric_scores"]
     measured = set(metrics.loc[metrics.date.le(cutoff), "geo_id"])
+    excluded = Counter(r["level"] for r in manifest
+                       if r["geo_slug"] in measured and r["level"] in METRIC_SUPPORT)
+    support = ", ".join(
+        f"{excluded[level]} {label}{'' if excluded[level] == 1 else 's'}"
+        for level, label in (("zip", "ZIP"), ("state", "state"), ("nation", "nation"))
+    )
     parents = parent_links(rows, read_rows("config/geo_scope_local.csv"))
     records, markets = [], []
     for row in sorted(rows, key=lambda r: (r["level"], r["geo_name"], r["geo_slug"])):
@@ -127,6 +148,8 @@ def render_workspace(macro, local, *, synthetic=False):
 <p class="note">Macro and Local use different scales. Scores cannot be compared across models.</p>
 <div id="home"><h1>Market workspace</h1><div id="coverage"></div>
 <p class="note">Evidence through cutoff counts geography-specific Macro metric scores or Local source metric rows. Classification requires an assignment at cutoff.</p>
+<p class="note" id="support">Macro metric evidence outside the Macro market count · {support}.
+Local ZIP coverage uses Local evidence only.</p>
 <h2 id="watch">Watchlist</h2><div id="saved"></div></div>
 <div id="explore" hidden><h1>Explore markets</h1>
 <p>Catalog view · Verified map coordinates and boundaries unavailable.</p>

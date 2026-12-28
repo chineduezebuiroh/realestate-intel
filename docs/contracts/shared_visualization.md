@@ -98,7 +98,9 @@ All 76 regression tests passed in 16.39 seconds. Smokes 107 and 108 passed. Macr
 
 ## L-P3C.3 offline navigation review
 
-The targeted review starts from head `6be14cdc8284e2ba44ef4d82f9c990aab9abf73c`, tree `949c3ef9e3eb2db69bb60f9bfe6af9e791c36135`. Match the checkout to the updated [draft review identity](https://github.com/chineduezebuiroh/realestate-intel/pull/337) before running the gate below.
+The supplied Mac review of head `1adf2e4949cc8617669f9a7777cfa9de953d6932`, tree `3e14a7cdff06c649aae38491c30b1f6fdd0f776a`, passed 84 tests with one optional Playwright skip, smokes 107 and 108, exact DC and Local parity and frozen integrity checks. Workspace generation then failed on 120 governed ZIPs shared by Macro metric evidence and Local eligibility. This was an inventory scope error. C.3 acceptance remains open.
+
+Match the checkout to the updated [draft review identity](https://github.com/chineduezebuiroh/realestate-intel/pull/337) before running the gate below.
 
 The current marker has radius 5 SVG units and a contrasting white outline. When the preceding calendar month lies within 8 SVG units, a labeled hollow ring marks its true center, even for coincident observations. Gaps do not receive a previous-month ring. Coordinates, axes and cutoff rules remain unchanged.
 
@@ -107,7 +109,9 @@ Home shows counts and a configurable watchlist. Explore filters the same catalog
 Use `#home`, `#explore`, `#<geo_slug>`, `#compare` and `#compare/<geo_slug>` for direct navigation. Compare pins the selected market first even when unwatched, then lists other watched markets present in the run. Each card separates through-cutoff evidence from classification and displays model, level and cutoff. No scores or rankings enter comparison. Empty lists prompt discovery. Stale identifiers do not create cards. Check Back and Forward, search and filter retention, toggles across views and storage denial at desktop and mobile widths.
 
 - Local uses all eligible entries, including those without source rows. Evidence counts any through-cutoff source metric row, including derived rows. Macro counts geography-specific metric scores through cutoff. National support does not create a market. Neither measure implies freshness or current classification.
-- Macro lacks a separate eligibility table. This preview uses governed county and CBSA metro IDs represented through cutoff in any of the five adapter tables. The builder prints one tab-separated inventory line per level with cutoff month, count and all sorted slugs. Repeated observations count once. Missing, unknown, duplicate manifest, ambiguous within-level Redfin or Census identities and unsupported levels block the build. The synthetic preview represents only `district_of_columbia_dc__county` and zero CBSAs. The frozen gate independently checks both inventories against the five Parquet files. Missing current assignments leave scores and current drivers unavailable. Inconsistent current snapshots fail the build. The existing DC-only deployment stays independent.
+- Macro has no eligibility table. Validate every through-cutoff identifier against the governed manifest, including evidence outside presentation scope. Reject missing, unknown, duplicate manifest, ambiguous within-level Redfin or Census identities and unsupported levels. Only counties and CBSA metros may appear in assignments, coordinates, axis scores or dimension scores. Metric scores may also contain ZIP, state and national evidence. Home reports unique counts of those three levels outside Macro presentation. Their rows remain in the adapter for existing evidence rules.
+- Union county and CBSA IDs across all five tables before checking for conflicts with Local presentation IDs. Retain historical-only and metric-only markets. Count current assignments at the exact cutoff. No Macro evidence fills Local gaps. The builder prints sorted represented IDs per level. The DC-only deployment stays independent.
+- The Mac diagnostic found 163 counties and 64 metros in each analytical table. The 353 metric IDs include those 227 plus 120 ZIPs, 5 states and 1 nation. All 120 ZIPs overlap the 139 eligible Local ZIPs. The remaining 19 remain discoverable. Expect 366 unique markets. The independent gate reads the five Parquet tables, Local eligibility and assignments, the manifest and the generated catalog. It verifies these sets and prints actual current counts, including by Macro level.
 - Join included ZIPs in `config/geo_scope_local.csv` to `config/geo_manifest.generated.csv` by Redfin ID and exact name. Resolve explicit `parent_county_table_id` to a unique included county in the build. These are Redfin context links, without any claim of polygon containment. Ambiguous or missing keys yield no link. No verified county-to-metro edges or geographic shapes or points accompany these inputs. Regime geometry and ACS mappings cannot supply a discovery map. Use the catalog pending verified geometry and vintage policy.
 
 ### Generate a synthetic preview
@@ -121,7 +125,7 @@ python -m pytest -q -rs tests/test_discovery.py --basetemp="$cases/tests"
 open "$cases/tests/test_workspace0/workspace.html"
 ```
 
-Check DC, current 20019, historical-only 20020 and never-classified 20002. All fixture conditions are synthetic. Verify that 20019 links back to DC and ZIPs outside DC have no inferred link to it. Check search by slug, filter reset, saved markets after reload, full precision and complete history on desktop and mobile.
+The browser fixture has DC and 139 ZIPs. The separate mixed-scope test mirrors the August ID counts using synthetic history and a single current Macro assignment. Check DC, current 20019, historical-only 20020 and never-classified 20002. All fixture conditions are synthetic. Verify that 20019 links back to DC and ZIPs outside DC have no inferred link to it. Check search by slug, filter reset, saved markets after reload, full precision and complete history on desktop and mobile.
 
 ### Frozen Mac gate
 
@@ -148,26 +152,11 @@ for copy in workspace repeat; do
     --output "$review_dir/$copy.html" > "$review_dir/$copy.log"
 done
 cmp "$review_dir/workspace.html" "$review_dir/repeat.html"
-cmp "$review_dir/workspace.log" "$review_dir/repeat.log"
-python - "$macro" "$review_dir/workspace.log" <<'PY'
-from pathlib import Path
-import sys
-import pandas as pd
-
-run, log = map(Path, sys.argv[1:])
-ids = set()
-for name in ("regime_assignments", "coordinates", "axis_scores", "dimension_scores", "metric_scores"):
-    rows = pd.read_parquet(run / (name + ".parquet"), columns=["geo_id", "date"])
-    ids.update(rows.loc[pd.to_datetime(rows.date) <= pd.Timestamp("2026-08-31"), "geo_id"])
-ids.discard("united_states__nation")
-manifest = pd.read_csv("config/geo_manifest.generated.csv", dtype=str).set_index("geo_slug", verify_integrity=True)
-levels = manifest.loc[sorted(ids), "level"]
-assert set(levels) <= {"county", "cbsa_metro"}
-for line, level in zip(log.read_text().splitlines()[:2], ("county", "cbsa_metro"), strict=True):
-    expected = sorted(levels[levels == level].index)
-    assert line.split("\t") == ["Macro represented markets", "2026-08", level, str(len(expected)), *expected]
-    print(line)
-PY
+# The final CLI line is the destination path, which differs between builds.
+sed '$d' "$review_dir/workspace.log" > "$review_dir/workspace.inventory"
+sed '$d' "$review_dir/repeat.log" > "$review_dir/repeat.inventory"
+cmp "$review_dir/workspace.inventory" "$review_dir/repeat.inventory"
+python -m scripts.check_workspace_inventory "$macro" "$local_run" "$review_dir/workspace.html"
 find "$macro" "$local_run" -type f -exec shasum -a 256 {} + | sort > "$review_dir/after"
 cmp "$review_dir/before" "$review_dir/after"
 git diff --exit-code HEAD
