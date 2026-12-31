@@ -109,21 +109,38 @@ All 76 regression tests passed in 16.39 seconds. Smokes 107 and 108 passed. Macr
 
 ## L-P3C.3 offline navigation review
 
-The supplied Mac review of head `1adf2e4949cc8617669f9a7777cfa9de953d6932`, tree `3e14a7cdff06c649aae38491c30b1f6fdd0f776a`, passed 84 tests with one optional Playwright skip, smokes 107 and 108, exact DC and Local parity and frozen integrity checks. Workspace generation then failed on 120 governed ZIPs shared by Macro metric evidence and Local eligibility. This was an inventory scope error. C.3 acceptance remains open.
+The supplied Mac review of head `1adf2e4949cc8617669f9a7777cfa9de953d6932`, tree `3e14a7cdff06c649aae38491c30b1f6fdd0f776a`, passed 84 tests with one optional Playwright skip, smokes 107 and 108, exact DC and Local parity and frozen integrity checks. Workspace generation then failed on 120 governed ZIPs shared by Macro metric evidence and Local eligibility. This was an inventory scope error. C.3 remained open at that revision.
 
-The supplied Mac review of `746d5fe670d7b54abb98a256c0ccab5a827721a9`, tree `02348a6163726c25906092b00f5d7f4fd9c8bdef`, passed 86 tests with one optional Playwright skip, smokes 107/108, DC and Local parity and input integrity. Inventory passed. The subsequent Macro diagnostic resolved 162 counties and 37 metros. It rejected 27 metros with partial dimensions and Franklin City County VA with a Supply reconciliation error. The corrected presentation requires a fresh Mac gate.
+The supplied Mac review of `746d5fe670d7b54abb98a256c0ccab5a827721a9`, tree `02348a6163726c25906092b00f5d7f4fd9c8bdef`, passed 86 tests with one optional Playwright skip, smokes 107/108, DC and Local parity and input integrity. Inventory passed. The subsequent Macro diagnostic resolved 162 counties and 37 metros. It rejected 27 metros with partial dimensions and Franklin City County VA with a Supply reconciliation error. This failure required a new Mac gate.
 
 ### v0.2 workspace review
 
+**L-P3C.3 and product v0.2 accepted offline.** The founder confirmed the corrected Demand and Supply driver column alignment and approved the integrated Macro/Local workspace on frozen August 2026 data.
+
+| Accepted implementation | Git identity |
+| --- | --- |
+| Head | `9e388641eeea3a86543565b63ec74852a419e175` |
+| Tree | `88afe8e08adc501d0500236b9cc6e2c518474ee8` |
+
+The supplied final Mac automated gate passed on this implementation. The documentation closeout is a separate revision.
+
+- 109 tests passed with one optional Playwright skip. Smokes 107 and 108 passed.
+- All 227 Macro markets resolved without reconciliation failures. Local parity was exact across 13,504 persisted assignments. The workspace exposed 366 markets, including all 139 eligible ZIPs.
+- The two deterministic builds took 24.09 and 24.15 seconds. The workspace was 91 MB. Frozen inputs remained unchanged.
+
+This decision closes offline workspace acceptance only. C.4, L-P3D, L-P4 and operational approvals remain separate.
+
+#### Earlier review and repeat checks
+
 The supplied Mac automated log ends in PASS for head `6a02160b46f970f627820d3e476d32948a3eb5a4`, tree `81fd6d3497d825ff9bd8d6213142a0303fb4b169`. It records 109 passes in 24.65 seconds and one optional Playwright skip, smokes 107/108, exact DC and Local parity, 227/227 Macro resolutions, unchanged inputs, matching repeat builds and a clean tracked tree. The two builds took 25.18 and 24.64 seconds and produced a 91M workspace. County completeness was 162 complete and one partial, metro completeness 37 complete and 27 partial. ZIPs had 96 complete, 13 partial and 30 unassessed. The founder separately reviewed the real workspace favorably.
 
-The revised layout requires a new automated gate and visual confirmation. Expand Demand and Supply for DC and ZIP 20019. Check aligned names, scores, configured weights, effective weights and contributions at both precision settings. Long names wrap while wide numeric tables scroll within the axis on narrow screens. Verify disclosures, expansion and page width on mobile. See [product milestones and refresh dependencies](../regime_engine_roadmap.md#product-milestones-and-refresh-dependencies) for v0.1 through proposed v0.4.
+For repeat visual checks, expand Demand and Supply for DC and ZIP 20019. Check aligned names, scores, configured weights, effective weights and contributions at both precision settings. Long names wrap while wide numeric tables scroll within the axis on narrow screens. Verify disclosures, expansion and page width on mobile. See [product milestones and refresh dependencies](../regime_engine_roadmap.md#product-milestones-and-refresh-dependencies) for v0.1 through proposed v0.4.
 
 ### Frozen Macro resolver acceptance
 
 **PASS** on head `19ea4fce99eb6f4f16e8eec7ac4cc7461f7ca678`, tree `7be1ad4905e882a79aea2974b910cf590d10bc60`. The supplied August 2026 Mac diagnostic resolved all 227 Macro markets, including 163 counties and 64 CBSAs. All had current classifications. There were zero reconciliation failures. Persisted alignment and contribution lineage were verified and frozen input hashes were unchanged. Franklin City County VA's only contributing Supply dimension metric was active inventory, with configured weight 0.65 and effective weight 1.0.
 
-The diagnostic reported driver gaps for 28 currently classified markets, including 1 of 163 counties and 27 of 64 CBSAs. The [roadmap](../regime_engine_roadmap.md#l-p3-shared-visualization-and-acceptance) defers investigation of the concentration to future engine validation and source coverage work. Acceptance here covers the Macro resolver on the identified revision. The final C.3 workspace gate remains open.
+The diagnostic reported driver gaps for 28 currently classified markets, including 1 of 163 counties and 27 of 64 CBSAs. The [roadmap](../regime_engine_roadmap.md#l-p3-shared-visualization-and-acceptance) defers investigation of the concentration to future engine validation and source coverage work. Acceptance here covers the Macro resolver on the identified revision. The subsequent workspace decision is recorded above.
 
 ### Driver completeness in the workspace
 
@@ -140,7 +157,7 @@ Each axis shows its available and configured dimension counts and the sum of the
 
 ### Navigation and discovery
 
-Match the checkout to the updated [draft review identity](https://github.com/chineduezebuiroh/realestate-intel/pull/337) before running the gate below.
+Match the checkout to the [accepted implementation](#v02-workspace-review) before running the gate below.
 
 The current marker has radius 5 SVG units and a contrasting white outline. When the preceding calendar month lies within 8 SVG units, a labeled hollow ring marks its true center, even for coincident observations. Gaps do not receive a previous-month ring. Coordinates, axes and cutoff rules remain unchanged.
 
@@ -186,7 +203,7 @@ The browser fixture has DC and 139 ZIPs. The separate mixed-scope test mirrors t
 
 ### Frozen Mac gate
 
-Activate `realestate-macro` and run in Bash from the clean PR #337 gate checkout. Supply the revised `LP3C3_SHA` and `LP3C3_TREE` from the PR. Keep credentials unset. Use existing absolute paths via `MACRO_ARCHIVE`, `MACRO_CONTROL` and `LOCAL_CONTROL` if different. The prior log omits their assignments, so the archive defaults to the external production checkout if present, then Downloads. The runs default to that checkout’s artifact directories. Never copy inputs into the gate or regenerate them for acceptance.
+Activate `realestate-macro` and run in Bash from the clean PR #337 gate checkout. For reproduction, export `LP3C3_SHA` and `LP3C3_TREE` using the [accepted implementation identities](#v02-workspace-review). Keep credentials unset. Use existing absolute paths via `MACRO_ARCHIVE`, `MACRO_CONTROL` and `LOCAL_CONTROL` if different. The prior log omits their assignments, so the archive defaults to the external production checkout if present, then Downloads. The runs default to that checkout’s artifact directories. Never copy inputs into the gate or regenerate them for acceptance.
 
 ```sh
 set -euo pipefail
