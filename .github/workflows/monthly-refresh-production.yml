@@ -170,6 +170,7 @@ jobs:
     uses: ./.github/workflows/acs-monthly-source.yml
     with:
       source_id: census_acs1
+      governed_reuse: true
       cycle_id: ${{ needs.resolve-cycle.outputs.cycle_id }}
       invocation_mode: ${{ needs.resolve-cycle.outputs.invocation_mode }}
     secrets: inherit
@@ -180,6 +181,7 @@ jobs:
     uses: ./.github/workflows/acs-monthly-source.yml
     with:
       source_id: census_acs5
+      governed_reuse: true
       cycle_id: ${{ needs.resolve-cycle.outputs.cycle_id }}
       invocation_mode: ${{ needs.resolve-cycle.outputs.invocation_mode }}
     secrets: inherit
@@ -309,11 +311,14 @@ jobs:
           python -m jobs.monthly_refresh.cohort barrier "${args[@]}"
           cat "$RUNNER_TEMP/cohort.json" >> "$GITHUB_STEP_SUMMARY"
           echo "evidence_json=$(jq -c . "$RUNNER_TEMP/cohort.json")" >> "$GITHUB_OUTPUT"
+          # The CLI also emits diagnostic evidence for an incomplete cohort.
+          jq -e '.barrier_status == "ready"' "$RUNNER_TEMP/cohort.json" > /dev/null
           for source in census_bps census_bps_provisional census_acs1 census_acs5; do
             key=${source#census_}; [ "$key" = bps_provisional ] && key=bps_provisional
             echo "${key}_artifact_id=$(jq -r --arg s "$source" '.candidates[] | select(.source_id==$s) | .candidate_artifact_id' "$RUNNER_TEMP/cohort.json")" >> "$GITHUB_OUTPUT"
           done
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
           name: governed-monthly-cohort-${{ needs.resolve-cycle.outputs.cycle_id }}
           path: ${{ runner.temp }}/cohort.json
@@ -351,6 +356,7 @@ jobs:
         with: {python-version: '3.11', cache: pip}
       - run: pip install -r requirements.txt
       - env:
+          GITHUB_TOKEN: ${{ github.token }}
           PHYSICAL: ${{ needs.barrier.outputs.evidence_json }}
           BPS: ${{ needs.resolve-bps-family.outputs.resolution_json }}
           ACS: ${{ needs.resolve-acs-family.outputs.resolution_json }}

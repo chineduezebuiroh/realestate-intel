@@ -34,6 +34,10 @@ def fixture(tmp_path,monkeypatch):
     from jobs.monthly_refresh import acs_authoritative_write
     monkeypatch.setattr(acs_authoritative_write.time,'sleep',lambda *_:None)
     catalog=load('config/artifact_catalog.json')
+    # Exercise the recorded predecessor even after R3 has become current.
+    predecessor=load(c.RECORD_PATH)['review']['predecessor']
+    catalog.update(accepted=predecessor['accepted'], immutable_records=predecessor['immutable_records'])
+    c.origin(catalog)
     original=load(f'config/monthly_logical_cohort_plans/{c.CYCLE}.json')
     resolution=load(c.RESOLUTION_PATH)
     entries=[]
