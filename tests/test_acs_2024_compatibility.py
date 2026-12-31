@@ -61,7 +61,11 @@ def retained(tmp_path, monkeypatch, source):
     for path in copied:
         target = root / path
         target.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copyfile(ROOT / path, target)
+        if path in compat.CODE:
+            # Reproduce the historical qualification before Local ZCTA support.
+            target.write_bytes(compat.git_bytes(ROOT, compat.BASE, path))
+        else:
+            shutil.copyfile(ROOT / path, target)
     frame, _, coverage = rows(source)
     pin = compat.read_json(root / f'config/monthly_source_input_pins/{compat.PUBLICATION_CYCLE}/{source}.json')
     artifact = tmp_path / 'fixture-artifact'
@@ -75,7 +79,8 @@ def retained(tmp_path, monkeypatch, source):
                         raw_source_lineage={'schema_version': 'census_acs_candidate_evidence_v1',
                             'cycle_id': compat.PUBLICATION_CYCLE, 'physical_source_id': source, 'provider_pin': pin, 'coverage': coverage},
                         config_hashes=original_configs, git_sha=compat.ORIGINAL_CODE)
-    cat = compat.read_json(root / 'config/artifact_catalog.json')
+    # Qualification predates the R3 correction. Keep the exact original family binding.
+    cat = json.loads(compat.git_bytes(ROOT, compat.BASE, 'config/artifact_catalog.json'))
     rec = next(r for r in cat['immutable_records'] if r['object_id'] == compat.ELIGIBLE[source][0])
     m['artifact_id'], m['artifact_content_hash'] = rec['object_id'], rec['artifact_content_hash']
     dump(artifact / 'manifest.json', m)

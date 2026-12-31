@@ -274,6 +274,13 @@ def _remote_code(api, commit, expected):
 
 def verify_authorization(review, locator, token, root):
     """Fresh owner-only decision, using the existing provenance scan contracts."""
+    return _owner_decision(review, locator, token, root, request_path=REQUEST_PATH,
+        decision_schema='acs_history_bootstrap_publication_decision_v1',
+        audit_schema='acs_history_bootstrap_publication_audit_v1', acknowledgements=ACKNOWLEDGEMENTS)
+
+
+def _owner_decision(review, locator, token, root, *, request_path, decision_schema,
+                    audit_schema, acknowledgements):
     if set(locator) != {'reviewed_pr', 'reviewed_commit', 'comment_id'}:
         raise ValueError('exact live decision locator required')
     if locator['comment_id'] == ORIGINAL_LOCATOR['comment_id']:
@@ -332,15 +339,15 @@ def verify_authorization(review, locator, token, root):
         raise ValueError('genuine unedited personal owner comment required')
     body = json.loads(capture['body'], object_pairs_hook=provenance._unique)
     rationale = body.get('decision_rationale')
-    expected = {'schema_version': 'acs_history_bootstrap_publication_decision_v1',
+    expected = {'schema_version': decision_schema,
         'repository': REPOSITORY, 'request_id': review['request_id'],
         'request_sha256': sha256_json(review), 'reviewed_pr': pr, 'reviewed_commit': commit,
         'decision': 'authorize_exact_publication_only', 'personally_reviewed_and_authorized': True,
-        'authorship': 'human_personal', 'acknowledgements': ACKNOWLEDGEMENTS,
+        'authorship': 'human_personal', 'acknowledgements': acknowledgements,
         'decision_rationale': rationale}
     if not isinstance(rationale, str) or not rationale.strip() or sha256_json(body) != sha256_json(expected):
         raise ValueError('exact explicit human publication decision required')
-    content = provenance._get(api, f'/contents/{REQUEST_PATH}?ref={commit}')
+    content = provenance._get(api, f'/contents/{request_path}?ref={commit}')
     reviewed = json.loads(base64.b64decode(content['content']), object_pairs_hook=provenance._unique)
     if sha256_json(reviewed) != sha256_json(review):
         raise ValueError('decision request differs from reviewed GitHub contents')
@@ -358,7 +365,7 @@ def verify_authorization(review, locator, token, root):
         raise ValueError('decision streams changed during verification')
     if provenance.comment_snapshot(provenance._get(api, f'/issues/comments/{cid}')) != capture:
         raise ValueError('decision changed at completion')
-    value = {'schema_version': 'acs_history_bootstrap_publication_audit_v1',
+    value = {'schema_version': audit_schema,
         'checked_at': datetime.now(timezone.utc).isoformat(), 'request_id': review['request_id'],
         'locator': locator, 'owner_comment': capture, 'complete_scan': first,
         'production_authority': False, 'activation': False}
