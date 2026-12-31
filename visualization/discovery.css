@@ -1,0 +1,40 @@
+[hidden]{display:none!important}
+main{padding-bottom:64px}
+a{color:var(--accent);font-weight:650;text-underline-offset:4px}
+.toolbar{justify-content:flex-start;gap:18px;padding-bottom:12px}
+.toolbar input{margin-left:auto;width:min(100%,330px)}
+select,input[type=search]{background:white;border:1px solid #afc1c9;border-radius:9px;padding:11px;font:inherit;color:inherit;max-width:100%}
+#geography{margin:0 0 18px}
+#tree,#context details{max-height:40vh;overflow:auto}
+#tree a,#context details a{display:block;padding:8px 16px}
+#tree details{margin:4px 10px}
+#coverage{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,265px),1fr));gap:14px}
+#coverage section{margin:0;border-top:4px solid var(--accent)}
+#coverage strong{display:block;font:38px Georgia,serif;margin-top:24px}
+#coverage button{margin-top:20px}
+#watch,.filters,#context,#saved,#results,#page{margin:18px 0}
+.filters,.market{display:flex;align-items:center;flex-wrap:wrap;gap:12px}
+.market{padding:16px;background:white;border-bottom:1px solid var(--line);justify-content:space-between}
+.market div{flex:1;min-width:min(250px,100%);overflow-wrap:anywhere}
+.market small{display:block;color:var(--muted)}
+.market span{font-size:14px}
+#context>.market{margin-bottom:10px}
+@media(max-width:680px){
+.toolbar{gap:12px;font-size:14px}
+.toolbar input,.market div{width:100%;flex-basis:100%}
+.market span{max-width:55%}
+header div{gap:8px;padding-block:10px}
+}
+header small{display:block}
+@media(max-width:680px){header small{flex-basis:100%}}
+#comparison{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,310px),1fr));gap:16px;margin:20px 0}
+#comparison .market{display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;border:1px solid var(--line);border-radius:14px;padding:20px;overflow-wrap:anywhere}
+#comparison strong{text-transform:uppercase;font-size:12px;letter-spacing:1px;color:var(--muted)}
+#comparison a{font-size:18px}
+#comparison dl{display:grid;grid-template-columns:2fr 3fr;margin:auto 0 8px;font-size:14px}
+#comparison dt{color:var(--muted)}
+#comparison dd{font:inherit;font-weight:600;margin:0}
+#storage{margin-top:16px}
+.breakdown{margin-top:16px;border-top:1px solid var(--line);padding-top:10px}
+.breakdown div{display:flex;justify-content:space-between;gap:8px;font-size:14px;padding:3px 0}
+.market .completeness{max-width:100%;font-size:13px}

@@ -65,6 +65,10 @@ separate, non-axis dimension and its structural metrics are not Demand evidence.
 Current production membership takes precedence over historical architecture
 documents. Feature-level decomposition is outside v0.2.
 
+### Partial coverage and lineage
+
+Follow the [shared reconciliation rules](shared_visualization.md#macro-driver-reconciliation) for both static and workspace snapshots. When present, cutoff alignment and contribution tables must reconcile before display. Only governed national capital-market series may broadcast. A valid partial axis retains its persisted score and assignment. Both the driver hover and snapshot JSON distinguish `dimension_weight` from `effective_dimension_weight`. The latter divides by available configured weight. The `cadence_freshness` payload records unavailable members, axis coverage and the names of additional lineage tables used. Missing inputs have no numeric driver row. These disclosures do not expand county publication scope.
+
 ## Interpretation
 
 Interpretation uses only current persisted scores, reconstructed dimension

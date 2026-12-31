@@ -3,7 +3,10 @@
 import numpy as np
 import pandas as pd
 
+from regime._05_dimension_scorer import _build_dimension_weights
+from regime._06_axis_engine import _build_axis_weights
 from regime.local_production import (
+    load_config,
     MODEL,
     APPROVED_CONFIG_ID,
     config_identity,
@@ -124,6 +127,33 @@ def validate_scores(tables):
             raise ValueError("Inconsistent " + level + " contributions")
 
 
+def local_coverage(dimensions, metrics, axes, members):
+    """Compare only current Local axis members with their persisted contributions."""
+    available = {(r.axis, r.dimension): r.dimension_weight for r in dimensions.itertuples()}
+    observed = {(r.dimension, r.canonical_metric_key): r.metric_weight for r in metrics.itertuples()}
+    for actual, configured in ((available, axes), (observed, members)):
+        if any(key not in configured or weight != configured[key] for key, weight in actual.items()):
+            raise ValueError("Local contribution membership or configured weight mismatch")
+    axis_coverage, missing = {}, {}
+    for axis in ("demand", "supply"):
+        configured = {d for a, d in axes if a == axis}
+        present = {d for a, d in available if a == axis}
+        if not present:
+            raise ValueError(f"Classified Local market missing {axis} contributions")
+        axis_coverage[axis] = dict(available=len(present), configured=len(configured),
+                                   available_weight=sum(w for (a, _), w in available.items() if a == axis))
+        if absent := sorted(configured - present):
+            missing[axis] = absent
+        for dimension in sorted(configured):
+            expected = {key for d, key in members if d == dimension}
+            actual = {key for d, key in observed if d == dimension}
+            if bool(actual) != (dimension in present):
+                raise ValueError(f"Inconsistent Local contribution coverage for {dimension}")
+            if absent := sorted(expected - actual):
+                missing[dimension + " metrics"] = absent
+    return dict(axis_coverage=axis_coverage, unavailable=missing)
+
+
 class LocalAdapter:
     def __init__(self, path, month, *, expected_manifest=None):
         ctx, tables = read_run(path, month, "local", SCHEMAS, expected_manifest=expected_manifest)
@@ -147,6 +177,11 @@ class LocalAdapter:
             or meta["config_hashes"] != hashes
         ):
             raise ValueError("Local configuration mismatch")
+        config = load_config()
+        self.axes = {(r.axis, r.dimension): r.dimension_weight
+                     for r in _build_axis_weights(config).itertuples()}
+        self.members = {(r.dimension, r.canonical_metric_key): r.metric_weight
+                        for r in _build_dimension_weights(config, model="local").itertuples()}
         eligible = tables["eligible_geographies"].set_index("geo_id", verify_integrity=True)
         self.catalog = tables["geography_status"].set_index("geo_id", verify_integrity=True)
         cohorts = tables["continuity_cohorts"].set_index("geo_id", verify_integrity=True)
@@ -232,6 +267,10 @@ class LocalAdapter:
         dims = frames["dimension_contributions"]
         metrics = frames["metric_contributions"]
         fresh = {name: frames.pop(name) for name in ("freshness_components", "freshness_derived")}
+        dims = dims[dims.date.eq(cutoff)]
+        metrics = metrics[metrics.evaluation_date.eq(cutoff)]
+        if current:
+            fresh.update(local_coverage(dims, metrics, self.axes, self.members))
         return Market(
             self.context,
             geo_id,
@@ -239,8 +278,8 @@ class LocalAdapter:
             info.availability,
             current,
             history,
-            dims[dims.date.eq(cutoff)],
-            metrics[metrics.evaluation_date.eq(cutoff)],
+            dims,
+            metrics,
             frames,
             fresh,
             info.cohort,
