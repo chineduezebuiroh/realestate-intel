@@ -17,9 +17,9 @@ from core.source_artifacts.validation import ArtifactValidationError
 from jobs.monthly_refresh.source_inputs import validate_pin, verify_member_bytes
 from jobs.monthly_refresh.acs_2024_compatibility import qualify, ELIGIBLE
 from jobs.monthly_refresh.acs_scope import check_identity, ACSGovernance
-from jobs.monthly_refresh.acs_2024_authorization import verify as verify_compatibility, REPOSITORY
+from jobs.monthly_refresh.acs_2024_authorization import REPOSITORY
 from jobs.monthly_refresh.acs_family_resolution import _parent
-from jobs.monthly_refresh.acs_history import frame_identity
+from jobs.monthly_refresh.acs_history import frame_identity, STATE_VERSION, INVENTORY_VERSION
 from sources.census_acs.artifact import (PRODUCTS, VARIABLES, canonicalize, geography_plan,
                                        governed_config_hashes, request_params)
 from sources.census_acs.historical import validate_evidence, validate_snapshot
@@ -47,7 +47,29 @@ def repository_inputs(root: Path) -> dict:
     resolutions = [r for r in resolutions if r.get('output_artifact_id') == family_id]
     if len(resolutions) != 1:
         raise ValueError('accepted ACS family must have exactly one resolution record')
-    accepted_parents = resolutions[0]['parents']
+    resolution = resolutions[0]
+    accepted_parents = resolution['parents']
+    # August cycle results name acquisitions. A historical family names complete
+    # states, so verify the exact archived binding before selecting the vintage.
+    from jobs.monthly_refresh.acs_history_family import RECORD_VERSION, FLAGS
+    if resolution['schema_version'] == RECORD_VERSION:
+        semantic = {k: v for k, v in resolution.items() if k not in FLAGS}
+        check_identity('acs_family_resolution', semantic, 'resolution_id')
+        if (resolution['context']['parents'] != accepted_parents or len(accepted_parents) != len(PRODUCTS)
+                or {p['source_id'] for p in accepted_parents} != set(PRODUCTS)):
+            raise ValueError('historical ACS family parent mismatch')
+        accepted_parents = []
+        for parent in resolution['parents']:
+            source = parent['source_id']
+            state = resolution['context']['historical_states'][source]
+            check_identity(STATE_VERSION, state, 'state_id')
+            check_identity(INVENTORY_VERSION, state['inventory'], 'inventory_id')
+            matches = [r for r in catalog['immutable_records'] if r['object_id'] == parent['artifact_id']]
+            if (len(matches) != 1 or matches[0]['metadata']['provider_release_id'] != state['state_id']
+                    or state['inventory']['source_id'] != source
+                    or any(matches[0][k] != parent[k] for k in ('package_sha256', 'artifact_content_hash'))):
+                raise ValueError('historical ACS state catalog mismatch')
+            accepted_parents.extend(state['inventory']['parents'])
     for source in PRODUCTS:
         years = set()
         for path in sorted((root / 'config/acs_backfill_reviews').glob('plan-*.json')):
@@ -62,11 +84,13 @@ def repository_inputs(root: Path) -> dict:
         if len(results) != 1 or not years:
             raise ValueError('cannot uniquely derive August identity or planned range: ' + source)
         result = results[0]
-        years.add(int(result['provider_release_id'].rsplit(':', 1)[1]))
+        year = int(result['provider_release_id'].rsplit(':', 1)[1])
+        years.add(year)
         ranges[source] = [min(years), max(years)]
         accepted[source] = {'artifact_id': result['candidate_artifact_id'],
             'artifact_content_hash': result['artifact_content_hash'], 'package_sha256': result['package_sha256']}
-        family_parents = [p for p in accepted_parents if p['source_id'] == source]
+        family_parents = [p for p in accepted_parents if p['source_id'] == source
+                          and (resolution['schema_version'] != RECORD_VERSION or p['vintage'] == year)]
         if len(family_parents) != 1 or any(family_parents[0].get(k) != v for k, v in accepted[source].items()):
             raise ValueError('August result differs from accepted ACS family parent')
         for path in sorted((root / 'config/acs_backfill_reviews').glob('provider-' + source.replace('census_', '') + '-????.json')):
@@ -143,8 +167,10 @@ def evaluate(spec: dict, root: Path, *, production_governance: ACSGovernance | N
             if set(compatibility_keys) != eligible_keys:
                 raise ValueError('authorization requires both exact product/year keys')
             request = spec['compatibility_authorization']
-            compatibility_authority = verify_compatibility(
-                governance=production_governance, authorization_id=request['authorization_id'],
+            if type(production_governance) is not ACSGovernance:
+                raise ValueError('production ACS governance capability required')
+            compatibility_authority = production_governance.verify_original_compatibility(
+                authorization_id=request['authorization_id'],
                 reports=request['reports'], packages={source: spec['packages'][ELIGIBLE[source][0]] for source in ELIGIBLE},
                 catalog=Path(spec['catalog']), root=root)
         except (ValueError, KeyError, TypeError, OSError, AttributeError) as exc:
