@@ -102,11 +102,32 @@ The supplied Mac review of head `1adf2e4949cc8617669f9a7777cfa9de953d6932`, tree
 
 The supplied Mac review of `746d5fe670d7b54abb98a256c0ccab5a827721a9`, tree `02348a6163726c25906092b00f5d7f4fd9c8bdef`, passed 86 tests with one optional Playwright skip, smokes 107/108, DC and Local parity and input integrity. Inventory passed. The subsequent Macro diagnostic resolved 162 counties and 37 metros. It rejected 27 metros with partial dimensions and Franklin City County VA with a Supply reconciliation error. The corrected presentation requires a fresh Mac gate.
 
+### Frozen Macro resolver acceptance
+
+**PASS** on head `19ea4fce99eb6f4f16e8eec7ac4cc7461f7ca678`, tree `7be1ad4905e882a79aea2974b910cf590d10bc60`. The supplied August 2026 Mac diagnostic resolved all 227 Macro markets, including 163 counties and 64 CBSAs. All had current classifications. There were zero reconciliation failures. Persisted alignment and contribution lineage were verified and frozen input hashes were unchanged. Franklin City County VA's only contributing Supply dimension metric was active inventory, with configured weight 0.65 and effective weight 1.0.
+
+The diagnostic reported driver gaps for 28 currently classified markets, including 1 of 163 counties and 27 of 64 CBSAs. The [roadmap](../regime_engine_roadmap.md#l-p3-shared-visualization-and-acceptance) defers investigation of the concentration to future engine validation and source coverage work. Acceptance here covers the Macro resolver on the identified revision. The final C.3 workspace gate remains open.
+
+### Driver completeness in the workspace
+
+Classification uses the exact reporting month. Evidence availability counts observations through cutoff. The briefing separately displays the age in days of the oldest contributing axis input. No age threshold or confidence rating is assigned. Home groups counts by model and geography level. Explore, the watchlist, comparison and the briefing use the same four states.
+
+| State | Meaning |
+| --- | --- |
+| Complete evidence | All configured axis dimensions and their active metrics are present at cutoff. This makes no claim about individual features or source freshness. |
+| Partial evidence | A valid current classification lacks one or more configured dimensions or metrics. Even an axis with every dimension present can lack a metric. |
+| Not assessed | Evidence exists without a current assignment, or the current driver scope cannot be established. |
+| Evidence unavailable | No market evidence was recorded through cutoff and there is no current assignment. |
+
+Each axis shows its available and configured dimension counts and the sum of the available dimensions' configured weights. The header lists gaps and explains renormalization within each affected parent. Macro uses the accepted resolver's coverage and governed membership. Local checks persisted cutoff contributions against the independently verified Local production membership and weights. Local market context is outside the axes. A mismatch still fails validation. No missing driver receives a synthetic zero. Classification filters are independent of the evidence filter.
+
+### Navigation and discovery
+
 Match the checkout to the updated [draft review identity](https://github.com/chineduezebuiroh/realestate-intel/pull/337) before running the gate below.
 
 The current marker has radius 5 SVG units and a contrasting white outline. When the preceding calendar month lies within 8 SVG units, a labeled hollow ring marks its true center, even for coincident observations. Gaps do not receive a previous-month ring. Coordinates, axes and cutoff rules remain unchanged.
 
-Home shows counts and a configurable watchlist. Explore filters the same catalog by name or stable slug, model, level, classification and watchlist. Open a market to read its C.2 briefing. The geography drawer links each market exactly once. ZIPs appear under a verified county or in the unlinked ZIP group. All remain searchable. Browser storage holds only watched slugs, initially empty. File-origin persistence depends on browser policy. If storage fails the list remains usable in memory.
+Home shows counts and a configurable watchlist. Explore filters the same catalog by name or stable slug, model, level, classification, driver completeness and watchlist. Open a market to read its C.2 briefing. The geography drawer links each market exactly once. ZIPs appear under a verified county or in the unlinked ZIP group. All remain searchable. Browser storage holds only watched slugs, initially empty. File-origin persistence depends on browser policy. If storage fails the list remains usable in memory.
 
 Use `#home`, `#explore`, `#<geo_slug>`, `#compare` and `#compare/<geo_slug>` for direct navigation. Compare pins the selected market first even when unwatched, then lists other watched markets present in the run. Each card separates through-cutoff evidence from classification and displays model, level and cutoff. No scores or rankings enter comparison. Empty lists prompt discovery. Stale identifiers do not create cards. Check Back and Forward, search and filter retention, toggles across views and storage denial at desktop and mobile widths.
 
@@ -123,7 +144,7 @@ The accepted pipeline writes native scores, aligned scores, dimensions, axes and
 - [Production alignment](../../regime/_04_asof_aligner.py) broadcasts only the six national series in `CAPITAL_MARKET_METRICS` to Macro markets. Permits and permit intensity require the selected geography. For each key, use the last native date at or before month-end, then drop an absent score. Age is the difference in days. Older observations can contribute. There is no additional age cutoff. The presentation rejects source ties and checks aligned membership, scores, dates and ages against this selection. A missing metric is omitted from the weighted sum.
 - [Dimension aggregation](../../regime/_05_dimension_scorer.py) uses enabled, non-diagnostic Macro memberships. [Axis aggregation](../../regime/_06_axis_engine.py) joins available scored dimensions to enabled axis memberships. Each parent divides configured child weights by their available positive sum. Check child counts, weight sums, maximum ages and parent scores. Dimension omissions require supporting persisted axis coverage and absence of contributing metric evidence. No new threshold applies. The shared briefing and static county views distinguish configured from effective weights, list unavailable inputs and preserve the assignment.
 - [Production lineage](../../regime/contribution_lineage.py) supplies configured and effective weights, scores and weighted contributions. Verify parent and child identities and arithmetic before displaying these persisted values. Without persisted lineage the same registry arithmetic reconciles the persisted parent. The existing metric reconciliation tolerance remains in place. Production coverage and contribution comparisons use absolute tolerance 1e-12. Assignment and coordinate values must agree exactly.
-- The supplied Anaheim example has three Demand dimensions totaling 0.925 without affordability. Big Stone Gap has three totaling 0.35 without labor demand. Franklin's recorded Supply diagnostics are one metric, weight 0.65, age zero and rounded score 0.496667. The former resolver admitted unrelated national permits. That defect is reproducible synthetically. The Franklin input identities require verification from the pinned files. Never select a metric from its weight alone.
+- The supplied Anaheim example has three Demand dimensions totaling 0.925 without affordability. Big Stone Gap has three totaling 0.35 without labor demand. Franklin's recorded Supply diagnostics are one metric, weight 0.65, age zero and rounded score 0.496667. The Mac diagnostic confirmed active inventory as the sole contributor. Never select a metric from its weight alone.
 
 ### Standalone August Macro diagnostic
 
@@ -144,7 +165,7 @@ python -m pytest -q -rs tests/test_discovery.py --basetemp="$cases/tests"
 open "$cases/tests/test_workspace0/workspace.html"
 ```
 
-The browser fixture has DC and 139 ZIPs. The separate mixed-scope test mirrors the August ID counts using synthetic history and a single current Macro assignment. Check DC, current 20019, historical-only 20020 and never-classified 20002. All fixture conditions are synthetic. Verify that 20019 links back to DC and ZIPs outside DC have no inferred link to it. Check search by slug, filter reset, saved markets after reload, full precision and complete history on desktop and mobile.
+The browser fixture has DC and 139 ZIPs. The separate mixed-scope test mirrors the August ID counts using synthetic history and a single current Macro assignment. Check partial DC, complete 20019, partial 20001, historical-only 20020 and never-classified 20002. All fixture conditions are synthetic. Verify that 20019 links back to DC and ZIPs outside DC have no inferred link to it. Check search by slug, filter reset, saved markets after reload, full precision and complete history on desktop and mobile.
 
 ### Frozen Mac gate
 
@@ -153,6 +174,7 @@ Run from the root with the frozen August archive and expanded inputs described a
 ```sh
 set -e
 export PYTHONPATH=.
+test -f macro_regime_production_202608_corrected_ec64d03c751e1117.tar.gz
 git show -s --format='%H %T' HEAD
 git diff --exit-code HEAD
 python -m pytest -q -rs tests/test_visualization_foundation.py tests/test_macro_reporting_month.py tests/test_macro_deployment_contract.py tests/test_local_production.py tests/test_local_monthly_offline.py tests/test_market_briefing.py tests/test_discovery.py tests/test_macro_evidence.py
@@ -187,4 +209,4 @@ git diff --exit-code HEAD
 open "$review_dir/workspace.html"
 ```
 
-Record head, tree, build time, file size, load responsiveness, model counts and any browser skips. Confirm 139 Local ZIPs, 109 current, 30 without current classification and parity across 13,504 assignments. Inspect DC, Anaheim, Big Stone Gap, Franklin City County VA, 20019, 20020 and 20027 using real statuses. Review partial coverage, effective weights and the Franklin audit before accepting. Check parent links, cutoff, manifest IDs and numerical fidelity. Record absent states. No publication or activation is authorized.
+Record head, tree, build time, file size, load responsiveness, model counts and any browser skips. Confirm 139 Local ZIPs, 109 current, 30 without current classification and parity across 13,504 assignments. Inspect DC, Anaheim, Big Stone Gap, Franklin City County VA, 20019, 20020 and 20027 using real statuses. Verify 227 current Macro classifications and 28 partial indicators, including Franklin and 27 CBSAs. The frozen checker compares these observations only in acceptance mode. Verify that the partial filter, watchlist, comparison and briefing labels match and that ZIP counts use Local configuration. Check effective weights and the Franklin audit before accepting. Check parent links, cutoff, manifest IDs and numerical fidelity. Record absent states. No publication or activation is authorized.

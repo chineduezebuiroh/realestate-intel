@@ -26,6 +26,8 @@ function row(m, comparison = false) {
   const title = node("div", "");
   title.append(link(m), node("small", m.model + " · " + m.level + " · " +
     (m.evidence ? "Evidence available" : "No market evidence")));
+  const badge = node("span", evidenceLabels[m.completeness]);
+  badge.className = "completeness " + m.completeness;
   const toggle = node("button", watched.has(m.id) ? "✓ Watching" : "+ Watch");
   toggle.setAttribute("aria-pressed", watched.has(m.id));
   toggle.setAttribute("aria-label", "Watch " + m.name);
@@ -51,11 +53,14 @@ function row(m, comparison = false) {
     for (const [label, value] of Object.entries(values)) {
       fields.append(node("dt", label), node("dd", value));
     }
-    box.append(link(m), fields, toggle);
-  } else box.append(title, node("span", m.status), toggle);
+    box.append(link(m), badge, fields, toggle);
+  } else box.append(title, badge, node("span", m.status), toggle);
   return box;
 }
 
+for (const [key, label] of Object.entries(evidenceLabels)) {
+  el("completeness").add(new Option(label, key));
+}
 for (const status of new Set(markets.map(m => m.status))) el("status").add(new Option(status));
 for (const level of new Set(markets.map(m => m.level))) {
   el("level").add(new Option(level));
@@ -64,12 +69,19 @@ for (const level of new Set(markets.map(m => m.level))) {
   const total = group.length;
   const current = group.filter(m => m.current).length;
   const evidence = group.filter(m => m.evidence).length;
+  const breakdown = node("div", "");
+  breakdown.className = "breakdown";
+  for (const [key, label] of Object.entries(evidenceLabels)) {
+    const line = node("div", label);
+    line.append(node("b", group.filter(m => m.completeness === key).length));
+    breakdown.append(line);
+  }
   const browse = node("button", "Browse all " + total + " →");
   browse.onclick = () => { reset(); el("level").value = level; location.hash = "explore"; };
   card.append(node("h2", group[0].model + " · " + level),
     node("p", total + (group[0].model === "Macro" ? " represented markets" : " eligible markets")),
     node("strong", current + " / " + total), node("p", "Currently classified"),
-    node("p", evidence + " / " + total + " with evidence through cutoff"), browse);
+    node("p", evidence + " / " + total + " with evidence through cutoff"), breakdown, browse);
   el("coverage").append(card);
   const roots = group.filter(m => !m.parent);
   if (!roots.length) continue;
@@ -116,7 +128,7 @@ function filter() {
   const query = el("query").value.trim().toLowerCase();
   const found = markets.filter(m =>
     (m.name + " " + m.id).toLowerCase().includes(query) &&
-    ["model", "level", "status"].every(k => !el(k).value || m[k] === el(k).value) &&
+    ["model", "level", "completeness", "status"].every(k => !el(k).value || m[k] === el(k).value) &&
     (!el("only").checked || watched.has(m.id)));
   el("count").textContent = found.length + " of " + markets.length + " markets";
   el("results").replaceChildren(...found.map(m => row(m)));
@@ -124,7 +136,7 @@ function filter() {
 
 function reset() {
   lastQuery = "";
-  for (const id of ["model", "level", "status", "query"]) el(id).value = "";
+  for (const id of ["model", "level", "completeness", "status", "query"]) el(id).value = "";
   el("only").checked = false;
 }
 el("clear").onclick = () => { reset(); filter(); };

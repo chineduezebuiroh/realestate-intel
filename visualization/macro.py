@@ -53,6 +53,16 @@ class MacroAdapter:
 
     def market(self, geo_id, name):
         snap = self.snapshot(geo_id)
+        # The snapshot lists missing metrics within available dimensions.
+        # Also name the configured children of wholly absent dimensions.
+        gaps = snap.freshness["unavailable"]
+        absent = set(gaps.get("demand", [])) | set(gaps.get("supply", []))
+        if absent:
+            from visualization.regime_snapshot import load_metric_memberships
+
+            members = load_metric_memberships(REGISTRIES[1], absent)
+            for dimension, group in members.groupby("dimension"):
+                gaps[dimension + " metrics"] = sorted(group.canonical_metric_key)
         dims = pd.concat(snap.drivers.values(), ignore_index=True)
         dims["date"] = self.context.cutoff
         metrics = pd.concat(snap.metric_drivers.values(), ignore_index=True)
@@ -80,9 +90,11 @@ class MacroAdapter:
         history = rows[rows.geo_id.eq(geo_id) & rows.date.le(self.context.cutoff)]
         if history.date.eq(self.context.cutoff).any():
             return self.market(geo_id, name)
+        scores = self.tables["metric_scores"]
+        has_evidence = bool((scores.geo_id.eq(geo_id) & scores.date.le(self.context.cutoff)).any())
         return Market(
             self.context, geo_id, name,
             "never_classified" if history.empty else "historical_only",
             None, trajectory(history), pd.DataFrame(columns=["axis", "dimension"]),
-            self.tables["metric_scores"].iloc[:0], {}, {},
+            scores.iloc[:0], {}, {"has_evidence": has_evidence},
         )

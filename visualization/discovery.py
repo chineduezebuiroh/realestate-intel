@@ -6,7 +6,7 @@ import json
 from pathlib import Path
 import re
 
-from visualization.briefing import STATUS, briefing
+from visualization.briefing import COMPLETENESS, STATUS, briefing, completeness
 from regime.local_production import GEO_MANIFEST
 
 MACRO_LEVELS = {"county", "cbsa_metro"}
@@ -128,7 +128,7 @@ def render_workspace(macro, local, *, synthetic=False):
         records.append(dict(
             id=key, name=market.name, model=market.context.scale.title(), level=LEVELS[level],
             status=STATUS[market.availability], current=market.current is not None,
-            evidence=evidence, cutoff=str(cutoff.date()), parent=parents.get(key), page=briefing(market),
+            completeness=completeness(market), evidence=evidence, cutoff=str(cutoff.date()), parent=parents.get(key), page=briefing(market),
         ))
     synthetic |= any(bool(m.context.metadata.get("synthetic_fixture")) for m in markets)
     root = Path(__file__).parent
@@ -147,7 +147,7 @@ def render_workspace(macro, local, *, synthetic=False):
 <details id="geography"><summary>Browse geography</summary><div id="tree"></div></details>
 <p class="note">Macro and Local use different scales. Scores cannot be compared across models.</p>
 <div id="home"><h1>Market workspace</h1><div id="coverage"></div>
-<p class="note">Evidence through cutoff counts geography-specific Macro metric scores or Local source metric rows. Classification requires an assignment at cutoff.</p>
+<p class="note">Evidence through cutoff counts geography-specific Macro metric scores or Local source metric rows. Classification requires an assignment at cutoff. Completeness checks configured axis dimensions and metrics, independently of input age.</p>
 <p class="note" id="support">Macro metric evidence outside the Macro market count · {support}.
 Local ZIP coverage uses Local evidence only.</p>
 <h2 id="watch">Watchlist</h2><div id="saved"></div></div>
@@ -155,14 +155,16 @@ Local ZIP coverage uses Local evidence only.</p>
 <p>Catalog view · Verified map coordinates and boundaries unavailable.</p>
 <div class="filters"><select id="model" aria-label="Model"><option value="">All models</option><option>Macro</option><option>Local</option></select>
 <select id="level" aria-label="Level"><option value="">All levels</option></select>
+<select id="completeness" aria-label="Evidence completeness"><option value="">All evidence states</option></select>
 <select id="status" aria-label="Classification"><option value="">All classifications</option></select>
 <label><input type="checkbox" id="only"> Watchlist only</label><button id="clear">Reset filters</button></div>
 <p id="count" role="status"></p><div id="results"></div></div>
 <div id="compare" hidden><h1>Compare availability</h1>
-<p>Evidence covers observations through the reporting cutoff. Classification applies to the cutoff month only.</p>
+<p>Evidence covers observations through the reporting cutoff. Classification and driver completeness apply to the cutoff month only.</p>
 <div id="comparison"></div><p id="guidance"></p><a href="#explore">Explore markets →</a></div>
 <div id="detail" hidden><div id="context"></div><label><input type="checkbox" id="precision"> Full precision</label><div id="page"></div></div>
 <p id="storage" role="status"></p></main>
 <script>const markets = {data};
+const evidenceLabels = {json.dumps(COMPLETENESS)};
 {script}</script></body></html>"""
     return html, markets

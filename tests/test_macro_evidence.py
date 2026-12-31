@@ -143,3 +143,20 @@ def test_exhaustive_audit_continues_after_errors(run, capsys):
     output = capsys.readouterr().out
     assert f"OK {FRANKLIN}" in output and "Attempted 3 resolved 1 failed 2" in output
     assert hashes(run) == before
+
+
+def test_metric_gap_with_all_dimensions_stays_partial(run):
+    from visualization.briefing import completeness
+
+    adapter = MacroAdapter(run, "2026-08")
+    market = adapter.market(FRANKLIN, "Franklin")
+    assert completeness(market) == "partial"
+    header = briefing(market).split("</section>")[0]
+    for text in ("4 of 4 dimensions", "2 of 2 dimensions", "Partial evidence",
+                 "Permit Activity", "Permit Intensity", "Currently classified"):
+        assert text in header
+    anaheim = briefing(adapter.market(ANAHEIM, "Anaheim")).split("</section>")[0]
+    assert "3 of 4 dimensions" in anaheim and "0.925" in anaheim
+    assert "Missing Affordability" in anaheim and "Payment Burden" in anaheim
+    gap = briefing(adapter.market(GAP, "Big Stone Gap")).split("</section>")[0]
+    assert "Labor demand" in gap and "0.35" in gap

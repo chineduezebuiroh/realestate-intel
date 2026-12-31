@@ -8,7 +8,7 @@ import sys
 import pandas as pd
 
 
-def reconcile(macro, local, workspace, cutoff):
+def reconcile(macro, local, workspace, cutoff, *, frozen=False):
     """Compare raw Parquet ID sets to the actual embedded offline catalog."""
     manifest = pd.read_csv("config/geo_manifest.generated.csv", dtype=str)
     levels = manifest.set_index("geo_slug", verify_integrity=True).level
@@ -60,6 +60,24 @@ def reconcile(macro, local, workspace, cutoff):
         assert {m["id"] for m in group if m["current"]} == current
         assert all(m["cutoff"] == str(cutoff.date()) for m in group)
         print(model, len(ids), "current", len(current), "without current", len(ids - current))
+    for level, label in labels.items():
+        group = [m for m in records if m["level"] == label]
+        counts = Counter(m["completeness"] for m in group)
+        print(label, "driver completeness", dict(counts))
+        for m in group:
+            state = m["completeness"]
+            assert f'class="completeness {state}"' in m["page"], m["id"]
+            if m["current"]:
+                assert state in {"complete", "partial"}, m["id"]
+            else:
+                assert state == ("unknown" if m["evidence"] else "unavailable"), m["id"]
+        if frozen and level in expected:
+            # Observed August acceptance counts, never used to generate a market state.
+            assert all(m["current"] for m in group)
+            assert counts["partial"] == {"county": 1, "cbsa_metro": 27}[level], counts
+            if level == "county":
+                assert [m["id"] for m in group if m["completeness"] == "partial"] == [
+                    "franklin_city_county_va__county"]
     for level in expected:
         keys = sorted(key for key in represented if levels[key] == level)
         print(level, len(keys), "current", len(macro_current.intersection(keys)), *keys)
@@ -70,5 +88,5 @@ if __name__ == "__main__":
     if not __debug__:
         raise RuntimeError("Run with assertions enabled")
     macro, local, workspace = map(Path, sys.argv[1:])
-    local_current = reconcile(macro, local, workspace, pd.Timestamp("2026-08-31"))
+    local_current = reconcile(macro, local, workspace, pd.Timestamp("2026-08-31"), frozen=True)
     assert local_current == 109

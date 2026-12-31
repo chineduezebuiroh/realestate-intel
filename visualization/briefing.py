@@ -143,14 +143,6 @@ def drivers(m):
         else "Reconciled Macro contributions use governed geography and national evidence."
     )
     content = []
-    if not local and m.current:
-        for parent, missing in m.freshness["unavailable"].items():
-            names = ", ".join("Labor demand" if key == "demand" else label(key) for key in missing)
-            coverage = m.freshness["axis_coverage"].get(parent)
-            if coverage:
-                names += (f" · {coverage['available']} of {coverage['configured']} dimensions available"
-                          f" · available weight {coverage['available_weight']:.6g}")
-            content.append(f"<p><strong>Partial {label(parent)} coverage</strong> · Unavailable at cutoff — {names}</p>")
     for axis in ("demand", "supply"):
         rows = m.dimensions[m.dimensions.axis.eq(axis)].sort_values("dimension")
         if rows.empty:
@@ -247,12 +239,65 @@ def evidence(m):
     <details><summary>Run, source and configuration identities</summary><dl>{identities}</dl></details></section>"""
 
 
+COMPLETENESS = {
+    "complete": "Complete evidence",
+    "partial": "Partial evidence",
+    "unknown": "Not assessed",
+    "unavailable": "Evidence unavailable",
+}
+
+
+def completeness(m):
+    """Coverage of configured axis drivers at cutoff, independent of their age."""
+    if not m.current:
+        observed = (not m.evidence["source_metrics"].empty if m.context.scale == "local"
+                    else m.freshness.get("has_evidence"))
+        return "unavailable" if observed is False else "unknown"
+    if "unavailable" not in m.freshness or not m.freshness.get("axis_coverage"):
+        return "unknown"
+    return "partial" if m.freshness["unavailable"] else "complete"
+
+
+def evidence_header(m):
+    state = completeness(m)
+    age = f"Oldest contributing input · {int(m.current['max_axis_age_days'])} days" if m.current else (
+        "Input age unavailable · No current assignment"
+    )
+    heading = f"""<div class="reading"><div class="eyebrow">{STATUS[m.availability]}</div>
+    <span class="completeness {state}">{COMPLETENESS[state]}</span><small>{age}</small></div>"""
+    if state in ("unknown", "unavailable"):
+        reason = ("No market evidence through cutoff." if state == "unavailable" else
+                  "Current driver completeness cannot be established.")
+        return heading + f"<p>{reason}</p>"
+
+    axes = m.freshness["axis_coverage"]
+    parts = []
+    for axis in ("demand", "supply"):
+        item = axes[axis]
+        parts.append(f"""<div><b>{axis.title()}</b> · {item['available']} of {item['configured']} dimensions
+            <small>Available configured weight · {item['available_weight']:.6g}</small></div>""")
+    body = '<div class="axis-coverage">' + "".join(parts) + "</div>"
+    gaps = m.freshness["unavailable"]
+    if gaps:
+        lines = []
+        for parent, missing in gaps.items():
+            names = ", ".join("Labor demand" if key == "demand" else label(key) for key in missing)
+            lines.append(f"<li><strong>Partial {label(parent)} coverage</strong> · Missing {names}</li>")
+        body += '<ul class="gaps">' + "".join(lines) + "</ul>"
+        body += ("<p>Production renormalizes the configured weights of available inputs "
+                 "within each affected axis or dimension.</p>")
+    return heading + body + (
+        "<p class='scope'>All dimensions can be present even when some metrics are missing. "
+        "Completeness covers axis dimensions and their metrics at cutoff. Age is shown separately.</p>"
+    )
+
+
 def briefing(m: Market):
     ctx = m.context
     local = ctx.scale == "local"
     level = "ZIP" if local else ("CBSA metro" if m.geo_id.endswith("__cbsa_metro") else "County")
     return f"""<article><div class="eyebrow">{label(ctx.scale)} · {level} &nbsp; / &nbsp; Reporting month &nbsp; {ctx.cutoff:%B %Y}</div>
-    <h1>{escape(m.name)}</h1><section class="overview"><div class="eyebrow">{STATUS[m.availability]}</div>
+    <h1>{escape(m.name)}</h1><section class="overview">{evidence_header(m)}
     {assessment(m)}</section>
     {charts(m)}
     <p class="note">Full-snapshot restated history. These scores use the selected run’s evidence and do not reconstruct information available at each historical date.</p>

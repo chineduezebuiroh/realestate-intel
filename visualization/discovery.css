@@ -35,3 +35,6 @@ header small{display:block}
 #comparison dt{color:var(--muted)}
 #comparison dd{font:inherit;font-weight:600;margin:0}
 #storage{margin-top:16px}
+.breakdown{margin-top:16px;border-top:1px solid var(--line);padding-top:10px}
+.breakdown div{display:flex;justify-content:space-between;gap:8px;font-size:14px;padding:3px 0}
+.market .completeness{max-width:100%;font-size:13px}

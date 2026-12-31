@@ -3,7 +3,7 @@ import pytest
 
 from scripts.build_market_briefing import build
 from test_market_briefing import macro_run, local_run, MONTH, hashes
-from visualization.briefing import briefing, STATUS
+from visualization.briefing import briefing, completeness, COMPLETENESS, STATUS
 from visualization.local import LocalAdapter
 
 
@@ -27,6 +27,8 @@ def test_workspace(tmp_path, macro_run, local_run):
     for r, m in zip(rows, selected):
         assert r["id"] == m.geo_id and r["page"] == briefing(m)
         assert r["status"] == STATUS[m.availability]
+        assert r["completeness"] == completeness(m)
+        assert COMPLETENESS[r["completeness"]] in r["page"].split("</section>")[0]
         assert m.context.manifest_sha256 in r["page"]
         assert r["current"] == (m.current is not None)
         if r["id"].startswith("20019_"):
@@ -76,6 +78,10 @@ def test_offline_browser(tmp_path, macro_run, local_run):
             assert set(links) == set(page.evaluate("markets.map(m => m.id)"))
             assert page.locator(f'#tree details details:has(a[href="#{dc}"]) a[href="#{zip_id}"]').count() == 1
             assert "represented markets" in page.inner_text("#coverage")
+            assert page.locator("#coverage section").first.locator(".breakdown b").all_text_contents() == [
+                "0", "1", "0", "0"]
+            assert page.locator("#coverage section").last.locator(".breakdown b").all_text_contents() == [
+                "1", "1", "1", "136"]
             page.evaluate("""localStorage.setItem('realestate-intel.watch.v1', '["retired"]')""")
             direct("compare", "#compare")
             assert "Watch two markets" in page.inner_text("#guidance")
@@ -83,20 +89,33 @@ def test_offline_browser(tmp_path, macro_run, local_run):
             assert "Watch another" in page.inner_text("#guidance")
             assert "Never classified" in page.inner_text("#comparison")
             assert "No evidence through cutoff" in page.inner_text("#comparison")
+            assert page.inner_text("#comparison .completeness") == "Evidence unavailable"
             direct(dc, "#context")
             assert page.get_attribute("#context button", "aria-pressed") == "false"
             page.click("#context button")
+            assert page.inner_text("#page .completeness") == "Partial evidence"
+            page.click("nav a[href='#watch']")
+            fits("#saved .completeness")
+            assert page.inner_text("#saved .completeness") == "Partial evidence"
             direct("explore", "#explore")
+            for state, count in (("partial", 2), ("complete", 1), ("unknown", 1), ("unavailable", 136)):
+                page.select_option("#completeness", state)
+                assert page.locator("#results .market").count() == count
+                assert set(page.locator("#results .completeness").all_text_contents()) == {COMPLETENESS[state]}
+            page.select_option("#completeness", "complete")
             page.fill("#query", "20019")
             page.select_option("#model", "Local")
             page.select_option("#level", "ZIP")
             page.select_option("#status", STATUS["current"])
             page.click("#results a")
+            assert page.inner_text("#page .completeness") == "Complete evidence"
             page.click("#context > a")
             fits("#comparison .market")
             assert page.url.endswith("#compare/" + zip_id)
             cards = page.locator("#comparison .market")
             assert cards.count() == 2
+            assert page.locator("#comparison .completeness").all_text_contents() == [
+                "Complete evidence", "Partial evidence"]
             for card, model, level in zip(cards.all(), ["Local", "Macro"], ["ZIP", "County"]):
                 assert card.locator("dd").all_text_contents() == [
                     model, level, "Available through cutoff", STATUS["current"], "2025-08-31"]
@@ -107,6 +126,7 @@ def test_offline_browser(tmp_path, macro_run, local_run):
             assert page.get_attribute("#context button", "aria-pressed") == "true"
             page.go_back()
             fits("#results a")
+            assert page.input_value("#completeness") == "complete"
             assert [page.input_value("#" + k) for k in ("query", "model", "level", "status")] == [
                 "20019", "Local", "ZIP", STATUS["current"]]
             assert page.get_attribute("#results button", "aria-pressed") == "true"
@@ -307,3 +327,35 @@ def test_analytical_scope_rejects_support_ids(mixed_scope):
         key = next(k for k in macro.tables["metric_scores"].geo_id if k.endswith("__" + level))
         with pytest.raises(ValueError, match="Unknown"):
             inventory(macro, [], [r for r in manifest if r["geo_slug"] != key])
+
+
+def test_local_driver_coverage(local_run):
+    adapter = LocalAdapter(local_run, MONTH)
+    by_zip = {key[:5]: key for key in adapter.catalog.index}
+    complete, partial, old, absent = [
+        adapter.market(by_zip[code]) for code in ("20019", "20001", "20020", "20002")
+    ]
+    assert [completeness(m) for m in (complete, partial, old, absent)] == [
+        "complete", "partial", "unknown", "unavailable"]
+    assert complete.freshness["axis_coverage"]["demand"] == {
+        "configured": 2, "available": 2, "available_weight": 1.0}
+    assert partial.freshness["axis_coverage"]["demand"] == {
+        "configured": 2, "available": 1, "available_weight": .7}
+    header = briefing(partial).split("</section>")[0]
+    for text in ("Currently classified", "Partial evidence", "Oldest contributing input",
+                 "1 of 2 dimensions", "Available configured weight · 0.7", "Missing Affordability",
+                 "Price-to-income ratio", "renormalizes"):
+        assert text in header
+    assert "Partial evidence" not in briefing(old) + briefing(absent)
+    assert "Historical classification only" in briefing(old)
+    assert "Never classified" in briefing(absent)
+
+
+def test_invalid_local_weight_is_not_a_gap(local_run):
+    from visualization.local import local_coverage
+
+    adapter = LocalAdapter(local_run, MONTH)
+    current = adapter.market(next(key for key in adapter.catalog.index if key.startswith("20019_")))
+    bad = current.dimensions.assign(dimension_weight=.25)
+    with pytest.raises(ValueError, match="configured weight"):
+        local_coverage(bad, current.metrics, adapter.axes, adapter.members)
