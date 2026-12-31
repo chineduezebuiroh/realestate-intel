@@ -50,6 +50,12 @@ summary{color:var(--accent);font-weight:650;padding-top:13px}
 li{color:var(--muted);margin:5px 0}
 ul{padding-left:20px}
 table{width:100%;border-collapse:collapse;text-align:right;font-size:14px;white-space:nowrap;margin-top:10px}
+/* Reserve identical numeric columns on both axes. Names use the remaining width. */
+.axis table{table-layout:fixed;min-width:880px;font-variant-numeric:tabular-nums}
+.axis thead th:not(:first-child){width:155px}
+.axis th:first-child{white-space:normal;overflow-wrap:anywhere}
+.exact .axis table{min-width:1280px}
+.exact .axis thead th:not(:first-child){width:255px}
 th,td{border-bottom:1px solid #e9eef1;padding:9px 12px}
 th:first-child{text-align:left}
 thead{position:sticky;top:0;background:white;color:var(--muted);font-size:13px}

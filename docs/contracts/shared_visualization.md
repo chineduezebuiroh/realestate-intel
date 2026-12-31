@@ -28,14 +28,25 @@ Leave the structural–cyclical 2×2 opportunity discovery matrix, Structural Ma
 
 ## L-P3C.1 offline acceptance
 
-On a Mac at the reviewed commit, activate the project Python 3.11 environment with requirements and pytest installed. From the repository root, use the frozen [August Macro release](../audit/august_2026_macro_production_closeout.md) archive in the current directory, its already expanded run under `artifacts/regime/runs/`, and the reconciled [L-P1 control](local_regime_production_v1.md) under `artifacts/local_regime_production/runs/`. L-P2B records [24-artifact equivalence](../local_monthly_acceptance.md) to that control. Leave provider credentials unset.
+Use the reviewed checkout and active Python 3.11 project environment with pytest. Keep credentials unset. The frozen [August Macro archive](../audit/august_2026_macro_production_closeout.md) and expanded runs can live outside the review checkout. The [L-P1 control](local_regime_production_v1.md) retains [24-artifact equivalence](../local_monthly_acceptance.md). Set the three absolute input paths first if they differ from these defaults. Reuse these exports for standalone checks below.
 
 ```sh
+export MACRO_REPO="${MACRO_REPO:-$HOME/Desktop/GitHub Projects/realestate-intel}"
+run=macro_regime_production_202608_corrected_ec64d03c751e1117
+if [ -z "${MACRO_ARCHIVE:-}" ] && [ -f "$MACRO_REPO/$run.tar.gz" ]; then
+  MACRO_ARCHIVE="$MACRO_REPO/$run.tar.gz"
+fi
+export MACRO_ARCHIVE="${MACRO_ARCHIVE:-$HOME/Downloads/$run.tar.gz}"
+export MACRO_CONTROL="${MACRO_CONTROL:-$MACRO_REPO/artifacts/regime/runs/$run}"
+export LOCAL_CONTROL="${LOCAL_CONTROL:-$MACRO_REPO/artifacts/local_regime_production/runs/local_production_august_2026_r3_v1}"
+for input in "$MACRO_ARCHIVE" "$MACRO_CONTROL/manifest.json" "$LOCAL_CONTROL/manifest.json"; do
+  test -f "$input" || { echo "Missing frozen input $input" >&2; exit 1; }
+done
 export PYTHONPATH=.
 python -m pytest -q tests/test_visualization_foundation.py tests/test_macro_reporting_month.py tests/test_macro_deployment_contract.py tests/test_local_production.py tests/test_local_monthly_offline.py
 python scripts/smoke_tests/90_99/107_regime_visualization_mvp.py
-python -m scripts.accept_visualization_august
-python scripts/smoke_tests/100_109/108_macro_regime_static_deployment.py --run artifacts/regime/runs/macro_regime_production_202608_corrected_ec64d03c751e1117 --reporting-month 2026-08
+python -m scripts.accept_visualization_august --archive "$MACRO_ARCHIVE" --macro "$MACRO_CONTROL" --local "$LOCAL_CONTROL"
+python scripts/smoke_tests/100_109/108_macro_regime_static_deployment.py --run "$MACRO_CONTROL" --reporting-month 2026-08
 ```
 
 Require zero exits. Record commit, input identities, elapsed times and output. The checker pins the Macro archive and embedded manifest and the Local control manifest, checks DC numerical parity, 139 eligible ZIPs, 109 current, 30 without current classification, 13,504 persisted assignments, exact cutoff score and contribution fidelity and unchanged input hashes. Smoke 108 renders twice into temporary directories. A missing package or mismatch blocks real-data acceptance. Never regenerate frozen inputs to satisfy this check.
@@ -67,11 +78,11 @@ From a clean checkout with the project environment active and the same frozen fi
 
 ```sh
 export PYTHONPATH=.
-python -m scripts.accept_visualization_august
+python -m scripts.accept_visualization_august --archive "$MACRO_ARCHIVE" --macro "$MACRO_CONTROL" --local "$LOCAL_CONTROL"
 review_dir="$(mktemp -d)"
 python -m scripts.build_market_briefing \
-  --macro artifacts/regime/runs/macro_regime_production_202608_corrected_ec64d03c751e1117 \
-  --local artifacts/local_regime_production/runs/local_production_august_2026_r3_v1 \
+  --macro "$MACRO_CONTROL" \
+  --local "$LOCAL_CONTROL" \
   --macro-manifest aab566629e89609da5d2df38b6c6e4512affaee67211be9b78bea6513da64ffc \
   --local-manifest d5205c45f5a891840218b43d79454e8db1b59157e151c15a692a23d0636f55d6 \
   --month 2026-08 --output "$review_dir/briefing.html"
@@ -101,6 +112,12 @@ All 76 regression tests passed in 16.39 seconds. Smokes 107 and 108 passed. Macr
 The supplied Mac review of head `1adf2e4949cc8617669f9a7777cfa9de953d6932`, tree `3e14a7cdff06c649aae38491c30b1f6fdd0f776a`, passed 84 tests with one optional Playwright skip, smokes 107 and 108, exact DC and Local parity and frozen integrity checks. Workspace generation then failed on 120 governed ZIPs shared by Macro metric evidence and Local eligibility. This was an inventory scope error. C.3 acceptance remains open.
 
 The supplied Mac review of `746d5fe670d7b54abb98a256c0ccab5a827721a9`, tree `02348a6163726c25906092b00f5d7f4fd9c8bdef`, passed 86 tests with one optional Playwright skip, smokes 107/108, DC and Local parity and input integrity. Inventory passed. The subsequent Macro diagnostic resolved 162 counties and 37 metros. It rejected 27 metros with partial dimensions and Franklin City County VA with a Supply reconciliation error. The corrected presentation requires a fresh Mac gate.
+
+### v0.2 workspace review
+
+The supplied Mac automated log ends in PASS for head `6a02160b46f970f627820d3e476d32948a3eb5a4`, tree `81fd6d3497d825ff9bd8d6213142a0303fb4b169`. It records 109 passes in 24.65 seconds and one optional Playwright skip, smokes 107/108, exact DC and Local parity, 227/227 Macro resolutions, unchanged inputs, matching repeat builds and a clean tracked tree. The two builds took 25.18 and 24.64 seconds and produced a 91M workspace. County completeness was 162 complete and one partial, metro completeness 37 complete and 27 partial. ZIPs had 96 complete, 13 partial and 30 unassessed. The founder separately reviewed the real workspace favorably.
+
+The revised layout requires a new automated gate and visual confirmation. Expand Demand and Supply for DC and ZIP 20019. Check aligned names, scores, configured weights, effective weights and contributions at both precision settings. Long names wrap while wide numeric tables scroll within the axis on narrow screens. Verify disclosures, expansion and page width on mobile. See [product milestones and refresh dependencies](../regime_engine_roadmap.md#product-milestones-and-refresh-dependencies) for v0.1 through proposed v0.4.
 
 ### Frozen Macro resolver acceptance
 
@@ -151,7 +168,7 @@ The accepted pipeline writes native scores, aligned scores, dimensions, axes and
 From the repository root with the Python 3.11 project environment active and the expanded immutable run present, run the following read-only check. It requires no Local inputs. It validates the pinned Macro manifest and reports every market failure after run verification, including raw Franklin candidates and any persisted aligned and contributing rows. A failed global integrity or schema check blocks the audit. Require 227 attempted, 227 resolved, zero failures, unchanged hashes and exit status zero. Keep the output for review.
 
 ```sh
-PYTHONPATH=. python -m scripts.check_macro_universe --macro artifacts/regime/runs/macro_regime_production_202608_corrected_ec64d03c751e1117
+PYTHONPATH=. python -m scripts.check_macro_universe --macro "$MACRO_CONTROL"
 ```
 
 ### Generate a synthetic preview
@@ -169,30 +186,41 @@ The browser fixture has DC and 139 ZIPs. The separate mixed-scope test mirrors t
 
 ### Frozen Mac gate
 
-Run from the root with the frozen August archive and expanded inputs described above. Keep credentials unset. Stop on any failure.
+Activate `realestate-macro` and run in Bash from the clean PR #337 gate checkout. Supply the revised `LP3C3_SHA` and `LP3C3_TREE` from the PR. Keep credentials unset. Use existing absolute paths via `MACRO_ARCHIVE`, `MACRO_CONTROL` and `LOCAL_CONTROL` if different. The prior log omits their assignments, so the archive defaults to the external production checkout if present, then Downloads. The runs default to that checkout’s artifact directories. Never copy inputs into the gate or regenerate them for acceptance.
 
 ```sh
-set -e
+set -euo pipefail
 export PYTHONPATH=.
-test -f macro_regime_production_202608_corrected_ec64d03c751e1117.tar.gz
+test "$(git rev-parse HEAD)" = "${LP3C3_SHA:?set reviewed head}"
+test "$(git rev-parse 'HEAD^{tree}')" = "${LP3C3_TREE:?set reviewed tree}"
+export MACRO_REPO="${MACRO_REPO:-$HOME/Desktop/GitHub Projects/realestate-intel}"
+run=macro_regime_production_202608_corrected_ec64d03c751e1117
+if [ -z "${MACRO_ARCHIVE:-}" ] && [ -f "$MACRO_REPO/$run.tar.gz" ]; then
+  MACRO_ARCHIVE="$MACRO_REPO/$run.tar.gz"
+fi
+export MACRO_ARCHIVE="${MACRO_ARCHIVE:-$HOME/Downloads/$run.tar.gz}"
+export MACRO_CONTROL="${MACRO_CONTROL:-$MACRO_REPO/artifacts/regime/runs/$run}"
+export LOCAL_CONTROL="${LOCAL_CONTROL:-$MACRO_REPO/artifacts/local_regime_production/runs/local_production_august_2026_r3_v1}"
+for input in "$MACRO_ARCHIVE" "$MACRO_CONTROL/manifest.json" "$LOCAL_CONTROL/manifest.json"; do
+  test -f "$input" || { echo "Missing frozen input $input" >&2; exit 1; }
+done
 git show -s --format='%H %T' HEAD
 git diff --exit-code HEAD
+review_dir="$(mktemp -d "$HOME/Downloads/LP3C3-final.XXXXXX")"
+echo "$review_dir"
+find "$MACRO_ARCHIVE" "$MACRO_CONTROL" "$LOCAL_CONTROL" -type f -exec shasum -a 256 {} + | LC_ALL=C sort > "$review_dir/before"
 python -m pytest -q -rs tests/test_visualization_foundation.py tests/test_macro_reporting_month.py tests/test_macro_deployment_contract.py tests/test_local_production.py tests/test_local_monthly_offline.py tests/test_market_briefing.py tests/test_discovery.py tests/test_macro_evidence.py
 python scripts/smoke_tests/90_99/107_regime_visualization_mvp.py
-python -m scripts.accept_visualization_august
-review_dir="$(mktemp -d)"
-macro=artifacts/regime/runs/macro_regime_production_202608_corrected_ec64d03c751e1117
-local_run=artifacts/local_regime_production/runs/local_production_august_2026_r3_v1
-python scripts/smoke_tests/100_109/108_macro_regime_static_deployment.py --run "$macro" --reporting-month 2026-08
-find "$macro" "$local_run" -type f -exec shasum -a 256 {} + | sort > "$review_dir/before"
-python -m scripts.check_macro_universe --macro "$macro" > "$review_dir/macro-audit.log" 2>&1 || {
+python -m scripts.accept_visualization_august --archive "$MACRO_ARCHIVE" --macro "$MACRO_CONTROL" --local "$LOCAL_CONTROL"
+python scripts/smoke_tests/100_109/108_macro_regime_static_deployment.py --run "$MACRO_CONTROL" --reporting-month 2026-08
+python -m scripts.check_macro_universe --macro "$MACRO_CONTROL" > "$review_dir/macro-audit.log" 2>&1 || {
   cat "$review_dir/macro-audit.log"
   exit 1
 }
 cat "$review_dir/macro-audit.log"
 for copy in workspace repeat; do
-  python -m scripts.build_market_briefing --workspace --month 2026-08 \
-    --macro "$macro" --local "$local_run" \
+  /usr/bin/time -p python -m scripts.build_market_briefing --workspace --month 2026-08 \
+    --macro "$MACRO_CONTROL" --local "$LOCAL_CONTROL" \
     --macro-manifest aab566629e89609da5d2df38b6c6e4512affaee67211be9b78bea6513da64ffc \
     --local-manifest d5205c45f5a891840218b43d79454e8db1b59157e151c15a692a23d0636f55d6 \
     --output "$review_dir/$copy.html" > "$review_dir/$copy.log"
@@ -202,11 +230,12 @@ cmp "$review_dir/workspace.html" "$review_dir/repeat.html"
 sed '$d' "$review_dir/workspace.log" > "$review_dir/workspace.inventory"
 sed '$d' "$review_dir/repeat.log" > "$review_dir/repeat.inventory"
 cmp "$review_dir/workspace.inventory" "$review_dir/repeat.inventory"
-python -m scripts.check_workspace_inventory "$macro" "$local_run" "$review_dir/workspace.html"
-find "$macro" "$local_run" -type f -exec shasum -a 256 {} + | sort > "$review_dir/after"
+python -m scripts.check_workspace_inventory "$MACRO_CONTROL" "$LOCAL_CONTROL" "$review_dir/workspace.html"
+find "$MACRO_ARCHIVE" "$MACRO_CONTROL" "$LOCAL_CONTROL" -type f -exec shasum -a 256 {} + | LC_ALL=C sort > "$review_dir/after"
 cmp "$review_dir/before" "$review_dir/after"
 git diff --exit-code HEAD
+du -h "$review_dir/workspace.html"
 open "$review_dir/workspace.html"
 ```
 
-Record head, tree, build time, file size, load responsiveness, model counts and any browser skips. Confirm 139 Local ZIPs, 109 current, 30 without current classification and parity across 13,504 assignments. Inspect DC, Anaheim, Big Stone Gap, Franklin City County VA, 20019, 20020 and 20027 using real statuses. Verify 227 current Macro classifications and 28 partial indicators, including Franklin and 27 CBSAs. The frozen checker compares these observations only in acceptance mode. Verify that the partial filter, watchlist, comparison and briefing labels match and that ZIP counts use Local configuration. Check effective weights and the Franklin audit before accepting. Check parent links, cutoff, manifest IDs and numerical fidelity. Record absent states. No publication or activation is authorized.
+Repeat the [v0.2 driver alignment checks](#v02-workspace-review). Record head, tree, build time, file size, load responsiveness, model counts and any browser skips. Confirm 139 Local ZIPs, 109 current, 30 without current classification and parity across 13,504 assignments. Inspect DC, Anaheim, Big Stone Gap, Franklin City County VA, 20019, 20020 and 20027 using real statuses. Verify 227 current Macro classifications and 28 partial indicators, including Franklin and 27 CBSAs. The frozen checker compares these observations only in acceptance mode. Verify that the partial filter, watchlist, comparison and briefing labels match and that ZIP counts use Local configuration. Check effective weights and the Franklin audit before accepting. Check parent links, cutoff, manifest IDs and numerical fidelity. Record absent states. No publication or activation is authorized.

@@ -311,7 +311,7 @@ L-P3A architecture discovery and L-P3B product design are closed. The [shared vi
 
 1. **L-P3C.1 Shared visualization foundation** accepted offline. See [Mac-local acceptance](contracts/shared_visualization.md#l-p3c1-implementation-acceptance).
 2. **L-P3C.2 Core market briefing** accepted offline in [PR #336](https://github.com/chineduezebuiroh/realestate-intel/pull/336). [Final Mac gate passed](contracts/shared_visualization.md#l-p3c2-final-acceptance) with 76 regression tests, both smokes, exact numerical parity, approved real-data visuals and a verified merge tree.
-3. **L-P3C.3 Navigation and discovery**. [Frozen Macro resolver accepted](contracts/shared_visualization.md#frozen-macro-resolver-acceptance) on 19ea4fc. Final presentation review is pending. See [workspace and acceptance gates](contracts/shared_visualization.md#l-p3c3-offline-navigation-review).
+3. **L-P3C.3 Navigation and discovery**. [Frozen Macro resolver accepted](contracts/shared_visualization.md#frozen-macro-resolver-acceptance) on 19ea4fc. The [v0.2 review record](contracts/shared_visualization.md#v02-workspace-review) separates the tested Mac pass from pending layout acceptance. See [workspace and acceptance gates](contracts/shared_visualization.md#l-p3c3-offline-navigation-review).
 4. **L-P3C.4 Evidence and supplementary views**. Investigate hierarchical signed axis → dimension → metric → feature contributions. Default expandable metric-level feature drilldowns to collapsed. Separate scores, configured weights, effective weights and weighted contributions by level. Keep numerical audit tables secondary. Use persisted lineage where available without independent scoring.
 5. **L-P3D Visualization acceptance**
 6. **L-P4 End-to-end acceptance**
@@ -337,7 +337,31 @@ The intended architecture has three complementary layers at both Macro and Local
 
 These layers are future direction, not a claim that all capabilities are implemented. Geographic relationships must not automatically inherit numeric values from a parent geography.
 
-Anticipated development areas include:
+### Product milestones and refresh dependencies
+
+Product versions describe user capabilities. Engineering phases and their acceptance gates still govern delivery.
+
+| Version | Capability | Evidence and status |
+| --- | --- | --- |
+| v0.1 | Individual market briefing | L-P3C.2 accepted offline |
+| v0.2 | Integrated Macro/Local workspace | L-P3C.3 automated Mac pass and favorable founder review on 6a02160. Revised table layout awaits repeat acceptance |
+| v0.3 | Analytical evolution and structural–cyclical opportunity intelligence | Research proposal only |
+| v0.4 | Forecasts and projected opportunity transitions | Proposal contingent on historical validation |
+
+**Before refresh.** Finish the frozen v0.2 gate on the exact revised head, including numerical parity, deterministic builds, immutable inputs, browser review and founder confirmation. Retain the ordered C.4 evidence work, L-P3D visualization acceptance and L-P4 end-to-end acceptance above. Moving an outstanding gate behind refresh requires an explicit sequencing decision. Confirm the applicable source, vintage, mapping, configuration, artifact and operational approvals before any live action. Preserve the August baseline and run the next authorized refresh with unchanged methodology. Record run, data and configuration identities for the refreshed research control.
+
+**After refresh.** Compare the refreshed control with frozen August before testing alternatives. Broader historical reconstruction, engine validation, calibration, CBSA coverage investigation and the studies below can follow the unchanged run. Preserve point-in-time input checks for the run itself. Resolve historical integrity and validation prerequisites before drawing research conclusions. Publication, registration, activation and hosted execution retain their own gates and receive no approval here.
+
+#### v0.3 research hypotheses
+
+- **Simpler cyclical evidence.** Test removing Affordability and Permit Intensity separately and together from cyclical scoring while retaining both as contextual evidence. Compare interpretability, structural separation, stability, coverage and transition performance with unchanged v0.2 on matched vintages and markets. Report deterioration as well as gains by market and period. Leave replacement weights open.
+- **Permits and inventory.** Keep the existing property types and permit series. Compare permits at month t with active inventory at t + k for every integer k from −24 through +24. Positive k means permits lead, negative means inventory leads and zero is contemporaneous. Control for seasonality, trends and serial dependence. Report paired sample sizes by lag, uncertainty accounting for multiple lag tests, market heterogeneity and stability over historical windows. Select candidates on training data and validate on held-out periods. Prefer a common lag only if supported. Assess redundancy and double counting. Consider contemporaneous or lagged scoring, or forward-looking context alone. Admit inconclusive findings and infer no causality.
+- **Structural Market Profile.** Test an independent engine using population, household income and GDP. Compare level and change definitions, within-market historical normalization, metric scores and governed aggregation to a candidate [−1, +1] scale. Evaluate normalization stability, reporting frequency, revisions, freshness and geographic availability. Leave missing evidence unavailable. Never substitute zero or parent values.
+- **Position matrix.** Evaluate C = (Demand + Supply) / 2. With equally scaled axes, signed perpendicular distance from the 135°/315° boundary along 45°/225° is (Demand + Supply) / √2. Dividing by √2 normalizes the extremes of the [−1, +1]² domain at (±1, ±1). Verify axis orientation, economic meaning, normalization and information lost when different regimes project to the same position. Preserve the full classification and coordinates. Only after separate validation and acceptance of both scores, test a separate 2×2 discovery matrix of structural and cyclical positions. Keep the direction framework below distinct. No opportunity flags or investment recommendations are authorized.
+
+#### v0.4 forecasting proposal
+
+Cap initial forecasts at 12 months, with 12 monthly, four quarterly or one annual period. Compare current and projected structural–cyclical profiles. Test observed permits as an inventory predictor only with evidence available at forecast origin. Reconstruct point-in-time vintages, releases and revisions and require rolling historical holdouts against simple baselines before use. Evaluate meaningful boundary crossings, transition magnitude, persistence and uncertainty, including false crossings and interval coverage.
 
 ## Regime Intelligence
 

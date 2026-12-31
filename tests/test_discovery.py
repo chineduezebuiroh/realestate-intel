@@ -71,6 +71,37 @@ def test_offline_browser(tmp_path, macro_run, local_run):
                 page.reload()
                 fits(selector)
 
+            def check_driver_alignment():
+                axes = page.locator("#page details.axis")
+                assert axes.count() == 2
+                for axis in axes.all():
+                    axis.locator("summary").click()
+                    assert not axis.locator("table").is_visible()
+                    axis.locator("summary").click()
+                    assert axis.locator(".metric").first.is_visible()
+                for exact in (False, True):
+                    page.locator("#precision").set_checked(exact)
+                    fits("#page .axis table")
+                    layouts = axes.evaluate_all("""axes => axes.map(axis => {
+                        const box = axis.querySelector('.scroll');
+                        const rows = [...axis.querySelectorAll('tr')];
+                        return {
+                            scroll: box.scrollWidth > box.clientWidth,
+                            clipped: rows.some(row => [...row.cells].some(c => c.scrollWidth > c.clientWidth)),
+                            bounds: rows.map(row => [...row.cells].map(cell => {
+                                const {left, right} = cell.getBoundingClientRect();
+                                return [left, right];
+                            }))
+                        };
+                    })""")
+                    reference = layouts[0]["bounds"][0]
+                    assert len(reference) == 5
+                    for layout in layouts:
+                        assert not layout["clipped"]
+                        assert layout["scroll"] == (width == 390 or exact)
+                        assert all(row == reference for row in layout["bounds"])
+                page.uncheck("#precision")
+
             direct("home", "#home")
             page.evaluate('document.querySelectorAll("#geography, #tree details").forEach(d => d.open=true)')
             links = page.locator("#tree a").evaluate_all("links => links.map(a => a.hash.slice(1))")
@@ -91,6 +122,7 @@ def test_offline_browser(tmp_path, macro_run, local_run):
             assert "No evidence through cutoff" in page.inner_text("#comparison")
             assert page.inner_text("#comparison .completeness") == "Evidence unavailable"
             direct(dc, "#context")
+            check_driver_alignment()
             assert page.get_attribute("#context button", "aria-pressed") == "false"
             page.click("#context button")
             assert page.inner_text("#page .completeness") == "Partial evidence"
@@ -108,6 +140,7 @@ def test_offline_browser(tmp_path, macro_run, local_run):
             page.select_option("#level", "ZIP")
             page.select_option("#status", STATUS["current"])
             page.click("#results a")
+            check_driver_alignment()
             assert page.inner_text("#page .completeness") == "Complete evidence"
             page.click("#context > a")
             fits("#comparison .market")
