@@ -110,23 +110,30 @@ def run(*, api: GitHubAPI, branch: str, workspace: Path, git_sha: str,
             expected_serving=plan["expected_serving"],serving_artifact_id=plan["serving_artifact_id"])
         if changed: cas._write(updated,catalog_oid,f"Advance serving promotion {plan['promotion_id']}")
         durable,_=cas.read()
-        if durable["accepted"].get("serving_market")!=plan["serving_artifact_id"]: raise PublicationError("serving accepted transition did not persist")
-        _post_validate_serving(api,records[0],workspace/"post-transition-proof")
+        if durable["accepted"] != updated["accepted"]:
+            raise PublicationError("serving accepted transition did not persist")
+        targets = [r for r in durable["immutable_records"]
+                   if r["object_type"] == "serving_market" and r["object_id"] == plan["serving_artifact_id"]]
+        if targets != records:
+            raise PublicationError("serving publication changed during transition")
+        _post_validate_serving(api, targets[0], workspace/"post-transition-proof")
         return {"canonical_artifact_id":canonical_id,"serving_artifact_id":plan["serving_artifact_id"],
             "promotion_id":plan["promotion_id"],"live_promotion_performed":True,
             "accepted_transition_changed":changed,"post_transition_validation":"passed",
             "provider_discovery_performed":False,"acquisition_performed":False}
     matches=[r for r in catalog["immutable_records"] if r["object_type"]=="canonical_market" and r["object_id"]==canonical_id]
     if len(matches)!=1: raise PublicationError("accepted canonical artifact does not resolve once")
+    if local_cycle is not None:
+        from jobs.monthly_refresh.local import cycle_month
+        month = cycle_month(catalog, local_cycle, canonical_id)
     canonical_record=matches[0]; extracted=_extract_exact(api,canonical_record,workspace)
     manifest=json.loads((extracted/"canonical-market.json").read_text())
     if manifest["market_artifact_id"]!=canonical_id or sha256_file(extracted/"market.duckdb")!=manifest["database_sha256"]:
         raise PublicationError("accepted canonical materialization identity mismatch")
     serving_db=build_candidate(extracted/"market.duckdb",workspace/"market_serving.duckdb")
     validation=validate_snapshot_path(serving_db)
-    if local_cycle:
-        from jobs.monthly_refresh.local import cycle_month
-        validation["reporting_month"] = cycle_month(catalog, local_cycle, canonical_id)
+    if local_cycle is not None:
+        validation["reporting_month"] = month
         validation["cycle_id"] = local_cycle
     serving=create_serving_manifest(workspace/"serving-market.json",database_path=serving_db,
         canonical_market_artifact_id=canonical_id,canonical_database_sha256=manifest["database_sha256"],
@@ -140,6 +147,10 @@ def run(*, api: GitHubAPI, branch: str, workspace: Path, git_sha: str,
     current,_=cas.read()
     if current["accepted"].get("canonical_market")!=canonical_id:
         raise IdentityCollisionError("accepted canonical changed during serving preparation")
+    if current["accepted"].get("serving_market") != catalog["accepted"].get("serving_market"):
+        raise IdentityCollisionError("accepted serving changed during preparation")
+    if local_cycle is not None:
+        cycle_month(current, local_cycle, canonical_id)
     plan=create_serving_plan(canonical_id=canonical_id,canonical_hash=canonical_record["artifact_content_hash"],
         expected_serving=catalog["accepted"].get("serving_market"),serving_id=record["object_id"],
         serving_hash=record["artifact_content_hash"])
