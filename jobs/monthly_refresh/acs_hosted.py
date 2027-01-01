@@ -53,8 +53,82 @@ def execute_product(*, source_id: str, mode: str, cycle_id: str, workspace: Path
         source_id=source_id, required_members={"snapshot"}, discover_and_retrieve=discovery, execute=execution)
 
 
+def reuse_governed(args, api, results, policy):
+    """A monthly check can only reference an already governed acquisition."""
+    from core.source_artifacts.github_release import GitHubReleaseArtifactResolver
+    from core.source_artifacts.validation import validate_artifact
+    from jobs.monthly_refresh.acs_family_resolution import _identity
+    from jobs.monthly_refresh.acs_history import verify_inventory
+    from jobs.monthly_refresh.acs_monthly import discover_vintages
+    from jobs.monthly_refresh.acs_scope import ACSGovernance
+    from jobs.monthly_refresh.source_inputs import provider_pin, validate_pin
+
+    if args.branch != "main":
+        raise ValueError("ACS monthly reuse requires main")
+    source = args.source_id
+    governance = ACSGovernance.load_production(api.repository, api.token)
+    state = governance.current_state(source)
+    if not state:
+        raise ValueError("missing ACS historical state")
+    verify_inventory(state["inventory"], governance, Path("."))
+    member = state["inventory"]["parents"][-1]
+    commit = governance.production_snapshot()["commit"]
+    catalog, _ = GitHubCatalogCAS(api, CATALOG_PATH, commit).read()
+    matches = [r for r in catalog["immutable_records"] if r["object_id"] == member["artifact_id"]]
+    if len(matches) != 1 or any(member[k] != v for k, v in _identity(matches[0], source).items()):
+        raise ValueError("ACS acquisition catalog binding mismatch")
+    item = matches[0]
+    resolver = GitHubReleaseArtifactResolver(catalog, api, args.workspace)
+    path = resolver.resolve(item["logical_artifact_uri"])
+    manifest = validate_artifact(path, expected_source_id=source)["manifest"]
+    lineage = manifest.get("raw_source_lineage") or {}
+    if not lineage.get("cycle_id") or not lineage.get("provider_pin"):
+        raise ValueError("ACS acquisition lacks original normalized input evidence")
+    original = validate_pin(lineage["provider_pin"], source_id=source, cycle_id=lineage["cycle_id"],
+                            required_members={"snapshot"})
+    release = f"{PRODUCTS[source]}:{member['vintage']}"
+    if (original["provider_release_id"] != release or item["metadata"]["provider_release_id"] != release
+            or manifest["provider_release_id"] != release or manifest["artifact_id"] != member["artifact_id"]
+            or manifest["data_sha256"] != member["data_sha256"]
+            or manifest["artifact_content_hash"] != member["artifact_content_hash"]):
+        raise ValueError("ACS acquisition release or package mismatch")
+    accepted = catalog["accepted"]["source"]["acs"]
+    logical = resolver.resolve(f"artifact://source/acs/{accepted}")
+    previous = validate_artifact(logical, expected_source_id="acs")["manifest"]
+    if previous["artifact_id"] != accepted:
+        raise ValueError("accepted logical ACS identity mismatch")
+    prior = previous["acs_historical_family"]["historical_states"][source]["inventory"]["parents"][-1]
+    # Preserve the original snapshot commitment and retrieval time. Never label
+    # a new cycle check as a fresh observation retrieval.
+    snapshot = {**original["members"]["snapshot"], "governed_reuse": {
+        "state_id": state["state_id"], "acquisition": member, "original_pin_id": original["pin_id"]}}
+    expected = provider_pin(cycle_id=args.cycle_id, source_id=source, provider_release_id=release,
+                            members={"snapshot": snapshot})
+
+    def discover():
+        if max(discover_vintages(source)) != member["vintage"]:
+            raise ValueError("ACS release differs from installed vintage; annual review required")
+        governance.current_commit(api.repository)
+        return expected
+
+    def execute(pin):
+        if pin != expected:
+            raise ValueError("ACS reuse pin no longer matches current inventory")
+        governance.current_commit(api.repository)
+        result = publication_result(item=item, source_id=source, cycle_id=args.cycle_id)
+        result.update(source_change_detected=prior != member, prior_artifact_id=prior["artifact_id"])
+        if args.mode != "replay":
+            results.put(governed_record(result, policy, catalog))
+        return result
+
+    return discover_persist_execute(mode=args.mode, store=GitHubPinStore(api, args.branch),
+        cycle_id=args.cycle_id, source_id=source, required_members={"snapshot"},
+        discover_and_retrieve=discover, execute=execute)
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(); parser.add_argument("--source-id", choices=sorted(PRODUCTS), required=True)
+    parser.add_argument("--governed-reuse", action="store_true")
     parser.add_argument("--mode", choices=("normal", "resume", "replay"), required=True)
     parser.add_argument("--cycle-id", required=True); parser.add_argument("--repository", required=True)
     parser.add_argument("--branch", required=True); parser.add_argument("--workspace", type=Path, required=True)
@@ -62,6 +136,12 @@ def main() -> int:
     api = GitHubAPI(args.repository, os.environ.get("GITHUB_TOKEN", "")); cas = GitHubCatalogCAS(api, CATALOG_PATH, args.branch)
     policy = json.loads(Path("config/monthly_refresh_policy.json").read_text())
     results = GitHubCycleResultStore(api, args.branch)
+    if args.governed_reuse:
+        result = reuse_governed(args, api, results, policy)
+        write_canonical_json(args.output, result)
+        print(json.dumps(result, sort_keys=True))
+        return 0
+
     def publish(path: Path, source: str) -> Mapping[str, Any]:
         return publish_candidate(artifact=path, source_id=source, api=api, cas=cas,
             workspace=args.workspace / "publication", git_sha=os.environ.get("GITHUB_SHA", "unknown"),

@@ -10,6 +10,7 @@ import json
 import re
 from copy import deepcopy
 from pathlib import Path
+from contextvars import ContextVar
 from weakref import WeakKeyDictionary, WeakSet
 
 from core.source_artifacts.github_release import GitHubAPI as _ProductionAPI
@@ -21,6 +22,7 @@ SCOPE_VERSION = "acs_historical_scope_authority_v1"
 GAP_VERSION = "acs_governed_gap_evidence_v1"
 REGISTRY_PATH = "config/acs_historical_governance.json"
 _TOKEN = object()
+_COMPATIBILITY_REPLAY = ContextVar("acs_compatibility_replay", default=None)
 _PRODUCTION = WeakKeyDictionary()
 _HISTORICAL = WeakSet()
 _READERS = WeakKeyDictionary()
@@ -113,6 +115,19 @@ class ACSGovernance:
         self.require_production(_recovery=True)
         return deepcopy(_PRODUCTION[self])
 
+    def require_plan_snapshot(self, snapshot: dict) -> None:
+        """Plan storage advances main. Verify its original commit and require unchanged authority."""
+        self.require_production()
+        current = self.production_snapshot()
+        if snapshot == current:
+            return
+        if not isinstance(snapshot, dict) or snapshot.get("registry_sha256") != current["registry_sha256"]:
+            raise ValueError("ACS attestation governance snapshot mismatch")
+        # Verify repository, ancestry and exact pinned bytes. Never use a recovery
+        # snapshot as write authority or substitute it for current reconstruction.
+        ACSGovernance.load_production(current["repository"], _READERS[self].token, snapshot=snapshot)
+        self.current_commit(current["repository"])
+
     def _validate_states(self) -> None:
         states = self._registry.get("states", {})
         pointers = self._registry.get("current_state", {})
@@ -151,8 +166,13 @@ class ACSGovernance:
                     raise ValueError("current ACS pointer is stale or violates immutable history retention")
 
     def scope(self, source: str, authority_id: str, root: Path) -> dict:
+        if self._registry.get("current_scope", {}).get(source) != authority_id and _COMPATIBILITY_REPLAY.get() is self:
+            return self.compatibility_scope(source, authority_id, root)
         if source not in PRODUCTS or self._registry.get("current_scope", {}).get(source) != authority_id:
             raise ValueError("scope authority is absent, superseded or outdated")
+        return self._stored_scope(source, authority_id, root)
+
+    def _stored_scope(self, source, authority_id, root):
         authority = deepcopy(self._registry.get("scopes", {}).get(authority_id, {}))
         check_identity(SCOPE_VERSION, authority, "authority_id")
         if (authority.get("schema_version") != SCOPE_VERSION or authority.get("source_id") != source
@@ -181,6 +201,37 @@ class ACSGovernance:
         if (len(set(gap_years)) != len(gap_years) or set(gap_years) & set(available)
                 or set(available) | set(gap_years) != set(range(start, end + 1))):
             raise ValueError("scope does not exactly partition approved historical range")
+        return authority
+
+    def verify_original_compatibility(self, **inputs):
+        """Keep the hash-bound original consumer intact. Only it may read its ancestor scopes."""
+        from jobs.monthly_refresh.acs_2024_authorization import verify
+        self.require_production()
+        token = _COMPATIBILITY_REPLAY.set(self)
+        try:
+            return verify(governance=self, **inputs)
+        finally:
+            _COMPATIBILITY_REPLAY.reset(token)
+
+    def compatibility_scope(self, source, authority_id, root):
+        """Only for replay of the retained authorization, never inventory selection."""
+        current = self._registry["current_scope"].get(source)
+        if not current:
+            raise ValueError("missing current scope")
+        authority = self._stored_scope(source, current, root)
+        while current != authority_id:
+            link = authority.get("annual_successor")
+            if not link:
+                raise ValueError("compatibility scope is not an ancestor")
+            prior = self._registry["states"][link["prior_state_id"]]["inventory"]
+            current = prior["authority_id"]
+            previous = self._stored_scope(source, current, root)
+            if (previous["historical_range"][1] + 1 != authority["historical_range"][1]
+                    or previous["expected_available_vintages"] != authority["expected_available_vintages"][:-1]
+                    or previous["governed_gaps"] != authority["governed_gaps"]
+                    or previous["approval_provenance"] != authority["approval_provenance"]):
+                raise ValueError("incompatible scope ancestry")
+            authority = previous
         return authority
 
     def compatibility_authorization(self, authorization_id: str) -> dict:

@@ -9,6 +9,7 @@ import json
 from pathlib import Path
 import shutil
 import socket
+import subprocess
 import tarfile
 
 import pandas as pd
@@ -52,7 +53,8 @@ def retained(tmp_path, monkeypatch, source):
     root = tmp_path / 'repo'
     root.mkdir()
     # git show/ancestry remain real and read-only, with no production authority.
-    (root / '.git').write_text('gitdir: ' + str(ROOT / '.git') + '\n')
+    gitdir = subprocess.check_output(['git', '-C', str(ROOT), 'rev-parse', '--absolute-git-dir'], text=True)
+    (root / '.git').write_text('gitdir: ' + gitdir.strip() + '\n')
     copied = [*CONFIG_PATHS, 'config/artifact_catalog.json', compat.FAMILY,
               *compat.CODE, f'config/monthly_source_input_pins/{compat.CYCLE}/{source}.json',
               f'config/monthly_source_cycle_results/{compat.CYCLE}/{source}.json',
@@ -61,7 +63,11 @@ def retained(tmp_path, monkeypatch, source):
     for path in copied:
         target = root / path
         target.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copyfile(ROOT / path, target)
+        if path in compat.CODE:
+            # Reproduce the historical qualification before Local ZCTA support.
+            target.write_bytes(compat.git_bytes(ROOT, compat.BASE, path))
+        else:
+            shutil.copyfile(ROOT / path, target)
     frame, _, coverage = rows(source)
     pin = compat.read_json(root / f'config/monthly_source_input_pins/{compat.PUBLICATION_CYCLE}/{source}.json')
     artifact = tmp_path / 'fixture-artifact'
@@ -75,7 +81,8 @@ def retained(tmp_path, monkeypatch, source):
                         raw_source_lineage={'schema_version': 'census_acs_candidate_evidence_v1',
                             'cycle_id': compat.PUBLICATION_CYCLE, 'physical_source_id': source, 'provider_pin': pin, 'coverage': coverage},
                         config_hashes=original_configs, git_sha=compat.ORIGINAL_CODE)
-    cat = compat.read_json(root / 'config/artifact_catalog.json')
+    # Qualification predates the R3 correction. Keep the exact original family binding.
+    cat = json.loads(compat.git_bytes(ROOT, compat.BASE, 'config/artifact_catalog.json'))
     rec = next(r for r in cat['immutable_records'] if r['object_id'] == compat.ELIGIBLE[source][0])
     m['artifact_id'], m['artifact_content_hash'] = rec['object_id'], rec['artifact_content_hash']
     dump(artifact / 'manifest.json', m)
@@ -238,6 +245,15 @@ def test_configuration_incompatibility(retained, path):
     with (root / path).open('a') as stream:
         stream.write('\nconfiguration drift\n')
     assert run()['technical_reconciliation'] == 'failed'
+
+
+def test_later_zcta_code_cannot_inherit_original_qualification(retained):
+    root, _, _, _, run = retained
+    path = 'sources/census_acs/artifact.py'
+    (root / path).write_bytes(compat.git_bytes(ROOT, '7f4f4732dc7363c1d23796998d220727cf5b72a3', path))
+    report = run()
+    assert report['technical_reconciliation'] == 'failed'
+    assert report['failure']['predicate'] == 'code_semantics:' + path
 
 
 def test_original_provenance_and_current_code_drift(retained):
