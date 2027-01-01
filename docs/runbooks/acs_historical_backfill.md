@@ -133,11 +133,28 @@ under separate approval. The existing main authority, CAS, pin, immutable
 publication and result checks still apply. No downstream pointer is advanced.
 
 On interruption, reconcile inventory and any exact release before retry.
-Execution always reopens the durable asset, verifies the report and replays
-the original responses offline. It never needs the original Actions ZIP.
-If the authorization expires after pinning, reauthorize the **same** reviewed
-plan against the exact durable pin, unchanged review, adopted evidence and
-immutable archive. Only the same cycle's verified parent may be reconciled.
+First pin creation and snapshot restoration always require full replay from
+the immutable capture release. A finalized source release without registration
+still requires replay. Execution trusts the verified authorization for hosted
+provenance and independently checks the bytes it uses.
+
+Result-only recovery can proceed without the capture asset. Reauthorization
+and execution must resolve exactly one verified catalog parent for the same
+cycle and validate the immutable package against the exact plan and durable
+pin, including package digest, lineage, code, configuration and creation time.
+A mismatch stops recovery. This route can only persist the governed result.
+It cannot recreate a pin, publish a release or register a catalog record.
+
+If authorization expires after pinning, reauthorize the **same** reviewed
+plan against the durable pin, unchanged review and adopted evidence. The
+archive is still required unless the verified result-only path applies.
+Each write fence reads the current main review and rechecks repository
+authority and inventory. These mutable approvals can be withdrawn even
+though the verified input bytes are fixed. Release creation, upload and
+finalization each have a separate check. GitHub cannot atomically couple a
+Release request to a main ref check. If main changes during a request,
+reconcile any staged or finalized release before proceeding.
+
 If no pin exists and original hosted provenance cannot be verified, stop for
 review. A changed code identity or review requires new planning and explicit
 reconciliation of any earlier durable state. Never reuse a different cycle's pin.
@@ -321,7 +338,7 @@ the exact persisted bytes, not new compatible-looking provider values.
 | --- | --- |
 | Before durable pin | No candidate publication occurs. Retry original plan using only its authorized input mode and compare reviewed evidence. No artifact identity was published. |
 | Pin written, response lost | Resume reads the immutable pin, never rediscovering a newer vintage. Restore/retrieve exact original snapshot bytes. |
-| After pin, before release | Build with pin retrieval timestamp as `artifact_created_at`, reviewed code commit and bound configuration. Exact package bytes must match across retries. |
+| After pin, before release | Build with pinned materialization time for capture or retrieval time for live as `artifact_created_at`, reviewed code commit and bound configuration. Exact package bytes must match across retries. |
 | Release created, preparation response lost | Retry exact tag through the common publisher; never create an alternate identity to escape conflict. |
 | Partial upload or upload response lost | Download existing exact asset and compare SHA-256. Exact bytes reuse; incomplete/different bytes block recovery. Preserve remote release and compare original package/member hashes. |
 | Finalized release, no catalog | Retry identical package through common publisher; remote verification precedes catalog CAS. Finalized releases are not overwritten or deleted. |

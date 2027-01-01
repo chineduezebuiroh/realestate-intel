@@ -300,7 +300,33 @@ def verify_historical_pin(pin: Mapping, *, evidence: dict, source_id: str,
         raise ValueError("historical durable pin differs from exact reviewed snapshot evidence")
 
 
-def verify_capture_authority(api, plan, tip):
+def verified_publication(plan, existing, parent, existing_publication, stage, repository_root):
+    """Only this exact package can replace snapshot restoration for result recovery."""
+    source, cycle = plan["source_id"], existing["cycle_id"]
+    path, catalog = existing_publication(parent["logical_artifact_uri"])
+    manifest = validate_artifact(path, expected_source_id=source)["manifest"]
+    package = build_publication_package(path, stage / "verified-existing.tar")
+    matches = [r for r in catalog["immutable_records"] if r.get("object_type") == "source"
+               and r.get("object_id") == parent["artifact_id"]]
+    if (len(matches) != 1 or matches[0]["publication_state"] != "published_immutable_verified"
+            or matches[0]["logical_artifact_uri"] != parent["logical_artifact_uri"]
+            or matches[0]["artifact_content_hash"] != parent["artifact_content_hash"]
+            or manifest["artifact_uri"] != parent["logical_artifact_uri"]
+            or package["package_sha256"] != parent["package_sha256"]
+            or matches[0]["package_sha256"] != parent["package_sha256"]
+            or manifest["artifact_id"] != parent["artifact_id"]
+            or manifest["artifact_content_hash"] != parent["artifact_content_hash"]
+            or manifest.get("raw_source_lineage", {}).get("provider_pin") != existing
+            or manifest.get("raw_source_lineage", {}).get("cycle_id") != cycle
+            or manifest.get("git_sha") != plan["code_commit"]
+            or manifest.get("config_hashes") != governed_config_hashes(repository_root)
+            or manifest.get("artifact_created_at") != capture_input.creation_time(existing)):
+        raise ValueError("published historical recovery package contradicts durable plan/pin identity")
+    result = publication_result(item=matches[0], source_id=source, cycle_id=cycle)
+    return result, catalog
+
+
+def verify_capture_authority(api, plan, tip, *, inventory=None, existing_publication=None):
     """First authorization checks Actions. An exact durable pin attests prior acquisition."""
     capture_input.current_review(api, plan, tip)
     capture_input.verify_adoption(api, plan, tip)
@@ -313,6 +339,13 @@ def verify_capture_authority(api, plan, tip):
         validate_pin(pin, cycle_id=cycle, source_id=source, required_members={"snapshot"})
         verify_historical_pin(pin, source_id=source, vintage=year, cycle_id=cycle,
                               evidence=plan["entries"][0]["provider_evidence"], capture=plan["capture"])
+        if inventory is not None:
+            check_reconciliation(plan, inventory)
+            if inventory[0]["classification"] == "verified_existing_parent":
+                with tempfile.TemporaryDirectory() as td:
+                    verified_publication(plan, pin, inventory[0]["parents"][0], existing_publication,
+                                         Path(td), Path.cwd())
+                return True
     capture_input.replay(api, plan)
     return pin is not None
 
@@ -380,16 +413,6 @@ def execute_batch(*, plan: dict, authorization: dict, reviewed_plan_id: str, ide
            for e in plan["entries"]):
         raise ValueError("unresolved plan cannot execute")
     source = plan["source_id"]
-    if capture:
-        progress["boundary"] = "capture_verification"
-        if capture_api is None:
-            raise ValueError("capture requires durable release access")
-        acquire = capture_input.replay(capture_api, plan)
-
-        def retrieve_capture(pin, output):
-            acquire(source_id=pin["source_id"], vintage=plan["vintages"][0], output=output)
-
-        retrieve = retrieve_capture
     outputs = []
     for entry in plan["entries"]:
         progress.update(vintage=entry["vintage"], boundary="inventory")
@@ -421,27 +444,26 @@ def execute_batch(*, plan: dict, authorization: dict, reviewed_plan_id: str, ide
                 raise ValueError("published historical cycle has no durable pin; investigate authority")
             if existing_publication is not None:
                 parent = now["parents"][0]
-                path, catalog = existing_publication(parent["logical_artifact_uri"])
-                manifest = validate_artifact(path, expected_source_id=source)["manifest"]
-                package = build_publication_package(path, stage / "verified-existing.tar")
-                matches = [r for r in catalog["immutable_records"] if r.get("object_type") == "source"
-                           and r.get("object_id") == parent["artifact_id"]]
-                if (len(matches) != 1 or package["package_sha256"] != parent["package_sha256"]
-                        or matches[0]["package_sha256"] != parent["package_sha256"]
-                        or manifest["artifact_id"] != parent["artifact_id"]
-                        or manifest["artifact_content_hash"] != parent["artifact_content_hash"]
-                        or manifest.get("raw_source_lineage", {}).get("provider_pin") != existing
-                        or manifest.get("raw_source_lineage", {}).get("cycle_id") != cycle
-                        or manifest.get("git_sha") != plan["code_commit"]
-                        or manifest.get("config_hashes") != governed_config_hashes(repository_root)
-                        or manifest.get("artifact_created_at") != capture_input.creation_time(existing)):
-                    raise ValueError("published historical recovery package contradicts durable plan/pin identity")
-                result = publication_result(item=matches[0], source_id=source, cycle_id=cycle)
+                result, catalog = verified_publication(plan, existing, parent, existing_publication,
+                                                       stage, repository_root)
                 progress["boundary"] = "result_write"
                 record(result, catalog)
                 progress["completed_vintages"].append(year)
                 outputs.append({"result": result, "pin": existing, "reused_verified_package": True})
                 continue
+            if capture:
+                raise ValueError("capture recovery requires exact publication resolution")
+        if capture:
+            progress["boundary"] = "capture_verification"
+            if capture_api is None:
+                raise ValueError("capture requires durable release access")
+            acquire = capture_input.replay(capture_api, plan)
+
+            def retrieve_capture(pin, output):
+                acquire(source_id=pin["source_id"], vintage=plan["vintages"][0], output=output)
+
+            retrieve = retrieve_capture
+
         def scope_check():
             entries = current_inventory()
             try:
@@ -643,6 +665,21 @@ class PlanAuthority:
         if self.inventory_check is not None:
             check_reconciliation(self.plan, self.inventory_check(tip))
         return tip
+
+
+class FencedReleaseAPI:
+    """Check the current capture approval immediately before each Release mutation."""
+    def __init__(self, api, authority):
+        self.api, self.authority = api, authority
+        self.repository = api.repository
+
+    def request(self, method, url, **kwargs):
+        if method != "GET":
+            self.authority.current_commit(self.repository)
+        return self.api.request(method, url, **kwargs)
+
+    def download_asset(self, asset_id, destination):
+        return self.api.download_asset(asset_id, destination)
 
 
 class FencedPhysicalCatalog:
@@ -862,12 +899,18 @@ def main() -> int:
         # The reviewed code commit must remain in main history. Exact file identity
         # permits durable pin/result commits without authorizing code changes.
         _code_authority(api, plan["code_commit"], sha)
+
+        def existing_publication(uri):
+            catalog, _ = cas.read()
+            directory = Path(tempfile.mkdtemp(dir=args.workspace))
+            path = GitHubReleaseArtifactResolver(catalog, api, directory).resolve(uri)
+            return path, catalog
+
         if args.action == "authorize":
-            pinned_capture = "capture" in plan and verify_capture_authority(api, plan, sha)
             current_entries = inventory(plan["source_id"], plan["vintages"])
-            if pinned_capture:
-                check_reconciliation(plan, current_entries)
-            else:
+            pinned_capture = "capture" in plan and verify_capture_authority(
+                api, plan, sha, inventory=current_entries, existing_publication=existing_publication)
+            if not pinned_capture:
                 for old, current_entry in zip(plan["entries"], current_entries):
                     if any(old.get(k) != current_entry.get(k) for k in
                            ("vintage", "classification", "parents", "approved_gap")):
@@ -888,7 +931,8 @@ def main() -> int:
             policy = read_json(root / "config/monthly_refresh_policy.json")
             def publish(path, source):
                 authority_check()
-                return exact_publish(artifact=path, source_id=source, api=api, cas=cas,
+                release_api = FencedReleaseAPI(api, authority) if "capture" in plan else api
+                return exact_publish(artifact=path, source_id=source, api=release_api, cas=cas,
                     workspace=args.workspace / "publication", git_sha=plan["code_commit"])
             def current():
                 authority_check()
@@ -896,11 +940,6 @@ def main() -> int:
             def record(result, catalog):
                 authority_check()
                 return results.put(governed_record(result, policy, catalog))
-            def existing_publication(uri):
-                catalog, _ = cas.read()
-                directory = Path(tempfile.mkdtemp(dir=args.workspace))
-                path = GitHubReleaseArtifactResolver(catalog, api, directory).resolve(uri)
-                return path, catalog
             def retrieve_pinned_snapshot(pin, output):
                 year = int(pin["provider_release_id"].rsplit(":", 1)[1])
                 return acquire_historical_snapshot(source_id=pin["source_id"], vintage=year, output=output)

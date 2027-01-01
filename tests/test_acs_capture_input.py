@@ -2,6 +2,7 @@
 import base64
 import copy
 import json
+from pathlib import Path
 
 import pytest
 import requests
@@ -87,9 +88,11 @@ def test_exact_annual_capture_and_pin_recovery(tmp_path, monkeypatch, source):
     capture.current_review(api, h.plan, "tip")
     api.calls.clear()
     pointers = copy.deepcopy(h.api.catalog["accepted"])
-    h.result_failure = True
-    with pytest.raises(PublicationError, match="fixture result"):
+    # A finalized release alone cannot establish a cataloged parent.
+    h.api.fail_at = "finalize"
+    with pytest.raises(PublicationError, match="fixture finalize"):
         h.execute(capture_api=api)
+    assert not h.api.catalog["immutable_records"]
     package = h.api.asset_bytes[22]
     original = api.data
     api.data = b""
@@ -177,7 +180,6 @@ def test_missing_response_never_an_omission(tmp_path, monkeypatch, member):
 def test_read_only_preflight_and_separate_authorization(tmp_path, monkeypatch):
     import subprocess
     import sys
-    from pathlib import Path
     from core.source_artifacts.catalog import empty_catalog
 
     h, api = setup_capture(tmp_path, monkeypatch)
@@ -248,3 +250,135 @@ def test_wrong_origin_in_rehashed_pin_stops_recovery(tmp_path, monkeypatch):
     with pytest.raises(ValueError, match="durable pin differs"):
         h.execute(capture_api=api)
     assert h.api.writes == writes
+
+
+def capture_fence(h, api, monkeypatch):
+    monkeypatch.setattr(backfill, "repository_identity", lambda root: IDENTITY)
+    monkeypatch.setattr(backfill, "_main_snapshot", lambda api: "a" * 40)
+    monkeypatch.setattr(backfill, "_authority_files", lambda *args: None)
+    monkeypatch.setattr(backfill, "_code_authority", lambda *args: None)
+    fence = backfill.PlanAuthority(api=api, plan=h.plan, root=h.root)
+    fence.current_commit(api.repository)
+    return fence
+
+
+def change_approval(api, change):
+    if change == "revoke":
+        api.review["freshness"]["eligible"] = False
+    else:
+        api.review["freshness"]["basis"] = "materially different correction review"
+
+
+@pytest.mark.parametrize("change", ["revoke", "replace"])
+def test_result_only_recovery_without_capture(tmp_path, monkeypatch, change):
+    from core.source_artifacts.github_release import GitHubReleaseArtifactResolver
+    from test_acs_backfill import FencedContentsAPI
+
+    h, api = setup_capture(tmp_path, monkeypatch)
+    h.result_failure = True
+    with pytest.raises(PublicationError, match="fixture result"):
+        h.execute(capture_api=api)
+    writes = list(h.api.writes)
+    api.calls.clear()
+    api.download_asset = forbidden
+    resolver = GitHubReleaseArtifactResolver(h.api.catalog, h.api, tmp_path / "recover")
+    inventory = backfill.reconcile(catalog=h.api.catalog, source_id=h.plan["source_id"],
+                                   vintages=[2019], resolve=resolver.resolve)
+    assert inventory[0]["classification"] == "verified_existing_parent"
+
+    def resolve(uri):
+        return resolver.resolve(uri), h.api.catalog
+
+    monkeypatch.setattr(backfill, "GitHubPinStore", lambda api, tip: h.pins)
+    assert backfill.verify_capture_authority(api, h.plan, "tip", inventory=inventory,
+                                             existing_publication=resolve)
+    args = dict(capture_api=api, current_inventory=lambda: inventory, existing_publication=resolve,
+                publish=forbidden)
+    altered = copy.deepcopy(inventory)
+    altered[0]["parents"][0]["package_sha256"] = "0" * 64
+    with pytest.raises(ValueError, match="contradicts"):
+        h.execute(**{**args, "current_inventory": lambda: altered})
+    with pytest.raises(ValueError, match="contradicts"):
+        backfill.verify_capture_authority(api, h.plan, "tip", inventory=altered,
+                                          existing_publication=resolve)
+    assert not h.results
+
+    # Change the approval after exact package resolution, just before result persistence.
+    fence = capture_fence(h, api, monkeypatch)
+    store_api = FencedContentsAPI()
+    results = backfill.FencedResultStore(store_api, fence)
+    original = copy.deepcopy(api.review)
+
+    def interrupted_record(result, catalog):
+        from jobs.monthly_refresh.cycle_results import governed_record
+        policy = backfill.read_json(Path("config/monthly_refresh_policy.json"))
+        change_approval(api, change)
+        results.put(governed_record(result, policy, catalog))
+
+    with pytest.raises(ValueError, match="capture review changed"):
+        h.execute(**args, record=interrupted_record)
+    assert not store_api.writes and not h.results
+    api.review = original
+    assert h.execute(**args)[0]["reused_verified_package"]
+    assert len(h.results) == 1 and h.api.writes == writes
+    assert "/releases/17" not in api.calls
+
+
+@pytest.mark.parametrize("change", ["revoke", "replace"])
+@pytest.mark.parametrize("boundary", ["pin", "draft", "upload", "finalize", "catalog", "result"])
+def test_review_fenced_at_each_write(tmp_path, monkeypatch, change, boundary):
+    from core.source_artifacts.github_release import GitHubCatalogCAS
+    from test_acs_backfill import FencedContentsAPI
+
+    h, api = setup_capture(tmp_path, monkeypatch)
+    fence = capture_fence(h, api, monkeypatch)
+    contents = FencedContentsAPI()
+    if boundary in ("draft", "upload", "finalize"):
+        count = ("draft", "upload", "finalize").index(boundary)
+        original = h.api.request
+
+        def request(method, url, **kwargs):
+            value = original(method, url, **kwargs)
+            if len(h.api.writes) == count:
+                change_approval(api, change)
+            return value
+
+        monkeypatch.setattr(h.api, "request", request)
+
+        def publish(path, source):
+            fence.current_commit(api.repository)
+            return backfill.exact_publish(artifact=path, source_id=source,
+                api=backfill.FencedReleaseAPI(h.api, fence),
+                cas=GitHubCatalogCAS(h.api, backfill.CATALOG_PATH, "main"),
+                workspace=tmp_path / "publication", git_sha=h.plan["code_commit"])
+
+        with pytest.raises(ValueError, match="capture review changed"):
+            h.execute(capture_api=api, publish=publish)
+        assert len(h.api.writes) == count and not h.results
+        return
+
+    receipts = []
+    from core.source_artifacts.github_release import GitHubReleaseArtifactPublisher
+    finalize = GitHubReleaseArtifactPublisher.finalize
+
+    def save_receipt(self, uri):
+        receipts.append(finalize(self, uri))
+        return receipts[-1]
+
+    monkeypatch.setattr(GitHubReleaseArtifactPublisher, "finalize", save_receipt)
+    published = h.execute(capture_api=api)[0]
+    if boundary == "pin":
+        store = backfill.FencedPinStore(contents, fence)
+        args = (published["pin"],)
+    elif boundary == "catalog":
+        from core.source_artifacts.catalog import empty_catalog
+        contents.objects[backfill.CATALOG_PATH] = empty_catalog()
+        store = backfill.FencedPhysicalCatalog(GitHubCatalogCAS(contents, backfill.CATALOG_PATH, "main"), fence)
+        args = (published["publication"]["record"], receipts[0])
+    else:
+        store = backfill.FencedResultStore(contents, fence)
+        args = (h.results[0],)
+    change_approval(api, change)
+    with pytest.raises(ValueError, match="capture review changed"):
+        (store.add if boundary == "catalog" else store.put)(*args)
+    assert not contents.writes
