@@ -245,10 +245,15 @@ def lifecycle(publication_fixture, tmp_path, monkeypatch):
     spec, fixture_gov, original_directory, bundle = publication_fixture
     directory = tmp_path/'phase1'
     shutil.copytree(original_directory, directory)
-    registry = pub.read(ROOT/'config/acs_historical_governance.json')
+    # Reproduce the pre-installation authority. Current main already has physical states.
+    original_registry = tmp_path / 'pre-installation-registry.json'
+    original_registry.write_bytes(boot.compatibility.qualification.git_bytes(
+        ROOT, '348d312d3eb3da03065a8e4c38fd3082523afaa9', 'config/acs_historical_governance.json'))
+    registry = pub.read(original_registry)
+    assert sha256_json(registry) == pub.REGISTRY
     catalog = tmp_path/'original-catalog.json'; catalog.write_bytes(canonical_json_bytes(empty_catalog()))
     spec = deepcopy(spec); spec['catalog'] = str(catalog)
-    spec['governance'] = str(ROOT/'config/acs_historical_governance.json'); spec['scope_authorities'] = registry['current_scope']
+    spec['governance'] = str(original_registry); spec['scope_authorities'] = registry['current_scope']
     bundle = deepcopy(bundle); bundle.update(namespace='production', input_sha256=sha256_json(spec))
     commit = subprocess.check_output(['git','rev-parse','HEAD'], text=True).strip()
     baseline_commit = 'a'*40

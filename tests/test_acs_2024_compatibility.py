@@ -9,6 +9,7 @@ import json
 from pathlib import Path
 import shutil
 import socket
+import subprocess
 import tarfile
 
 import pandas as pd
@@ -52,7 +53,8 @@ def retained(tmp_path, monkeypatch, source):
     root = tmp_path / 'repo'
     root.mkdir()
     # git show/ancestry remain real and read-only, with no production authority.
-    (root / '.git').write_text('gitdir: ' + str(ROOT / '.git') + '\n')
+    gitdir = subprocess.check_output(['git', '-C', str(ROOT), 'rev-parse', '--absolute-git-dir'], text=True)
+    (root / '.git').write_text('gitdir: ' + gitdir.strip() + '\n')
     copied = [*CONFIG_PATHS, 'config/artifact_catalog.json', compat.FAMILY,
               *compat.CODE, f'config/monthly_source_input_pins/{compat.CYCLE}/{source}.json',
               f'config/monthly_source_cycle_results/{compat.CYCLE}/{source}.json',

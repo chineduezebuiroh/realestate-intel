@@ -256,3 +256,31 @@ def test_live_scope_check_uses_existing_production_loader(monkeypatch, attack):
         assert result['governance_snapshot']['repository'] == auth.REPOSITORY
     else:
         with pytest.raises((ValueError, OSError)): auth.check_current_proposal(record, ROOT, 'fixture')
+
+
+def test_original_consumer_after_annual_scope_advance(authorized):
+    from jobs.monthly_refresh import acs_history as history
+    from jobs.monthly_refresh.acs_scope import SCOPE_VERSION
+
+    reg, record, _, reports, paths, _ = authorized
+    for source in reports:
+        old = reg["scopes"][reg["current_scope"][source]]
+        parent = {"source_id": source, "vintage": 2024}
+        prior = identify(history.STATE_VERSION, dict(schema_version=history.STATE_VERSION,
+                         inventory=history.inventory(authority=old, parents=[parent])), "state_id")
+        reg["states"][prior["state_id"]] = prior
+        new = identify(SCOPE_VERSION, {**old, "annual_successor": {"prior_state_id": prior["state_id"]},
+                       "historical_range": [2024, 2025], "expected_available_vintages": [2024, 2025]}, "authority_id")
+        reg["scopes"][new["authority_id"]] = new
+        reg["current_scope"][source] = new["authority_id"]
+        state = identify(history.STATE_VERSION, dict(schema_version=history.STATE_VERSION,
+                         inventory=history.inventory(authority=new, parents=[parent, dict(parent, vintage=2025)])),
+                         "state_id")
+        reg["states"][state["state_id"]] = state
+        reg["current_state"][source] = state["state_id"]
+    gov = ACSGovernance.load_production(auth.REPOSITORY, "fixture")
+    result = gov.verify_original_compatibility(authorization_id=record["authorization_id"], reports=paths,
+              packages={s: ROOT / (s + ".tar") for s in reports}, catalog=ROOT / "catalog.json", root=ROOT)
+    assert result["authorization_id"] == record["authorization_id"]
+    with pytest.raises(ValueError, match="superseded"):
+        gov.scope(source, old["authority_id"], ROOT)

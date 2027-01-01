@@ -23,7 +23,14 @@ def artifacts():
 
 
 def test_only_compatibility_fields_added_to_audited_registry():
-    registry, audits = artifacts()
+    current, audits = artifacts()
+    # Verify the original installation delta and its retention across later state installs.
+    registry = json.loads(auth.qualification.git_bytes(
+        ROOT, '348d312d3eb3da03065a8e4c38fd3082523afaa9', 'config/acs_historical_governance.json'))
+    for field in ('compatibility_authorizations', 'current_compatibility_authorization'):
+        assert current[field] == registry[field]
+    for key, scope in registry['scopes'].items():
+        assert current['scopes'][key] == scope
     baseline = {k: v for k, v in registry.items() if k not in (
         'compatibility_authorizations', 'current_compatibility_authorization')}
     for audit in audits:
