@@ -86,6 +86,7 @@ def test_exact_annual_capture_and_pin_recovery(tmp_path, monkeypatch, source):
     capture.verify_hosted(api, review)
     capture.current_review(api, h.plan, "tip")
     api.calls.clear()
+    pointers = copy.deepcopy(h.api.catalog["accepted"])
     h.result_failure = True
     with pytest.raises(PublicationError, match="fixture result"):
         h.execute(capture_api=api)
@@ -105,6 +106,7 @@ def test_exact_annual_capture_and_pin_recovery(tmp_path, monkeypatch, source):
     assert origin["started_at"] == review["started_at"]
     assert origin["materialized_at"] == result["candidate"]["manifest"]["artifact_created_at"]
     assert result["result"]["accepted_pointer_changed"] is False
+    assert h.api.catalog["accepted"] == pointers
     assert len(h.api.catalog["immutable_records"]) == len(h.results) == 1
     monkeypatch.setattr(backfill, "GitHubPinStore", lambda api, tip: h.pins)
     assert backfill.verify_capture_authority(api, h.plan, "tip")
@@ -220,3 +222,29 @@ def test_read_only_preflight_and_separate_authorization(tmp_path, monkeypatch):
     assert api.calls.count("/releases/17") == 2
     assert api.calls.count("/actions/jobs/16") == 2
     assert not h.api.writes
+
+
+def test_prior_approval_cannot_follow_review_edits(tmp_path, monkeypatch):
+    h, api = setup_capture(tmp_path, monkeypatch)
+    previous = auth(h.plan)
+    h.plan["capture"]["freshness"]["basis"] = "updated review"
+    del h.plan["plan_id"]
+    h.plan = backfill._identified(backfill.PLAN_VERSION, h.plan, "plan_id")
+    with pytest.raises(ValueError, match="exact plan-bound authorization"):
+        h.execute(capture_api=api, authorization=previous)
+    assert not api.calls and not h.api.writes
+
+
+def test_wrong_origin_in_rehashed_pin_stops_recovery(tmp_path, monkeypatch):
+    from jobs.monthly_refresh.source_inputs import provider_pin
+    h, api = setup_capture(tmp_path, monkeypatch)
+    pin = h.execute(capture_api=api)[0]["pin"]
+    members = copy.deepcopy(pin["members"])
+    members["snapshot"]["evidence"]["capture_origin"]["archive_sha256"] = "0" * 64
+    altered = provider_pin(cycle_id=pin["cycle_id"], source_id=pin["source_id"],
+                           provider_release_id=pin["provider_release_id"], members=members)
+    monkeypatch.setattr(h.pins, "get", lambda *args: altered)
+    writes = list(h.api.writes)
+    with pytest.raises(ValueError, match="durable pin differs"):
+        h.execute(capture_api=api)
+    assert h.api.writes == writes
