@@ -5,6 +5,7 @@ on:
       source_id: {required: true, type: string}
       cycle_id: {required: true, type: string}
       invocation_mode: {required: true, type: string}
+      governed_reuse: {type: boolean, default: false}
     secrets:
       CENSUS_API_KEY: {required: true}
     outputs:
@@ -45,7 +46,7 @@ jobs:
           GITHUB_TOKEN: '${{ github.token }}'
           CENSUS_API_KEY: '${{ secrets.CENSUS_API_KEY }}'
         run: |
-          python -m jobs.monthly_refresh.acs_hosted \
+          python -m jobs.monthly_refresh.acs_hosted ${{ inputs.governed_reuse && '--governed-reuse' || '' }} \
             --source-id '${{ inputs.source_id }}' --cycle-id '${{ inputs.cycle_id }}' \
             --mode '${{ inputs.invocation_mode }}' --repository "$GITHUB_REPOSITORY" \
             --branch "$DURABLE_AUTHORITY_BRANCH" --workspace "$RUNNER_TEMP/acs" \

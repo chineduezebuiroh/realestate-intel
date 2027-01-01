@@ -54,7 +54,9 @@ def _mint(target, *, governance, recovery=False):
 
 def verify(target, *, governance, promotion_api=None, promotion_workspace=None, **inputs):
     evidence = check(target)
-    if evidence["governance"] != governance.production_snapshot():
+    if "family_resolutions" in target:
+        governance.require_plan_snapshot(evidence["governance"])
+    elif evidence["governance"] != governance.production_snapshot():
         raise ValueError("ACS attestation governance snapshot mismatch")
     validate_cohort(evidence["resolution"], governance=governance,
                     _recovery="target_source_pointers" in target, **inputs)
@@ -94,6 +96,13 @@ def _bindings(target, catalog, api, workspace):
         if target["family_resolutions"].get("acs") != evidence["resolution"]:
             raise ValueError("durable plan ACS resolution differs from reconstructed evidence")
         record = evidence["resolution"]
+        for source in ("census_acs1", "census_acs5"):
+            inventory = record["context"]["historical_states"][source]["inventory"]
+            latest = inventory["parents"][-1]
+            pins = [p for p in target["physical_candidates"] if p["source_id"] == source]
+            if len(pins) != 1 or any(pins[0].get(k) != latest[k] for k in
+                                     ("artifact_id", "artifact_content_hash", "package_sha256")):
+                raise ValueError("ACS cycle acquisition absent from governed current inventory")
         acs = [s for s in target["sources"] if s["source_id"] == "acs"]
         if len(acs) != 1 or any(acs[0].get(k) != record[v] for k, v in
                 (("artifact_id", "output_artifact_id"), ("artifact_content_hash", "output_content_hash"),

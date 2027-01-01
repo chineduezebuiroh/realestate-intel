@@ -3,6 +3,8 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
+import tempfile
 from pathlib import Path
 from typing import Any
 
@@ -229,20 +231,10 @@ def logical_cohort_plan(*, physical_evidence: dict[str, Any],
     acs_record = acs_resolution.get("record", acs_resolution)
     bps = family(bps_record, "bps", {"census_bps", "census_bps_provisional"})
     if acs_record.get("schema_version") == "acs_family_resolution_record_v3":
-        from jobs.monthly_refresh.acs_history_family import validate_cohort
         if acs_validation is None:
             raise ValueError("historical ACS logical plan requires independent package validation")
-        validate_cohort(acs_record, **acs_validation)
-        # Cycle results identify single-vintage acquisition; historical parents
-        # are complete states. Require the cycle candidate to be in the governed
-        # inventory, never equate those two layers' artifact IDs.
-        for source in ("census_acs1", "census_acs5"):
-            inventory = acs_record["context"]["historical_states"][source]["inventory"]
-            candidate = by_source[source]
-            if not any(p["artifact_id"] == candidate["candidate_artifact_id"]
-                       and p["artifact_content_hash"] == candidate["artifact_content_hash"]
-                       and p["package_sha256"] == candidate["package_sha256"] for p in inventory["parents"]):
-                raise ValueError("ACS cycle acquisition absent from governed historical inventory")
+        # issue() reconstructs the family and checks cycle membership. The same
+        # checks run on durable readback and again before promotion.
         acs = {"source_id": "acs", "artifact_id": acs_record["output_artifact_id"],
                "artifact_content_hash": acs_record["output_content_hash"],
                "package_sha256": acs_record["output_package_sha256"], "resolution_id": acs_record["resolution_id"]}
@@ -338,10 +330,19 @@ def main() -> int:
         value = barrier_evidence(cycle=cycle, results=results, reused_results=reused_results,
                                  pins=pins, github={}, policy=json.loads(args.policy.read_text()))
     else:
-        value = logical_cohort_plan(
-            physical_evidence=json.loads(args.physical_evidence.read_text()),
-            bps_resolution=json.loads(args.bps_resolution.read_text()),
-            acs_resolution=json.loads(args.acs_resolution.read_text()))
+        from core.source_artifacts.github_release import GitHubAPI, GitHubCatalogCAS, GitHubReleaseArtifactResolver
+        from jobs.monthly_refresh.acs_scope import ACSGovernance
+
+        api = GitHubAPI(os.environ["GITHUB_REPOSITORY"], os.environ["GITHUB_TOKEN"], read_only=True)
+        governance = ACSGovernance.load_production(api.repository, api.token)
+        catalog, _ = GitHubCatalogCAS(api, str(CATALOG), governance.production_snapshot()["commit"]).read()
+        with tempfile.TemporaryDirectory() as directory:
+            resolver = GitHubReleaseArtifactResolver(catalog, api, Path(directory))
+            value = logical_cohort_plan(
+                physical_evidence=json.loads(args.physical_evidence.read_text()),
+                bps_resolution=json.loads(args.bps_resolution.read_text()),
+                acs_resolution=json.loads(args.acs_resolution.read_text()),
+                acs_validation=dict(governance=governance, catalog=catalog, resolver=resolver))
     write_canonical_json(args.output, value); print(json.dumps(value, sort_keys=True)); return 0
 
 

@@ -113,6 +113,19 @@ class ACSGovernance:
         self.require_production(_recovery=True)
         return deepcopy(_PRODUCTION[self])
 
+    def require_plan_snapshot(self, snapshot: dict) -> None:
+        """Plan storage advances main. Verify its original commit and require unchanged authority."""
+        self.require_production()
+        current = self.production_snapshot()
+        if snapshot == current:
+            return
+        if not isinstance(snapshot, dict) or snapshot.get("registry_sha256") != current["registry_sha256"]:
+            raise ValueError("ACS attestation governance snapshot mismatch")
+        # Verify repository, ancestry and exact pinned bytes. Never use a recovery
+        # snapshot as write authority or substitute it for current reconstruction.
+        ACSGovernance.load_production(current["repository"], _READERS[self].token, snapshot=snapshot)
+        self.current_commit(current["repository"])
+
     def _validate_states(self) -> None:
         states = self._registry.get("states", {})
         pointers = self._registry.get("current_state", {})
