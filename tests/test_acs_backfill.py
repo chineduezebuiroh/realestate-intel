@@ -345,7 +345,7 @@ def test_workflow_manual_read_only_default_and_injection_resistance():
     assert set(triggers) == {"workflow_dispatch"}
     assert triggers["workflow_dispatch"]["inputs"]["action"]["default"] == "preflight"
     assert workflow["permissions"] == {"contents": "read"}
-    assert workflow["jobs"]["review"]["permissions"] == {"contents": "read"}
+    assert workflow["jobs"]["review"]["permissions"] == {"contents": "read", "actions": "read"}
     assert workflow["jobs"]["execute"]["permissions"] == {"contents": "write", "actions": "read"}
     assert workflow["concurrency"]["cancel-in-progress"] is False
     for job in workflow["jobs"].values():
@@ -910,7 +910,7 @@ def test_workflow_write_surface_is_physical_only_and_globally_serialized():
 
 
 @pytest.mark.parametrize('arguments', [['--source-id', 'census_acs5'], ['--vintages', '2018,2019,2020'],
-    ['--batch-size', '5'], ['--evidence', 'some-evidence.json']])
+    ['--batch-size', '5'], ['--evidence', 'some-evidence.json'], ['--capture-review', 'other.json']])
 def test_execution_cli_rejects_scope_overrides_before_destination_io(monkeypatch, tmp_path, arguments):
     import sys
     monkeypatch.setattr(sys, 'argv', ['acs_backfill', '--action', 'execute', '--workspace', str(tmp_path),

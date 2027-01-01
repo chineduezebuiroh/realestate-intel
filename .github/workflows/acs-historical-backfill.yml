@@ -24,6 +24,9 @@ on:
       evidence_file:
         description: Optional reviewed provider evidence JSON under config/acs_backfill_reviews
         type: string
+      capture_review:
+        description: Optional exact annual verified capture review path (preflight only, blank for live)
+        type: string
       plan_file:
         description: Reviewed plan JSON under config/acs_backfill_reviews (authorize only)
         type: string
@@ -41,13 +44,14 @@ jobs:
   review:
     if: inputs.action != 'execute' && github.ref == 'refs/heads/main' && github.repository == 'chineduezebuiroh/realestate-intel'
     runs-on: ubuntu-latest
-    permissions: {contents: read}
+    permissions: {contents: read, actions: read}
     env:
       PYTHONPATH: .
       ACTION: '${{ inputs.action }}'
       SOURCE_ID: '${{ inputs.source_id }}'
       VINTAGES: '${{ inputs.vintages }}'
       BATCH_SIZE: '${{ inputs.batch_size }}'
+      CAPTURE_REVIEW: '${{ inputs.capture_review }}'
       EVIDENCE_FILE: '${{ inputs.evidence_file }}'
       PLAN_FILE: '${{ inputs.plan_file }}'
       REVIEWED_PLAN_ID: '${{ inputs.reviewed_plan_id }}'
@@ -95,6 +99,9 @@ jobs:
           if os.environ['ACTION'] == 'preflight':
               command = base + ['--source-id', os.environ['SOURCE_ID'], '--vintages', os.environ['VINTAGES'],
                   '--batch-size', os.environ['BATCH_SIZE'], '--output', os.environ['RUNNER_TEMP']+'/review/plan.json']
+              capture = review_file('CAPTURE_REVIEW')
+              if capture:
+                  command += ['--capture-review', capture]
               evidence = review_file('EVIDENCE_FILE')
               if evidence:
                   command += ['--evidence', evidence]

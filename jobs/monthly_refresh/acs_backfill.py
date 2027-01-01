@@ -12,6 +12,7 @@ import os
 import re
 import subprocess
 import tempfile
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Callable, Mapping
 
@@ -21,8 +22,9 @@ from core.source_artifacts.hashing import sha256_file, sha256_json, write_canoni
 from core.source_artifacts.package import build_publication_package
 from core.source_artifacts.publication import IdentityCollisionError
 from core.source_artifacts.validation import validate_artifact
+from jobs.monthly_refresh import acs_capture_input as capture_input
 from jobs.monthly_refresh.acs_hosted import execute_product, publication_result
-from jobs.monthly_refresh.acs_monthly import candidate, snapshot_to_pin
+from jobs.monthly_refresh.acs_monthly import candidate, snapshot_to_pin, write_snapshot
 from jobs.monthly_refresh.bps_hosted import CATALOG_PATH, publish_candidate
 from jobs.monthly_refresh.cycle_results import GitHubCycleResultStore, governed_record
 from jobs.monthly_refresh.source_inputs import GitHubPinStore, validate_pin, verify_member_bytes
@@ -83,7 +85,7 @@ def repository_identity(root: Path) -> dict:
                       f"git@github.com:{REPOSITORY}.git", f"git@github.com:{REPOSITORY}"}:
         raise ValueError("backfill repository identity mismatch")
     subprocess.run(["git", "-C", str(root), "merge-base", "--is-ancestor", BASELINE, "HEAD"], check=True)
-    paths = git("ls-files", "core", "jobs", "sources", "requirements.txt",
+    paths = git("ls-files", capture_input.VERIFIER, "core", "jobs", "sources", "requirements.txt",
                 ".github/workflows/acs-historical-backfill.yml").splitlines()
     # Include new implementation files during local review; production checkouts
     # naturally include them in ls-files after review and merge.
@@ -172,7 +174,7 @@ def reconcile(*, catalog: Mapping[str, Any], source_id: str, vintages: list[int]
 
 def make_plan(*, source_id: str, vintages: list[int], batch_size: int, identity: dict,
               code_commit: str, inventory: list[dict], evidence: Mapping[str, dict],
-              geography: list[dict], excluded: list[dict], authority: dict) -> dict:
+              geography: list[dict], excluded: list[dict], authority: dict, capture: dict | None = None) -> dict:
     years = scope(source_id, vintages, batch_size)
     if [i["vintage"] for i in inventory] != years:
         raise ValueError("inventory scope mismatch")
@@ -189,7 +191,10 @@ def make_plan(*, source_id: str, vintages: list[int], batch_size: int, identity:
             except Exception as exc:
                 requirement = str(exc) if isinstance(exc, ValueError) else type(exc).__name__
         entries.append({**item, "provider_evidence": provider, "verification_requirement": requirement})
-    return _identified(PLAN_VERSION, {"schema_version": PLAN_VERSION, "source_id": source_id,
+    if capture is not None:
+        capture_input.validate(capture, source_id, years)
+    return _identified(PLAN_VERSION, {**({"capture": capture} if capture is not None else {}),
+        "schema_version": PLAN_VERSION, "source_id": source_id,
         "vintages": years, "batch_size": batch_size, "repository_identity": identity,
         "code_commit": code_commit, "authority": authority, "geography": geography, "excluded": excluded,
         "entries": entries}, "plan_id")
@@ -203,18 +208,24 @@ def authorize(plan: dict, *, reviewed_plan_id: str, identity: dict, actor: str) 
         if entry["classification"] in {"conflict", "unknown_unverified"} or entry["verification_requirement"]:
             raise ValueError("plan has unresolved verification requirements")
     return _identified(AUTH_VERSION, {"schema_version": AUTH_VERSION, "plan_id": reviewed_plan_id,
-        "repository_identity": identity, "actor": actor, "action": "acquire_physical_only"}, "authorization_id")
+        "repository_identity": identity, "actor": actor,
+        "action": "acquire_verified_provider_capture" if "capture" in plan else "acquire_physical_only"}, "authorization_id")
 
 
 def verify_plan(plan: dict, identity: dict) -> None:
     verify_identity(plan, PLAN_VERSION, "plan_id")
-    if set(plan) != {"schema_version", "source_id", "vintages", "batch_size", "repository_identity",
+    if set(plan) - {"capture"} != {"schema_version", "source_id", "vintages", "batch_size", "repository_identity",
                      "code_commit", "authority", "geography", "excluded", "entries", "plan_id"}:
         raise ValueError("execution plan schema mismatch")
     if plan.get("schema_version") != PLAN_VERSION:
         raise ValueError("execution plan contract changed; review a new v2 plan")
     verify_repository_identity(plan['repository_identity'], identity)
     years = scope(plan["source_id"], plan["vintages"], plan["batch_size"])
+    if "capture" in plan:
+        capture_input.validate(plan["capture"], plan["source_id"], years)
+        if any(e["classification"] != "missing_acquisition" or e["verification_requirement"]
+               for e in plan["entries"]):
+            raise ValueError("capture requires a complete missing acquisition")
     if plan["vintages"] != years or [e["vintage"] for e in plan["entries"]] != years:
         raise ValueError("plan entries do not exactly match vintage scope")
     if not re.fullmatch(r"[0-9a-f]{40}", plan["code_commit"]):
@@ -256,28 +267,87 @@ def acquire_with_diagnostics(**kwargs):
 def exact_pin(*, cycle_id: str, source_id: str, vintage: int, workspace: Path,
               evidence: dict, geography: list[dict], excluded: list[dict],
               acquire: Callable[..., dict] = acquire_historical_snapshot,
-              retrieved_at: str | None = None) -> tuple[dict, dict[str, Path]]:
+              retrieved_at: str | None = None, capture: dict | None = None) -> tuple[dict, dict[str, Path]]:
     path = workspace / "snapshot.json"
     snapshot = acquire(source_id=source_id, vintage=vintage, output=path)
     checked = validate_snapshot(source_id=source_id, vintage=vintage, snapshot=snapshot,
                                 plan=geography, excluded=excluded, omissions=evidence.get("omission_evidence", []))
     if checked["snapshot_sha256"] != evidence["snapshot_sha256"]:
         raise ValueError("provider response drift from reviewed preflight; new review required")
+    origin = None
+    if capture is not None:
+        retrieved_at = capture["completed_at"]
+        origin = capture_input.origin(capture, datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"))
     return snapshot_to_pin(cycle_id=cycle_id, source_id=source_id, vintage=vintage,
-                           snapshot=snapshot, path=path, retrieved_at=retrieved_at, historical_evidence=evidence)
+                           snapshot=snapshot, path=path, retrieved_at=retrieved_at, historical_evidence=evidence, capture_origin=origin)
 
 
 def verify_historical_pin(pin: Mapping, *, evidence: dict, source_id: str,
-                          vintage: int, cycle_id: str) -> None:
+                          vintage: int, cycle_id: str, capture: dict | None = None) -> None:
     """Bind a durable pin to reviewed snapshot bytes using the common pin builder."""
     with tempfile.TemporaryDirectory() as td:
         path = Path(td) / "snapshot"
-        path.write_text(json.dumps(evidence["snapshot"], sort_keys=True, separators=(",", ":")) + "\n")
+        write_snapshot(path, evidence["snapshot"])
+        member = pin["members"]["snapshot"]
+        origin = None
+        if capture is not None:
+            origin = capture_input.origin(capture, member["evidence"]["capture_origin"]["materialized_at"])
         expected, _ = snapshot_to_pin(cycle_id=cycle_id, source_id=source_id, vintage=vintage,
             snapshot=evidence["snapshot"], path=path,
-            retrieved_at=pin["members"]["snapshot"]["retrieved_at"], historical_evidence=evidence)
+            retrieved_at=capture["completed_at"] if capture else member["retrieved_at"],
+            historical_evidence=evidence, capture_origin=origin)
     if dict(pin) != expected:
         raise ValueError("historical durable pin differs from exact reviewed snapshot evidence")
+
+
+def verified_publication(plan, existing, parent, existing_publication, stage, repository_root):
+    """Only this exact package can replace snapshot restoration for result recovery."""
+    source, cycle = plan["source_id"], existing["cycle_id"]
+    path, catalog = existing_publication(parent["logical_artifact_uri"])
+    manifest = validate_artifact(path, expected_source_id=source)["manifest"]
+    package = build_publication_package(path, stage / "verified-existing.tar")
+    matches = [r for r in catalog["immutable_records"] if r.get("object_type") == "source"
+               and r.get("object_id") == parent["artifact_id"]]
+    if (len(matches) != 1 or matches[0]["publication_state"] != "published_immutable_verified"
+            or matches[0]["logical_artifact_uri"] != parent["logical_artifact_uri"]
+            or matches[0]["artifact_content_hash"] != parent["artifact_content_hash"]
+            or manifest["artifact_uri"] != parent["logical_artifact_uri"]
+            or package["package_sha256"] != parent["package_sha256"]
+            or matches[0]["package_sha256"] != parent["package_sha256"]
+            or manifest["artifact_id"] != parent["artifact_id"]
+            or manifest["artifact_content_hash"] != parent["artifact_content_hash"]
+            or manifest.get("raw_source_lineage", {}).get("provider_pin") != existing
+            or manifest.get("raw_source_lineage", {}).get("cycle_id") != cycle
+            or manifest.get("git_sha") != plan["code_commit"]
+            or manifest.get("config_hashes") != governed_config_hashes(repository_root)
+            or manifest.get("artifact_created_at") != capture_input.creation_time(existing)):
+        raise ValueError("published historical recovery package contradicts durable plan/pin identity")
+    result = publication_result(item=matches[0], source_id=source, cycle_id=cycle)
+    return result, catalog
+
+
+def verify_capture_authority(api, plan, tip, *, inventory=None, existing_publication=None):
+    """First authorization checks Actions. An exact durable pin attests prior acquisition."""
+    capture_input.current_review(api, plan, tip)
+    capture_input.verify_adoption(api, plan, tip)
+    source, year = plan["source_id"], plan["vintages"][0]
+    cycle = cycle_identity(plan["plan_id"], source, year)
+    pin = GitHubPinStore(api, tip).get(cycle, source)
+    if pin is None:
+        capture_input.verify_hosted(api, plan["capture"])
+    else:
+        validate_pin(pin, cycle_id=cycle, source_id=source, required_members={"snapshot"})
+        verify_historical_pin(pin, source_id=source, vintage=year, cycle_id=cycle,
+                              evidence=plan["entries"][0]["provider_evidence"], capture=plan["capture"])
+        if inventory is not None:
+            check_reconciliation(plan, inventory)
+            if inventory[0]["classification"] == "verified_existing_parent":
+                with tempfile.TemporaryDirectory() as td:
+                    verified_publication(plan, pin, inventory[0]["parents"][0], existing_publication,
+                                         Path(td), Path.cwd())
+                return True
+    capture_input.replay(api, plan)
+    return pin is not None
 
 
 def exact_publish(*, artifact: Path, source_id: str, api: Any, cas: Any,
@@ -322,7 +392,7 @@ def execute_batch(*, plan: dict, authorization: dict, reviewed_plan_id: str, ide
                   publish: Callable[[Path, str], Mapping], record: Callable[[Mapping, Mapping], Any],
                   repository_root: Path = Path("."),
                   existing_publication: Callable[[str], tuple[Path, Mapping]] | None = None,
-                  progress: dict | None = None) -> list[dict]:
+                  capture_api: Any = None, progress: dict | None = None) -> list[dict]:
     """Sequential, stop on first failure; retries retain the same cycle and pin.
 
     Authorization is separate from the plan and binds the exact reviewed identity.
@@ -333,7 +403,9 @@ def execute_batch(*, plan: dict, authorization: dict, reviewed_plan_id: str, ide
     verify_plan(plan, identity)
     verify_identity(authorization, AUTH_VERSION, "authorization_id")
     verify_repository_identity(authorization.get('repository_identity', {}), identity)
-    if (authorization.get("schema_version") != AUTH_VERSION or authorization.get("action") != "acquire_physical_only"
+    capture = plan.get("capture")
+    action = "acquire_verified_provider_capture" if capture else "acquire_physical_only"
+    if (authorization.get("schema_version") != AUTH_VERSION or authorization.get("action") != action
             or authorization.get("plan_id") != plan["plan_id"] or reviewed_plan_id != plan["plan_id"]
             or authorization.get("repository_identity") != identity or not authorization.get("actor")):
         raise ValueError("execution requires separate exact plan-bound authorization")
@@ -366,33 +438,32 @@ def execute_batch(*, plan: dict, authorization: dict, reviewed_plan_id: str, ide
             if existing["provider_release_id"] != f"{PRODUCTS[source]}:{year}":
                 raise ValueError("historical persisted vintage mismatch")
             verify_historical_pin(existing, evidence=entry["provider_evidence"], source_id=source,
-                                  vintage=year, cycle_id=cycle)
+                                  vintage=year, cycle_id=cycle, capture=capture)
         if now["classification"] == "verified_existing_parent":
             if existing is None:
                 raise ValueError("published historical cycle has no durable pin; investigate authority")
             if existing_publication is not None:
                 parent = now["parents"][0]
-                path, catalog = existing_publication(parent["logical_artifact_uri"])
-                manifest = validate_artifact(path, expected_source_id=source)["manifest"]
-                package = build_publication_package(path, stage / "verified-existing.tar")
-                matches = [r for r in catalog["immutable_records"] if r.get("object_type") == "source"
-                           and r.get("object_id") == parent["artifact_id"]]
-                if (len(matches) != 1 or package["package_sha256"] != parent["package_sha256"]
-                        or matches[0]["package_sha256"] != parent["package_sha256"]
-                        or manifest["artifact_id"] != parent["artifact_id"]
-                        or manifest["artifact_content_hash"] != parent["artifact_content_hash"]
-                        or manifest.get("raw_source_lineage", {}).get("provider_pin") != existing
-                        or manifest.get("raw_source_lineage", {}).get("cycle_id") != cycle
-                        or manifest.get("git_sha") != plan["code_commit"]
-                        or manifest.get("config_hashes") != governed_config_hashes(repository_root)
-                        or manifest.get("artifact_created_at") != existing["members"]["snapshot"]["retrieved_at"]):
-                    raise ValueError("published historical recovery package contradicts durable plan/pin identity")
-                result = publication_result(item=matches[0], source_id=source, cycle_id=cycle)
+                result, catalog = verified_publication(plan, existing, parent, existing_publication,
+                                                       stage, repository_root)
                 progress["boundary"] = "result_write"
                 record(result, catalog)
                 progress["completed_vintages"].append(year)
                 outputs.append({"result": result, "pin": existing, "reused_verified_package": True})
                 continue
+            if capture:
+                raise ValueError("capture recovery requires exact publication resolution")
+        if capture:
+            progress["boundary"] = "capture_verification"
+            if capture_api is None:
+                raise ValueError("capture requires durable release access")
+            acquire = capture_input.replay(capture_api, plan)
+
+            def retrieve_capture(pin, output):
+                acquire(source_id=pin["source_id"], vintage=plan["vintages"][0], output=output)
+
+            retrieve = retrieve_capture
+
         def scope_check():
             entries = current_inventory()
             try:
@@ -411,7 +482,7 @@ def execute_batch(*, plan: dict, authorization: dict, reviewed_plan_id: str, ide
             progress["boundary"] = "provider_discovery"
             scope_check()
             return exact_pin(cycle_id=cycle, source_id=source, vintage=year, workspace=stage / "discovery",
-                evidence=entry["provider_evidence"], geography=plan["geography"], excluded=plan["excluded"], acquire=acquire)
+                evidence=entry["provider_evidence"], geography=plan["geography"], excluded=plan["excluded"], acquire=acquire, capture=capture)
         def checked_retrieve(pin, path):
             progress["boundary"] = "pinned_retrieval"
             try:
@@ -424,7 +495,7 @@ def execute_batch(*, plan: dict, authorization: dict, reviewed_plan_id: str, ide
             scope_check()
             pin = kwargs["pin"]
             verify_historical_pin(pin, evidence=entry["provider_evidence"], source_id=source,
-                                  vintage=year, cycle_id=cycle)
+                                  vintage=year, cycle_id=cycle, capture=capture)
             snapshot = read_json(kwargs["paths"]["snapshot"])
             checked = validate_snapshot(source_id=source, vintage=year, snapshot=snapshot,
                                         plan=plan["geography"], excluded=plan["excluded"],
@@ -433,7 +504,7 @@ def execute_batch(*, plan: dict, authorization: dict, reviewed_plan_id: str, ide
                 raise ValueError("pinned historical response differs from reviewed plan")
             # Stable timestamp and code attribution are fixed before first upload.
             return candidate(**kwargs, repository_root=repository_root, git_sha=plan["code_commit"],
-                             artifact_created_at=pin["members"]["snapshot"]["retrieved_at"])
+                             artifact_created_at=capture_input.creation_time(pin))
         def checked_publish(path, source_id):
             progress["boundary"] = "publication"
             scope_check()
@@ -482,7 +553,7 @@ def _code_authority(api: Any, code_commit: str, sha: str) -> None:
     for item in files:
         for path in (item.get("filename", ""), item.get("previous_filename", "")):
             if path.startswith(("core/", "jobs/", "sources/")) or path in {
-                    "requirements.txt", ".github/workflows/acs-historical-backfill.yml"}:
+                    capture_input.VERIFIER, "requirements.txt", ".github/workflows/acs-historical-backfill.yml"}:
                 raise ValueError("main execution code drift; review a new plan")
 
 
@@ -588,10 +659,27 @@ class PlanAuthority:
         verify_plan(self.plan, repository_identity(self.root))
         tip = _main_snapshot(self.api)
         _authority_files(self.api, self.root, tip)
+        if "capture" in self.plan:
+            capture_input.current_review(self.api, self.plan, tip)
         _code_authority(self.api, self.plan["code_commit"], tip)
         if self.inventory_check is not None:
             check_reconciliation(self.plan, self.inventory_check(tip))
         return tip
+
+
+class FencedReleaseAPI:
+    """Check the current capture approval immediately before each Release mutation."""
+    def __init__(self, api, authority):
+        self.api, self.authority = api, authority
+        self.repository = api.repository
+
+    def request(self, method, url, **kwargs):
+        if method != "GET":
+            self.authority.current_commit(self.repository)
+        return self.api.request(method, url, **kwargs)
+
+    def download_asset(self, asset_id, destination):
+        return self.api.download_asset(asset_id, destination)
 
 
 class FencedPhysicalCatalog:
@@ -736,6 +824,7 @@ def main() -> int:
     parser.add_argument("--vintages", default="")
     parser.add_argument("--batch-size", type=int)
     parser.add_argument("--evidence", type=Path)
+    parser.add_argument("--capture-review", type=Path)
     parser.add_argument("--plan", type=Path)
     parser.add_argument("--authorization", type=Path)
     parser.add_argument("--reviewed-plan-id", default="")
@@ -745,7 +834,7 @@ def main() -> int:
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
     if args.action != "preflight" and (args.source_id is not None or args.vintages
-            or args.batch_size is not None or args.evidence is not None):
+            or args.batch_size is not None or args.evidence is not None or args.capture_review is not None):
         raise ValueError("authorization/execution scope overrides forbidden; scope comes only from the reviewed plan")
     if args.action == "execute":
         execution_context()
@@ -786,9 +875,19 @@ def main() -> int:
         years = scope(args.source_id, [int(y) for y in args.vintages.split(",")], batch_size)
         geography, excluded = geography_plan()
         evidence = read_json(args.evidence) if args.evidence else {}
+        capture = read_json(args.capture_review) if args.capture_review else None
+        if args.capture_review and (not capture or not args.evidence
+                or args.capture_review != Path(capture_input.review_path(args.source_id, years[0]))):
+            raise ValueError("capture requires canonical review and adopted evidence")
         value = make_plan(source_id=args.source_id, vintages=years, batch_size=batch_size,
-            identity=identity, code_commit=head, inventory=inventory(args.source_id, years, sha), evidence=evidence,
+            identity=identity, code_commit=head, capture=capture, inventory=inventory(args.source_id, years, sha), evidence=evidence,
             geography=geography, excluded=excluded, authority={"repository": REPOSITORY, "branch": "main", "commit": sha})
+        if capture:
+            verify_plan(value, identity)
+            capture_input.current_review(api, value, sha)
+            capture_input.verify_adoption(api, value, sha)
+            capture_input.verify_hosted(api, capture)
+            capture_input.replay(api, value)
     else:
         if args.plan is None:
             raise ValueError("reviewed plan file required")
@@ -800,12 +899,22 @@ def main() -> int:
         # The reviewed code commit must remain in main history. Exact file identity
         # permits durable pin/result commits without authorizing code changes.
         _code_authority(api, plan["code_commit"], sha)
+
+        def existing_publication(uri):
+            catalog, _ = cas.read()
+            directory = Path(tempfile.mkdtemp(dir=args.workspace))
+            path = GitHubReleaseArtifactResolver(catalog, api, directory).resolve(uri)
+            return path, catalog
+
         if args.action == "authorize":
             current_entries = inventory(plan["source_id"], plan["vintages"])
-            for old, current_entry in zip(plan["entries"], current_entries):
-                if any(old.get(k) != current_entry.get(k) for k in
-                       ("vintage", "classification", "parents", "approved_gap")):
-                    raise ValueError("inventory changed since plan review; preflight again")
+            pinned_capture = "capture" in plan and verify_capture_authority(
+                api, plan, sha, inventory=current_entries, existing_publication=existing_publication)
+            if not pinned_capture:
+                for old, current_entry in zip(plan["entries"], current_entries):
+                    if any(old.get(k) != current_entry.get(k) for k in
+                           ("vintage", "classification", "parents", "approved_gap")):
+                        raise ValueError("inventory changed since plan review; preflight again")
             value = authorize(plan, reviewed_plan_id=args.reviewed_plan_id, identity=identity, actor=args.actor)
         else:
             if args.authorization is None:
@@ -822,7 +931,8 @@ def main() -> int:
             policy = read_json(root / "config/monthly_refresh_policy.json")
             def publish(path, source):
                 authority_check()
-                return exact_publish(artifact=path, source_id=source, api=api, cas=cas,
+                release_api = FencedReleaseAPI(api, authority) if "capture" in plan else api
+                return exact_publish(artifact=path, source_id=source, api=release_api, cas=cas,
                     workspace=args.workspace / "publication", git_sha=plan["code_commit"])
             def current():
                 authority_check()
@@ -830,11 +940,6 @@ def main() -> int:
             def record(result, catalog):
                 authority_check()
                 return results.put(governed_record(result, policy, catalog))
-            def existing_publication(uri):
-                catalog, _ = cas.read()
-                directory = Path(tempfile.mkdtemp(dir=args.workspace))
-                path = GitHubReleaseArtifactResolver(catalog, api, directory).resolve(uri)
-                return path, catalog
             def retrieve_pinned_snapshot(pin, output):
                 year = int(pin["provider_release_id"].rsplit(":", 1)[1])
                 return acquire_historical_snapshot(source_id=pin["source_id"], vintage=year, output=output)
@@ -843,7 +948,7 @@ def main() -> int:
             try:
                 value = {"plan_id": plan["plan_id"], "executions": execute_batch(plan=plan,
                     authorization=authorization, reviewed_plan_id=args.reviewed_plan_id,
-                    identity=identity, workspace=args.workspace, pin_store=pins, current_inventory=current,
+                    identity=identity, workspace=args.workspace, capture_api=api, pin_store=pins, current_inventory=current,
                     acquire=acquire_with_diagnostics, retrieve=retrieve_pinned_snapshot, publish=publish,
                     record=record, existing_publication=existing_publication, progress=progress)}
             except Exception:
