@@ -8,6 +8,10 @@ on:
         default: preflight
         type: choice
         options: [preflight, live]
+      local_cycle:
+        description: Exact accepted monthly cycle ID (required for preflight, omit for live)
+        required: false
+        type: string
       authorization_token:
         description: For live only, paste the exact token emitted by serving preflight
         required: false
@@ -23,20 +27,29 @@ jobs:
     env: {PYTHONPATH: .}
     steps:
       - uses: actions/checkout@v4
-        with: {ref: c98652268049848c7dabf8d6e138dd75a472b897}
+        with:
+          ref: ${{ github.sha }}
       - uses: actions/setup-python@v5
         with: {python-version: '3.11', cache: pip}
       - run: pip install -r requirements.txt
       - name: Execute exact accepted-canonical serving transaction
         env:
           GITHUB_TOKEN: ${{ github.token }}
+          LOCAL_CYCLE: ${{ inputs.local_cycle }}
           INTENT: ${{ inputs.intent }}
           AUTHORIZATION: ${{ inputs.authorization_token }}
         run: |
+          builder_sha="$(git rev-parse HEAD)"
+          [[ "$builder_sha" == "$GITHUB_SHA" ]] || exit 1
           args=(--repository "$GITHUB_REPOSITORY" --branch main
-            --workspace "$RUNNER_TEMP/serving" --git-sha "$GITHUB_SHA"
+            --workspace "$RUNNER_TEMP/serving" --git-sha "$builder_sha"
             --output "$RUNNER_TEMP/serving-report.json")
-          if [[ "$INTENT" == live ]]; then args+=(--live --authorization-token "$AUTHORIZATION"); fi
+          if [[ "$INTENT" == live ]]; then
+            [[ -z "$LOCAL_CYCLE" ]] || { echo "Omit local_cycle for live"; exit 1; }
+            args+=(--live --authorization-token "$AUTHORIZATION")
+          else
+            args+=(--local-cycle "${LOCAL_CYCLE:?Preflight requires the accepted cycle ID}")
+          fi
           python -m jobs.monthly_refresh.serving_hosted "${args[@]}"
           cat "$RUNNER_TEMP/serving-report.json" >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
