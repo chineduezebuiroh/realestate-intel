@@ -29,7 +29,9 @@ def test_manual_dispatch_is_explicit_constrained_and_keeps_main_authority():
     assert dispatch["cycle_id"]["required"] is True
 
     call = workflow["on"]["workflow_call"]
-    assert set(call["inputs"]) == {"source_id", "cycle_id", "invocation_mode"}
+    assert set(call["inputs"]) == {"source_id", "cycle_id", "invocation_mode", "governed_reuse"}
+    assert call["inputs"]["governed_reuse"] == {"type": "boolean", "default": False}
+    assert "governed_reuse" not in dispatch
     assert call["secrets"] == {"CENSUS_API_KEY": {"required": True}}
 
     job = workflow["jobs"]["execute"]

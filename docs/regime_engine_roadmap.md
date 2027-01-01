@@ -35,7 +35,7 @@ Large architectural changes should build upon previously stabilized components r
 This section governs current priorities. Earlier phase descriptions and sequences below are historical records, not current instructions; their still-relevant items remain candidates for future work. Frozen Macro policies and their governed revisit triggers remain in the ADRs.
 
 1. **August Macro production closeout:** operationally complete; close upon acceptance of the [documentation closeout](audit/august_2026_macro_production_closeout.md). The separate [August data refresh closeout](audit/august_2026_production_refresh_closeout.md) remains authoritative for its own boundary.
-2. **L-P3 shared visualization** is active. L-P3A and L-P3B are accepted. Follow the [approved design contract](contracts/shared_visualization.md) and sequence below. L-P2A, L-P2B and L-P2C are accepted implementation gates. Use the accepted Local outputs for visualization and interpretation while preserving the frozen analytical policy. Prioritize Deanwood and relevant ZIP geography as initial use cases. Reuse Macro infrastructure where justified, without assuming its scoring policies transfer. Preserve immutable run identities, observation dates, publication dates where available, source provenance and configuration versions. Do not implement the full point-in-time reconstruction system yet.
+2. **Governed refresh readiness** is active. The founder approved the [R0–R5 sequence](#governed-refresh-sequence) with frozen August R3 controls and unchanged v0.2 methodology. Only R0 and offline R1A engineering are authorized here.
 3. **Shared historical restatement and point-in-time integrity:** support restated and as-published trajectories, reconstruction where historical vintages permit, restatement attribution, initialization and window stability, and source revision monitoring.
 4. **Shared engine hardening and historical validation:** address confidence and coverage policies, initialization stability, calibration, historical backtesting, transition effectiveness, runtime reproducibility, and shared validation and diagnostics.
 5. **Macro and Local forecasting:** begin after relevant historical integrity and validation prerequisites are established; parallel development is permitted where justified.
@@ -305,9 +305,23 @@ Hosted publication, production pointer activation and hosted execution remain ou
 
 The [Mac-local acceptance record](local_acs5_succession.md#mac-local-offline-acceptance-passed) separately confirms real-data compatibility with the 2011–2024 predecessor. All 22 analytical and two reporting artifacts matched L-P1 exactly, including 13,504 regime assignments.
 
+### Governed refresh sequence
+
+| Stage | Scope and decision boundary |
+| --- | --- |
+| R0 | Preserve [August R3 data](audit/august_2026_production_refresh_closeout.md), [Macro release](audit/august_2026_macro_production_closeout.md), Local L-P1, accepted mappings, configuration and v0.2 evidence. |
+| R1A | [Historical ACS monthly handoff](runbooks/recurring_acs_readiness.md). Prove current-state reuse, independent reconstruction, annual succession boundaries and recovery offline. |
+| R1B | In parallel with integration engineering, separately authorize read-only provider release and geography discovery. Review vintage eligibility, delays, revisions, mappings and intervening coverage before choosing a reporting month. |
+| R2 | Review serving provenance and cycle binding before preparation. Verify Local predecessor packages, annual eligibility, runtime parity and recovery. Initial publication, registration, activation and hosted execution remain independently gated. |
+| R3 | Separately approve acquisition and candidate writes before enabling an eligible catalyst. Verify twelve physical results, ten logical/direct entries, historical continuity and immutable receipts. Review and authorize canonical and serving preparation and promotion separately. |
+| R4 | Separately authorize unchanged Macro and Local execution. Verify both runs, coverage, cutoff, restatements, provenance and frozen-input integrity before refreshed analytical artifact acceptance. |
+| R5 | Separately authorize output publication and operational closeout. Require immutable readback, deployment verification where applicable and recovery evidence. Shared workspace hosting remains deferred. |
+
+L-P4 operational integrity requirements apply at each relevant boundary. C.4 and full L-P3D resume after R4 acceptance. Remaining product acceptance and shared hosting are deferred, with all obligations retained. Preserve the approved design, Deanwood and relevant ZIP use cases, and separate Macro and Local policies. Full historical point-in-time reconstruction remains a subsequent prerequisite for historical backtesting and recalibration. Preserve observation, publication and availability evidence for this refresh and keep as-published, restated and reconstructed histories distinct.
+
 ### L-P3 shared visualization and acceptance
 
-L-P3A architecture discovery and L-P3B product design are closed. The [shared visualization contract](contracts/shared_visualization.md) records approved decisions. Deliver in order.
+L-P3A architecture discovery and L-P3B product design are closed. The [shared visualization contract](contracts/shared_visualization.md) records approved decisions. The refresh sequence above governs timing.
 
 1. **L-P3C.1 Shared visualization foundation** accepted offline. See [Mac-local acceptance](contracts/shared_visualization.md#l-p3c1-implementation-acceptance).
 2. **L-P3C.2 Core market briefing** accepted offline in [PR #336](https://github.com/chineduezebuiroh/realestate-intel/pull/336). [Final Mac gate passed](contracts/shared_visualization.md#l-p3c2-final-acceptance) with 76 regression tests, both smokes, exact numerical parity, approved real-data visuals and a verified merge tree.
@@ -315,7 +329,6 @@ L-P3A architecture discovery and L-P3B product design are closed. The [shared vi
 4. **L-P3C.4 Evidence and supplementary views**. Investigate hierarchical signed axis → dimension → metric → feature contributions. Default expandable metric-level feature drilldowns to collapsed. Separate scores, configured weights, effective weights and weighted contributions by level. Keep numerical audit tables secondary. Use persisted lineage where available without independent scoring.
 5. **L-P3D Visualization acceptance**
 6. **L-P4 End-to-end acceptance**
-7. **Next governed production data refresh**, subject to existing operational gates.
 
 **Deferred to engine validation and source coverage.** The frozen August 2026 audit found driver gaps in 27 of 64 CBSAs and 1 of 163 counties. All 227 markets were classified and reconciled. In those future workstreams, investigate the causes of the concentrated CBSA gaps and their analytical implications for interpretation and stability. No cause or policy change is established by this finding.
 
@@ -327,7 +340,7 @@ Operational gates remain open for initial hosted publication and registration, p
 
 A shared Macro and Local calibration-objective investigation remains explicitly deferred. Revisit the existing Macro evidence and assess dynamic range and attenuation, feature and dimension cancellation, cyclical signal versus short-term noise, responsiveness versus stability, normalization and weighting, historical transition effectiveness, and eventual out-of-sample forecasting usefulness. Greater range utilization alone is not an optimization objective. This investigation remains deferred and does not reorder the critical path.
 
-The following work is deferred and does not interrupt or reorder active implementation gates. The critical path includes Local visualization, the outstanding operational gates, shared historical integrity and engine validation. These gates govern subsequent research and do not authorize changes to current production policies.
+The following work is deferred and does not interrupt or reorder active implementation gates. The refresh sequence governs operational gates. Shared historical integrity and engine validation remain prerequisites for subsequent research. Current production policies stay frozen.
 
 The intended architecture has three complementary layers at both Macro and Local scales, using shared infrastructure and geography-appropriate inputs:
 
@@ -348,7 +361,7 @@ Product versions describe user capabilities. Engineering phases and their accept
 | v0.3 | Analytical evolution and structural–cyclical opportunity intelligence | Research proposal only |
 | v0.4 | Forecasts and projected opportunity transitions | Proposal contingent on historical validation |
 
-**Before refresh.** Preserve the accepted frozen v0.2 implementation and its evidence. Retain the ordered C.4 evidence work, L-P3D visualization acceptance and L-P4 end-to-end acceptance above. Moving an outstanding gate behind refresh requires an explicit sequencing decision. Confirm the applicable source, vintage, mapping, configuration, artifact and operational approvals before any live action. Preserve the August baseline and run the next authorized refresh with unchanged methodology. Record run, data and configuration identities for the refreshed research control.
+**Before refresh.** Preserve the accepted frozen v0.2 implementation and its evidence. Apply the founder-approved sequencing above and retain every deferred acceptance obligation. Confirm the applicable source, vintage, mapping, configuration, artifact and operational approvals before any live action. Preserve the August baseline and run the next authorized refresh with unchanged methodology. Record run, data and configuration identities for the refreshed research control.
 
 **After refresh.** Compare the refreshed control with frozen August before testing alternatives. Broader historical reconstruction, engine validation, calibration, CBSA coverage investigation and the studies below can follow the unchanged run. Preserve point-in-time input checks for the run itself. Resolve historical integrity and validation prerequisites before drawing research conclusions. Publication, registration, activation and hosted execution retain their own gates and receive no approval here.
 

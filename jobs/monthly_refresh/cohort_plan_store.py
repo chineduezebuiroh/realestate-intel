@@ -96,6 +96,16 @@ class GitHubCohortPlanStore:
         path = urllib.parse.quote(self.path(plan["cycle_id"]), safe="/")
         item, _ = self.api.request("GET", f"/contents/{path}?ref={urllib.parse.quote(self.branch)}", expected=(200,404))
         existing = json.loads(base64.b64decode(item["content"])) if item else None
+        if existing is not None and existing != plan:
+            # An exact replay after the plan commit attests at a later main tip.
+            # Retain the original plan only for identical, independently proven
+            # inputs and a verified historical snapshot of the same registry.
+            from jobs.monthly_refresh.acs_attestation import target_identity
+            validate_durable_plan(existing)
+            if target_identity(existing) == target_identity(plan):
+                evidence = check(existing, plan["family_resolutions"]["acs"])
+                governance.require_plan_snapshot(evidence["governance"])
+                plan = existing
         value, changed = add_plan(existing, plan)
         if changed:
             from jobs.monthly_refresh.acs_authoritative_write import write_current

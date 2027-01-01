@@ -247,6 +247,15 @@ def test_configuration_incompatibility(retained, path):
     assert run()['technical_reconciliation'] == 'failed'
 
 
+def test_later_zcta_code_cannot_inherit_original_qualification(retained):
+    root, _, _, _, run = retained
+    path = 'sources/census_acs/artifact.py'
+    (root / path).write_bytes(compat.git_bytes(ROOT, '7f4f4732dc7363c1d23796998d220727cf5b72a3', path))
+    report = run()
+    assert report['technical_reconciliation'] == 'failed'
+    assert report['failure']['predicate'] == 'code_semantics:' + path
+
+
 def test_original_provenance_and_current_code_drift(retained):
     root, artifact, _, repack, run = retained
     m = compat.read_json(artifact / 'manifest.json')

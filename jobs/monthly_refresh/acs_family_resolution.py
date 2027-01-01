@@ -1,7 +1,7 @@
 """Resolve exact immutable ACS1/ACS5 parents into the governed ACS family.
 
-Parent selection is deliberately external and explicit: callers supply two
-artifact IDs from the durable catalog.  This module never discovers provider
+Monthly acquisition IDs select governed inventories. Explicit complete-state
+IDs must identify the current pair.  This module never discovers provider
 data and never mutates accepted, Source Set, or database state.
 """
 from __future__ import annotations
@@ -210,6 +210,38 @@ class GitHubFamilyResolutionStore:
         raise AssertionError("unreachable")
 
 
+def current_parents(requested, catalog, governance):
+    """Resolve the unique published complete state for each independently selected acquisition."""
+    from jobs.monthly_refresh.acs_history import verify_inventory
+
+    parents = []
+    modes = set()
+    for source, selected in requested.values():
+        state = governance.current_state(source)
+        if state is None:
+            raise ValueError(f"{source} has no governed historical state")
+        inventory = state["inventory"]
+        verify_inventory(inventory, governance, Path("."))
+        records = [r for r in catalog["immutable_records"] if r["object_type"] == "source"
+                   and r["metadata"].get("source_id") == source]
+        matches = [r for r in records if r["metadata"].get("provider_release_id") == state["state_id"]]
+        if len(matches) != 1:
+            raise ValueError(f"{source} current complete state must resolve exactly once")
+        parent = matches[0]
+        if selected == parent["object_id"]:
+            modes.add("complete")
+        else:
+            modes.add("monthly")
+            candidates = [r for r in records if r["object_id"] == selected]
+            latest = inventory["parents"][-1]
+            if len(candidates) != 1 or any(latest[k] != v for k, v in _identity(candidates[0], source).items()):
+                raise ValueError(f"{source} acquisition is not the current governed inventory member")
+        parents.append({**_identity(parent, source), "data_sha256": parent["metadata"]["data_sha256"]})
+    if len(modes) != 1:
+        raise ValueError("mixed acquisition and complete-state IDs")
+    return parents
+
+
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--repository", required=True); parser.add_argument("--branch", required=True)
@@ -227,15 +259,22 @@ def main() -> int:
     from jobs.monthly_refresh.acs_history_family import build_family, resolve_inputs, resolution_record as historical_record, publish_family
     governance = ACSGovernance.load_production(api.repository, api.token)
     governance.require_production()
-    parents = [{"source_id": source, "artifact_id": artifact_id,
-        "artifact_content_hash": records[artifact_id]["artifact_content_hash"],
-        "package_sha256": records[artifact_id]["package_sha256"],
-        "data_sha256": records[artifact_id]["metadata"]["data_sha256"]}
-        for source, artifact_id in requested.values()]
+    if args.branch != "main":
+        raise ValueError("ACS resolution requires main authority")
+    parents = current_parents(requested, catalog, governance)
     inputs = resolve_inputs(parents=parents, resolver=resolver, catalog=catalog, governance=governance)
-    build_family(output=args.workspace / "family-artifact", **inputs)
-    publication = publish_family(artifact=args.workspace / "family-artifact", api=api, cas=cas,
-        workspace=args.workspace / "publication", git_sha=os.environ.get("GITHUB_SHA", "unknown"), **inputs)
+    accepted = catalog.get("accepted", {}).get("source", {}).get("acs")
+    publication = None
+    if accepted:
+        path = resolver.resolve(f"artifact://source/acs/{accepted}")
+        manifest = validate_artifact(path, expected_source_id="acs")["manifest"]
+        if manifest.get("acs_historical_family", {}).get("parents") == parents:
+            # historical_record below independently reconstructs and verifies the published bytes.
+            publication = {"artifact": path, "record": records[accepted], "reused": True}
+    if publication is None:
+        build_family(output=args.workspace / "family-artifact", **inputs)
+        publication = publish_family(artifact=args.workspace / "family-artifact", api=api, cas=cas,
+            workspace=args.workspace / "publication", git_sha=os.environ.get("GITHUB_SHA", "unknown"), **inputs)
     record = historical_record(artifact=publication["artifact"], catalog_record=publication["record"], **inputs)
     durable, changed = GitHubFamilyResolutionStore(api, args.branch).put(record, artifact=publication["artifact"],
         catalog_record=publication["record"], validation_inputs=inputs)
