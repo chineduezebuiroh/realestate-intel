@@ -38,6 +38,13 @@ def read_json(path):
     return json.loads(Path(path).read_text(), object_pairs_hook=unique)
 
 
+def verify_compatibility(*, governance, **inputs):
+    """Run the hash-bound verifier against its own retained scope ancestry."""
+    if type(governance) is not ACSGovernance:
+        raise ValueError('production ACS governance capability required')
+    return governance.verify_original_compatibility(**inputs)
+
+
 def repository_inputs(root: Path) -> dict:
     """An explicit editable input template from adopted acquisition plans/results."""
     ranges, evidence, accepted = {}, {}, {}
@@ -167,10 +174,8 @@ def evaluate(spec: dict, root: Path, *, production_governance: ACSGovernance | N
             if set(compatibility_keys) != eligible_keys:
                 raise ValueError('authorization requires both exact product/year keys')
             request = spec['compatibility_authorization']
-            if type(production_governance) is not ACSGovernance:
-                raise ValueError('production ACS governance capability required')
-            compatibility_authority = production_governance.verify_original_compatibility(
-                authorization_id=request['authorization_id'],
+            compatibility_authority = verify_compatibility(
+                governance=production_governance, authorization_id=request['authorization_id'],
                 reports=request['reports'], packages={source: spec['packages'][ELIGIBLE[source][0]] for source in ELIGIBLE},
                 catalog=Path(spec['catalog']), root=root)
         except (ValueError, KeyError, TypeError, OSError, AttributeError) as exc:
