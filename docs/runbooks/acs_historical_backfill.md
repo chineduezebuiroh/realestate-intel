@@ -10,12 +10,12 @@ implementation review.
 ## Call graph
 
 ```text
-manual workflow: preflight (contents:read)
+manual workflow: preflight (contents:read, actions:read)
   acs_backfill.main -> repository_identity + main code/config authority
     -> GitHubCatalogCAS.read -> GitHubReleaseArtifactResolver.resolve
       -> reconcile (validate parent manifest, rows and exact package)
     -> historical.validate_evidence (including exact omission receipts) -> make_plan -> plan.json
-manual workflow: authorize (contents:read)
+manual workflow: authorize (contents:read, actions:read)
   main -> recheck main authority and inventory -> authorize(exact reviewed plan_id)
     -> separate authorization.json + unchanged plan.json in run artifact
 manual workflow: execute (contents:write, actions:read)
@@ -25,7 +25,7 @@ manual workflow: execute (contents:write, actions:read)
     -> recheck main code/config/gap and scoped inventory
     -> verified package reuse -> publication_result -> governed_record -> cycle-result store
     OR execute_product
-      -> discover_persist_execute -> exact_pin -> acquire_snapshot (one exact year)
+      -> discover_persist_execute -> exact_pin -> live acquire_snapshot or authorized verified replay
         -> historical.validate_snapshot -> snapshot_to_pin -> FencedPinStore
       -> checked retrieval on resume -> verify_member_bytes
       -> historical validation -> acs_monthly.candidate (stable pin timestamp/code)
@@ -41,6 +41,122 @@ responses -> complete variable/member accounting. It has no implicit HTTP
 transport. Unit fixtures never contact Census. The hosted default consumes
 previously reviewed provider evidence from a repository JSON file; it never
 fetches Census data merely to produce an inventory plan.
+
+## Verified provider capture for one annual refresh
+
+This opt-in mode accepts one complete, successful, single-vintage ACS1 or ACS5
+archive. Leaving `capture_review` blank selects the original live preflight.
+There is no switch on timeout, expired artifact, missing body or failed replay.
+A transport failure is never a provider omission. An observed empty geography
+204 needs its exact receipt. Both metadata responses must be valid 200s.
+All 223 governed geographies, 10 exclusions, two variables per request and
+every response hash must reconcile before a pin can be written. These counts
+come from the existing capture contract. No request count or retry history can
+compensate for a missing member. Partial batch review and combined evidence
+remain ineligible for this acquisition mode.
+
+### Preserve and review before planning
+
+1. Obtain separate approval for preservation. Keep the **original ZIP bytes**
+   from the exact successful main workflow run. Compare their SHA-256 to the
+   GitHub artifact digest. Run the existing offline batch verifier as described
+   in [the provider runbook](acs_provider_evidence.md). Retain its complete
+   `verification.json` and adopt its unchanged annual evidence file at
+   `config/acs_backfill_reviews/provider-<acs1-or-acs5>-<year>.json`.
+2. Under that preservation approval, use the repository's immutable GitHub
+   Releases storage. Prepare a draft tagged `acs-provider-capture/<zip-sha256>`
+   with exactly one uploaded asset named `acs-provider-evidence.zip`. Verify the
+   downloaded asset against the original digest before finalizing. Require the
+   published release API to return `immutable=true`, `draft=false`, and the
+   matching asset digest. Record numeric release and asset IDs. Stop on a tag
+   collision, mutable release, missing digest or byte mismatch. Never replace
+   an asset, rezip extracted files or register this evidence as a source parent.
+   The acquisition adapter uses the existing GitHub asset downloader read-only.
+   It cannot create releases for preservation.
+3. Inspect the exact Actions run attempt, job and artifact while available.
+   Preserve the successful **Capture and validate exact provider evidence**
+   step's UTC start and completion timestamps in the reviewed input. Completion
+   is the retrieval timestamp for this annual snapshot. The interval includes
+   validation and describes the step as a whole. No individual response times
+   are implied. The first local snapshot materialization time is persisted
+   separately in the pin and reused for candidate creation on retries.
+4. Review the exact product and vintage against Census release notices,
+   errata, user notes and replacements. Record sources, applicability to both
+   variables and geography coverage, and any limitations in `basis`. Age alone
+   never invalidates a historical observation. Reassess stale reviews before
+   authorization and whenever new information appears. For uncertainty or
+   applicable corrections, withdraw eligibility in the current review on main
+   and stop. A replacement needs separate governance. Changing or removing
+   the review blocks subsequent fenced writes. Never edit an issued plan or
+   change the source of an existing pin.
+5. Through normal review, adopt one JSON file at
+   `config/acs_backfill_reviews/capture-<source_id>-<year>.json`. Use this
+   structure, replacing the empty verification object with the complete
+   verifier report and every illustrative value with reviewed evidence.
+
+```json
+{
+  "mode": "verified_provider_capture",
+  "verification": {},
+  "attempt": 1,
+  "job_id": 100,
+  "release_id": 101,
+  "asset_id": 102,
+  "started_at": "2024-01-10T10:00:00Z",
+  "completed_at": "2024-01-10T10:03:00Z",
+  "freshness": {
+    "provider_release_id": "acs/acs5:2022",
+    "corrections": "none_applicable",
+    "eligible": true,
+    "reviewed_at": "2024-01-11T10:00:00Z",
+    "reviewer": "reviewer-login",
+    "basis": "Reviewed release and correction references with applicability findings"
+  }
+}
+```
+
+### Authorize and recover
+
+For a separately approved manual preflight select the source, one year,
+`batch_size=1`, the adopted `evidence_file` and the canonical `capture_review`
+path (CLI `--capture-review`). Compare the full plan's capture object, report,
+eligibility, inventory, snapshot hash, code and runtime against the review.
+Preflight and first authorization check the original Actions metadata and
+replay the immutable release. Complete those steps before Actions metadata
+expires. No automatic preservation, approval or execution occurs.
+
+Adopt the new plan on main, then use the ordinary separate authorize workflow.
+The action must be `acquire_verified_provider_capture`. The content-addressed
+plan binds all input coordinates and freshness. A previous live authorization
+cannot be reused. Execution takes only the exact plan ID and authorization run
+under separate approval. The existing main authority, CAS, pin, immutable
+publication and result checks still apply. No downstream pointer is advanced.
+
+On interruption, reconcile inventory and any exact release before retry.
+Execution always reopens the durable asset, verifies the report and replays
+the original responses offline. It never needs the original Actions ZIP.
+If the authorization expires after pinning, reauthorize the **same** reviewed
+plan against the exact durable pin, unchanged review, adopted evidence and
+immutable archive. Only the same cycle's verified parent may be reconciled.
+If no pin exists and original hosted provenance cannot be verified, stop for
+review. A changed code identity or review requires new planning and explicit
+reconciliation of any earlier durable state. Never reuse a different cycle's pin.
+
+### Local acceptance and deferred work
+
+From the repository root in the project Python environment with test dependencies
+installed, run these commands without a Census key or GitHub write credentials.
+
+```bash
+python -m pytest -q tests/test_acs_capture_input.py tests/test_acs_backfill.py tests/test_acs_provider_evidence.py tests/test_acs_backfill_runtime.py
+git diff --check
+```
+
+The tests synthesize annual archives for both products, use fixture GitHub
+storage and check recovery, corruption, omissions, provenance and pointer safety.
+No real capture is required. Deferred roadmap items are incremental provider
+retrieval with durable checkpoints and credential-safe per-attempt transport
+diagnostics (timeout subtype and elapsed time without URLs or headers).
 
 ## Preflight and review
 
@@ -97,7 +213,7 @@ Run manual `authorize` with the safe `plan_file` and its complete `plan_id`.
 Authorization rechecks scoped inventory, code and main configuration. It writes
 no production state. It produces `acs-backfill-authorize`, containing unchanged
 plan bytes and a distinct authorization binding plan, repository identity, actor
-and the `acquire_physical_only` action.
+and the selected action (`acquire_physical_only` for live retrieval).
 
 Run manual `execute` only after explicit acquisition authorization, providing
 that successful authorize run's ID and the exact reviewed plan ID. The workflow
@@ -203,7 +319,7 @@ the exact persisted bytes, not new compatible-looking provider values.
 
 | Boundary or failure | Behavior and operator recovery |
 | --- | --- |
-| Before durable pin | No candidate publication occurs. Retry original plan; reacquire exact year and compare reviewed evidence. No artifact identity was published. |
+| Before durable pin | No candidate publication occurs. Retry original plan using only its authorized input mode and compare reviewed evidence. No artifact identity was published. |
 | Pin written, response lost | Resume reads the immutable pin, never rediscovering a newer vintage. Restore/retrieve exact original snapshot bytes. |
 | After pin, before release | Build with pin retrieval timestamp as `artifact_created_at`, reviewed code commit and bound configuration. Exact package bytes must match across retries. |
 | Release created, preparation response lost | Retry exact tag through the common publisher; never create an alternate identity to escape conflict. |
@@ -263,7 +379,7 @@ handoff evidence. Nothing in this implementation performs production bootstrap.
 
 ## Historical transport recovery and acquisition deadline
 
-Historical acquisition uses at most **three total attempts per logical request**.
+Live historical acquisition uses at most **three total attempts per logical request**.
 Only connection failures, timeouts and HTTP **429, 500, 502, 503, 504** are retried.
 Backoff is 1 then 2 seconds; numeric or HTTP-date `Retry-After` may increase that
 wait to at most 10 seconds. Invalid, negative or nonfinite header values cannot

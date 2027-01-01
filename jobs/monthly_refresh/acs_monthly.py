@@ -59,15 +59,21 @@ def acquire_snapshot(*, source_id: str, vintage: int, output: Path,
     snapshot = {"contract_version": CONTRACT_VERSION, "source_id": source_id,
         "product": PRODUCTS[source_id], "vintage": vintage, "members": members,
         "excluded_geographies": excluded}
+    write_snapshot(output, snapshot)
+    return snapshot
+
+
+def write_snapshot(output: Path, snapshot: Mapping[str, Any]) -> None:
+    """Preserve the exact original Census snapshot serialization for both inputs."""
     output.parent.mkdir(parents=True, exist_ok=True)
     output.write_text(json.dumps(snapshot, sort_keys=True, separators=(",", ":")) + "\n")
-    return snapshot
 
 
 def snapshot_to_pin(*, cycle_id: str, source_id: str, vintage: int,
                     snapshot: Mapping[str, Any], path: Path,
                     retrieved_at: str | None = None,
-                    historical_evidence: Mapping[str, Any] | None = None) -> tuple[dict[str, Any], dict[str, Path]]:
+                    historical_evidence: Mapping[str, Any] | None = None,
+                    capture_origin: Mapping[str, Any] | None = None) -> tuple[dict[str, Any], dict[str, Path]]:
     """Freeze one exact snapshot; shared by monthly and historical acquisition."""
     if (snapshot.get("source_id") != source_id or snapshot.get("product") != PRODUCTS[source_id]
             or snapshot.get("vintage") != vintage or snapshot.get("contract_version") != CONTRACT_VERSION):
@@ -87,6 +93,8 @@ def snapshot_to_pin(*, cycle_id: str, source_id: str, vintage: int,
         evidence["historical_preflight_sha256"] = sha256_json(historical_evidence)
         evidence["historical_omission_evidence_ids"] = sorted(
             r["evidence_id"] for r in historical_evidence.get("omission_evidence", []))
+    if capture_origin is not None:
+        evidence["capture_origin"] = dict(capture_origin)
     member = {"url": f"{API}/{vintage}/{PRODUCTS[source_id]}",
         "retrieved_at": retrieved_at or datetime.now(timezone.utc).isoformat().replace("+00:00", "Z"),
         "sha256": sha256_file(path), "size_bytes": path.stat().st_size, "evidence": evidence}

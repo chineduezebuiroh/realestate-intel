@@ -1,0 +1,222 @@
+"""Offline annual capture acceptance using the real replay, pin and publication code."""
+import base64
+import copy
+import json
+
+import pytest
+import requests
+
+from jobs.monthly_refresh import acs_backfill as backfill, acs_capture_input as capture
+from sources.census_acs.artifact import PRODUCTS, geography_plan
+from test_acs_backfill import Harness, IDENTITY, PublicationError, auth, missing
+from test_acs_provider_evidence import batch_archive, verify_batch_archive
+
+
+class ArchiveAPI:
+    repository = backfill.REPOSITORY
+
+    def __init__(self, archive, review):
+        self.data = archive.read_bytes()
+        self.review = copy.deepcopy(review)
+        report = review["verification"]
+        digest = report["archive_sha256"]
+        self.release = {"id": 17, "immutable": True, "draft": False,
+            "tag_name": f"acs-provider-capture/{digest}", "assets": [{"id": 18,
+            "name": "acs-provider-evidence.zip", "size": len(self.data), "state": "uploaded",
+            "digest": "sha256:" + digest}]}
+        self.run = {"id": report["run_id"], "run_attempt": 1, "head_sha": report["capture_commit"],
+            "repository": {"full_name": self.repository}, "event": "workflow_dispatch",
+            "head_branch": "main", "path": ".github/workflows/acs-provider-evidence.yml",
+            "conclusion": "success"}
+        self.job = {"id": 16, "run_id": self.run["id"], "run_attempt": 1,
+            "head_sha": self.run["head_sha"], "conclusion": "success",
+            "steps": [{"name": capture.STEP, "conclusion": "success",
+                       "started_at": review["started_at"], "completed_at": review["completed_at"]}]}
+        self.artifact = {"id": report["artifact_id"], "workflow_run": self.run,
+                         "name": "acs-provider-evidence", "digest": "sha256:" + digest}
+        self.calls = []
+
+    def request(self, method, url):
+        assert method == "GET"
+        self.calls.append(url)
+        if url.startswith("/contents/config/acs_backfill_reviews/provider-"):
+            return {"content": base64.b64encode(self.adopted)}, {}
+        if url.startswith("/contents/"):
+            return {"content": base64.b64encode(json.dumps(self.review).encode())}, {}
+        return {"/releases/17": self.release, "/actions/jobs/16": self.job,
+                f"/actions/runs/{self.run['id']}/attempts/1": self.run,
+                f"/actions/artifacts/{self.artifact['id']}": self.artifact}[url], {}
+
+    def download_asset(self, asset_id, destination):
+        assert asset_id == 18
+        destination.write_bytes(self.data)
+
+
+def forbidden(*args, **kwargs):
+    pytest.fail("no live provider retrieval allowed")
+
+
+def setup_capture(tmp_path, monkeypatch, source="census_acs1"):
+    monkeypatch.setattr(requests.Session, "request", forbidden)
+    monkeypatch.delenv("CENSUS_API_KEY", raising=False)
+    archive, kwargs, files = batch_archive(tmp_path, monkeypatch, source=source, years=(2019,))
+    _, report = verify_batch_archive(archive, **kwargs)
+    review = {"mode": capture.MODE, "verification": report, "release_id": 17,
+              "asset_id": 18, "attempt": 1, "job_id": 16, "started_at": "2020-01-01T00:00:00Z",
+              "completed_at": "2020-01-01T00:03:00Z", "freshness": {
+                  "reviewed_at": "2021-01-01T00:00:00Z", "reviewer": "fixture",
+                  "provider_release_id": f"{PRODUCTS[source]}:2019", "basis": "fixture errata review",
+                  "eligible": True, "corrections": "none_applicable"}}
+    h = Harness(tmp_path)
+    h.acquire = h.retrieve = forbidden
+    geography, excluded = geography_plan()
+    h.plan = backfill.make_plan(source_id=source, vintages=[2019], batch_size=1,
+        identity=IDENTITY, code_commit="a" * 40, inventory=[missing()],
+        evidence=json.loads(files["provider-evidence.json"]), geography=geography, excluded=excluded,
+        authority=h.plan["authority"], capture=review)
+    api = ArchiveAPI(archive, review)
+    api.adopted = files["2019/provider-evidence.json"]
+    return h, api
+
+
+@pytest.mark.parametrize("source", list(PRODUCTS))
+def test_exact_annual_capture_and_pin_recovery(tmp_path, monkeypatch, source):
+    h, api = setup_capture(tmp_path, monkeypatch, source)
+    review = h.plan["capture"]
+    capture.verify_hosted(api, review)
+    capture.current_review(api, h.plan, "tip")
+    api.calls.clear()
+    h.result_failure = True
+    with pytest.raises(PublicationError, match="fixture result"):
+        h.execute(capture_api=api)
+    package = h.api.asset_bytes[22]
+    original = api.data
+    api.data = b""
+    with pytest.raises(ValueError, match="size"):
+        h.execute(capture_api=api)
+    assert not h.results
+    api.data = original
+    result = h.execute(capture_api=api)[0]
+    assert h.api.asset_bytes[22] == package
+    member = result["pin"]["members"]["snapshot"]
+    assert member["sha256"] == review["verification"]["entries"][0]["snapshot_sha256"]
+    assert member["retrieved_at"] == review["completed_at"]
+    origin = member["evidence"]["capture_origin"]
+    assert origin["started_at"] == review["started_at"]
+    assert origin["materialized_at"] == result["candidate"]["manifest"]["artifact_created_at"]
+    assert result["result"]["accepted_pointer_changed"] is False
+    assert len(h.api.catalog["immutable_records"]) == len(h.results) == 1
+    monkeypatch.setattr(backfill, "GitHubPinStore", lambda api, tip: h.pins)
+    assert backfill.verify_capture_authority(api, h.plan, "tip")
+    assert all(not call.startswith("/actions/") for call in api.calls)
+    assert set(call for call in api.calls if not call.startswith("/contents/")) == {"/releases/17"}  # Actions retention is irrelevant after authorization.
+
+
+def test_live_authorization_cannot_execute_capture(tmp_path, monkeypatch):
+    h, api = setup_capture(tmp_path, monkeypatch)
+    old = auth(h.plan)
+    old["action"] = "acquire_physical_only"
+    del old["authorization_id"]
+    old = backfill._identified(backfill.AUTH_VERSION, old, "authorization_id")
+    with pytest.raises(ValueError, match="authorization"):
+        h.execute(capture_api=api, authorization=old)
+    assert not api.calls and not h.api.writes
+
+
+@pytest.mark.parametrize("mutation", ["digest", "mutable", "attempt", "manifest", "raw", "partial",
+                                     "release", "correction", "ineligible", "mode", "wrong_asset"])
+def test_reject_before_pin(tmp_path, monkeypatch, mutation):
+    h, api = setup_capture(tmp_path, monkeypatch)
+    review = h.plan["capture"]
+    if mutation == "digest": api.release["assets"][0]["digest"] = "sha256:" + "0" * 64
+    if mutation == "mutable": api.release["immutable"] = False
+    if mutation == "attempt": review["attempt"] = 2
+    if mutation == "manifest": review["verification"]["entries"][0]["response_manifest_sha256"] = "0" * 64
+    if mutation == "raw": api.data = b"x" + api.data[1:]
+    if mutation == "partial": review["verification"]["capture_validated"] = False
+    if mutation == "release": review["freshness"]["provider_release_id"] = "acs/acs5:2019"
+    if mutation == "correction": review["freshness"]["corrections"] = "unresolved"
+    if mutation == "ineligible": review["freshness"]["eligible"] = False
+    if mutation == "mode": review["mode"] = "live"
+    if mutation == "wrong_asset": api.release["assets"][0]["id"] += 1
+    del h.plan["plan_id"]
+    h.plan = backfill._identified(backfill.PLAN_VERSION, h.plan, "plan_id")
+    with pytest.raises(ValueError):
+        h.execute(capture_api=api)
+    assert not h.api.writes and not list((tmp_path / "pins").rglob("*.json"))
+
+
+def test_review_revocation_and_hosted_provenance(tmp_path, monkeypatch):
+    h, api = setup_capture(tmp_path, monkeypatch)
+    capture.verify_adoption(api, h.plan, "tip")
+    api.adopted += b" "
+    with pytest.raises(ValueError, match="adopted"):
+        capture.verify_adoption(api, h.plan, "tip")
+    api.review["freshness"]["eligible"] = False
+    with pytest.raises(ValueError, match="changed"):
+        capture.current_review(api, h.plan, "tip")
+    for obj, field in [(api.run, "head_branch"), (api.job["steps"][0], "completed_at"),
+                       (api.artifact, "digest"), (api.job, "run_attempt")]:
+        original = obj[field]
+        obj[field] = "altered"
+        with pytest.raises(ValueError, match="provenance"):
+            capture.verify_hosted(api, h.plan["capture"])
+        obj[field] = original
+
+
+@pytest.mark.parametrize("member", ["000", "001", "002", "224"])
+def test_missing_response_never_an_omission(tmp_path, monkeypatch, member):
+    archive, kwargs, _ = batch_archive(tmp_path, monkeypatch, years=(2019,),
+        mutate=lambda files: files.pop(f"2019/responses/{member}.body"))
+    with pytest.raises(ValueError, match="allowlist"):
+        verify_batch_archive(archive, **kwargs)
+
+
+def test_read_only_preflight_and_separate_authorization(tmp_path, monkeypatch):
+    import subprocess
+    import sys
+    from pathlib import Path
+    from core.source_artifacts.catalog import empty_catalog
+
+    h, api = setup_capture(tmp_path, monkeypatch)
+    tip = subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip()
+    review_path = Path(capture.review_path("census_acs1", 2019))
+    evidence_path = tmp_path / "provider.json"
+    evidence_path.write_bytes(api.adopted)
+    plan_path, authorization_path = tmp_path / "plan.json", tmp_path / "auth.json"
+    read_json = backfill.read_json
+
+    def fixture_json(path):
+        if path == review_path:
+            return h.plan["capture"]
+        if path.name == "acs_historical_governance.json":
+            return {"current_scope": {}}
+        return read_json(path)
+
+    def read_only_api(repository, token, read_only):
+        assert read_only and repository == api.repository
+        return api
+
+    monkeypatch.setattr(backfill, "read_json", fixture_json)
+    monkeypatch.setattr(backfill, "GitHubAPI", read_only_api)
+    monkeypatch.setattr(backfill, "repository_identity", lambda root: IDENTITY)
+    monkeypatch.setattr(backfill, "_main_snapshot", lambda api: tip)
+    monkeypatch.setattr(backfill, "_authority_files", lambda *args: None)
+    monkeypatch.setattr(backfill, "_code_authority", lambda *args: None)
+    monkeypatch.setattr(backfill.GitHubCatalogCAS, "read", lambda self: (empty_catalog(), None))
+    monkeypatch.setattr(backfill, "GitHubPinStore", lambda api, tip: h.pins)
+    args = ["acs_backfill", "--workspace", str(tmp_path)]
+    monkeypatch.setattr(sys, "argv", args + ["--source-id", "census_acs1", "--vintages", "2019",
+        "--capture-review", str(review_path), "--evidence", str(evidence_path), "--output", str(plan_path)])
+    assert backfill.main() == 0
+    plan = read_json(plan_path)
+    assert plan["capture"] == h.plan["capture"]
+    monkeypatch.setattr(sys, "argv", args + ["--action", "authorize", "--plan", str(plan_path),
+        "--reviewed-plan-id", plan["plan_id"], "--actor", "reviewer", "--output", str(authorization_path)])
+    assert backfill.main() == 0
+    authorization = read_json(authorization_path)
+    assert authorization["action"] == "acquire_verified_provider_capture"
+    assert authorization["plan_id"] == plan["plan_id"]
+    assert api.calls.count("/releases/17") == 2
+    assert api.calls.count("/actions/jobs/16") == 2
+    assert not h.api.writes
