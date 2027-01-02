@@ -57,11 +57,9 @@ def merge_precedence(frames: list[pd.DataFrame]) -> pd.DataFrame:
     return combined.sort_values(keys+["_priority"]).drop_duplicates(keys,keep="last").sort_values(keys).reset_index(drop=True)
 
 
-def _source_to_long(path: Path, priority: int, family: str, mapping: pd.DataFrame) -> pd.DataFrame:
-    frame=read_raw(path)
-    date_col="period_end" if "period_end" in frame else "period_begin" if "period_begin" in frame else None
-    if not date_col: raise GovernanceError(f"missing period column: {path.name}")
-    frame["date"]=pd.to_datetime(frame[date_col],errors="raise").dt.to_period("M").dt.to_timestamp("M")
+def eligible_rows(frame: pd.DataFrame, path: Path, family: str,
+                  mapping: pd.DataFrame) -> tuple[pd.DataFrame, str]:
+    """Apply the same production filters to a source or a single diagnostic row."""
     mapping = mapping.copy()
 
     # Redfin's national/country export is a singleton source family and does
@@ -124,12 +122,25 @@ def _source_to_long(path: Path, priority: int, family: str, mapping: pd.DataFram
             how="inner",
             validate="many_to_one",
         )
+    if frame.empty:
+        return frame, "unmapped_region"
     if "is_seasonally_adjusted" in frame:
         flag=frame.is_seasonally_adjusted.astype(str).str.lower().str.strip(); frame=frame[flag.isin({"false","0","no","n","nan","none",""})]
+        if frame.empty:
+            return frame, "seasonally_adjusted"
     if "property_type_id" in frame:
         prop=frame.property_type_id.astype(str).str.lower().str.strip(); frame=frame[prop.isin({"all","-1","-1.0","nan","none",""})]
     elif "property_type" in frame:
         prop=frame.property_type.astype(str).str.lower().str.strip(); frame=frame[prop.isin({"all","all residential","nan","none",""})]
+    return frame, "excluded_property_type" if frame.empty else "production_match"
+
+
+def _source_to_long(path: Path, priority: int, family: str, mapping: pd.DataFrame) -> pd.DataFrame:
+    frame=read_raw(path)
+    date_col="period_end" if "period_end" in frame else "period_begin" if "period_begin" in frame else None
+    if not date_col: raise GovernanceError(f"missing period column: {path.name}")
+    frame["date"]=pd.to_datetime(frame[date_col],errors="raise").dt.to_period("M").dt.to_timestamp("M")
+    frame, _ = eligible_rows(frame, path, family, mapping)
     if "inventory" not in frame:
         if "active_listings" not in frame: raise GovernanceError(f"missing inventory fallback in {path.name}")
         frame["inventory"]=frame.active_listings
@@ -188,7 +199,7 @@ def build_drop_contribution(
 
     Unlike :func:`build_candidate`, this never reconstructs baseline history.
     """
-    validate_drop(drop_id, root)
+    validate_drop(drop_id, root, geo_manifest)
     metadata = read_json(root / "drops" / drop_id / "metadata.json")
     sources = [(root / "drops" / drop_id / item["filename"], 1, item["geography_family"]) for item in metadata["files"]]
     return _canonical_contribution(sources, geo_manifest)[0]
@@ -201,7 +212,7 @@ def build_candidate(drop_id: str, output: Path, root: Path = RAW_ROOT, geo_manif
     ``build_drop_contribution`` for monthly state reconciliation.
     """
     if drop_id == BASELINE_ID: validate_baseline(root,manifest_path)
-    else: validate_drop(drop_id,root)
+    else: validate_drop(drop_id, root, geo_manifest)
     _, loaded, skipped, candidate = _canonical_contribution(resolve_sources(drop_id,root,manifest_path), geo_manifest)
     output.parent.mkdir(parents=True,exist_ok=True); candidate.drop(columns=["_priority", "source_id"]).to_parquet(output,index=False)
     meta_path=root/"drops"/drop_id/"metadata.json" if drop_id != BASELINE_ID else root/"baseline"/BASELINE_ID/"candidate_metadata.json"

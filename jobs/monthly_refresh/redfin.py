@@ -16,6 +16,7 @@ from pathlib import Path
 from typing import Any, Callable
 
 import duckdb
+import pandas as pd
 
 from core.source_artifacts.github_release import (GitHubAPI, GitHubCatalogCAS,
     GitHubReleaseArtifactPublisher, GitHubReleaseArtifactResolver)
@@ -28,7 +29,7 @@ from sources.redfin.governance import GovernanceError, RAW_ROOT
 from sources.redfin.inbox import register_incoming
 from sources.redfin.state import emit_artifact, reconcile_governed_drop
 from sources.redfin.storage import atomic_json, raw_files, read_json
-from sources.redfin.validate import validate_drop
+from sources.redfin.validate import validate_canonical_domains, validate_drop
 
 SOURCE_ID = "redfin"
 REPOSITORY = "chineduezebuiroh/realestate-intel"
@@ -225,12 +226,26 @@ def run(*, accepted_state: Path = ACCEPTED_STATE, raw_root: Path = RAW_ROOT,
     cycle = cycle_id(redfin_drop_id=drop_id, redfin_drop_hash=content_hash,
                      target_month=drop_id, policy_sha256=policy_hash)
     evidence = evidence_root / cycle; evidence.mkdir(parents=True, exist_ok=True)
+    # Keep the first failure and registration together even if a retry also fails.
+    previous = _ledger(ledger_path)["cycles"].get(cycle, {})
+    if previous.get("state") == "failed_terminal":
+        if previous.get("prior_artifact_id") != prior["object_id"]:
+            raise GovernanceError("terminal retry prior artifact changed")
+        if registration["status"] != "already_registered" or previous.get("drop_content_hash") != content_hash:
+            raise GovernanceError("terminal retry requires identical registered content")
+        if not (evidence / "failure.json").is_file() or not (evidence / "registration.json").is_file():
+            raise GovernanceError("missing original terminal evidence")
+        write_canonical_json(evidence / "terminal_reentry.json", {
+            "cycle_id": cycle, "drop_content_hash": content_hash,
+            "failure_sha256": sha256_file(evidence / "failure.json"),
+            "registration_sha256": sha256_file(evidence / "registration.json")})
     _update(ledger_path, cycle, state="registered", drop_id=drop_id,
             drop_content_hash=content_hash, target_month=drop_id, policy_sha256=policy_hash,
             prior_artifact_id=prior["object_id"])
-    write_canonical_json(evidence / "registration.json", {**registration, "drop_content_hash":content_hash})
+    if not (evidence / "registration.json").exists():
+        write_canonical_json(evidence / "registration.json", {**registration, "drop_content_hash":content_hash})
     try:
-        validated = validate_drop(drop_id, raw_root)
+        validated = validate_drop(drop_id, raw_root, repository_root / "config/geo_manifest.generated.csv")
         _update(ledger_path, cycle, state="validated")
         write_canonical_json(evidence / "drop_validation.json", validated)
         cycle_workspace = workspace_root / cycle; state = cycle_workspace / "candidate_redfin.duckdb"
@@ -269,6 +284,8 @@ def run(*, accepted_state: Path = ACCEPTED_STATE, raw_root: Path = RAW_ROOT,
         manifest = validate_artifact(artifact, expected_source_id=SOURCE_ID)["manifest"]
         pinned = _ledger(ledger_path)["cycles"][cycle].get("candidate_artifact_id")
         if pinned != manifest["artifact_id"]: raise GovernanceError("candidate artifact drift from ledger pin")
+        if reusable:
+            validate_canonical_domains(pd.read_parquet(artifact / "data.parquet", columns=["metric_id", "value"]))
         publication = publisher(artifact, cycle_workspace / "publication")
         write_canonical_json(evidence / "publication_receipt.json", publication)
         if readiness_writer is not None:
@@ -291,7 +308,10 @@ def run(*, accepted_state: Path = ACCEPTED_STATE, raw_root: Path = RAW_ROOT,
         terminal = isinstance(exc, (GovernanceError, ValueError))
         _update(ledger_path, cycle, state="failed_terminal" if terminal else "failed_retryable",
                 failure_type=type(exc).__name__, failure_message=str(exc))
-        write_canonical_json(evidence / "failure.json", {"retryability":"terminal" if terminal else "retryable",
+        failure = evidence / "failure.json"
+        if failure.exists():
+            failure = evidence / f"failure-{sha256_json([type(exc).__name__, str(exc)])}.json"
+        write_canonical_json(failure, {"retryability":"terminal" if terminal else "retryable",
                                                           "error_type":type(exc).__name__, "message":str(exc)})
         raise
 

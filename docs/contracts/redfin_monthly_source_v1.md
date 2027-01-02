@@ -65,12 +65,40 @@ Release IDs are evidence, never cycle identity.
 `candidate_running`, `candidate_ready`, `failed_retryable`, and
 `failed_terminal`. It pins drop/prior/candidate/package identities. It never
 writes `consumed_successfully`, which remains reserved for cohort completion.
-Empty-inbox resume excludes `failed_terminal`; that state remains durable
-failure evidence until an operator correction creates a different applicable
-cycle identity or new incoming work is explicitly registered.
+Empty-inbox resume excludes `failed_terminal`. Use the identical-content
+procedure below after correcting and verifying the defect.
 Evidence under `artifacts/audit/redfin_monthly/<cycle_id>/` contains identity,
 validation, candidate, publication/catalog, result, and failure summaries but
 never provider files or secrets.
+
+## Terminal retry with the existing registration
+
+1. Stop concurrent producers. Verify the accepted prior, the failed cycle,
+   its original `registration.json` and `failure.json`, the registered
+   metadata and seven SHA-256 hashes. Require unchanged policy, target month,
+   drop content and prior artifact. Keep the ledger and original evidence.
+2. Verify the correction offline using copies. Review all seven raw reports
+   under the [ingestion contract](redfin_ingestion_v2.md). Resolve any eligible
+   or unknown breach before proceeding. Never change policy to force a retry.
+3. With production authorization and an empty managed inbox, copy the seven
+   registered exports under their original names into `data/redfin/raw/incoming/`.
+   Leave metadata and originals in place. Confirm all hashes before running
+   `PYTHONPATH=. python -m jobs.monthly_refresh.redfin`. This can publish
+   and write readiness. Never use it as a dry run.
+4. The inbox compares family hashes, rejects conflicting content, returns
+   `already_registered` for identical bytes and clears the copies. The cycle
+   ID stays fixed. The cycle directory retains the first registration and
+   failure, records their hashes in `terminal_reentry.json` and stores distinct
+   later failures as `failure-<digest>.json`.
+5. After interruption, inspect the ledger and inbox first. If still terminal
+   with an empty inbox, repeat the identical copy after addressing the cause.
+   For an incomplete inbox, verify existing copies and supply only missing
+   originals. Stop on conflicts. For a nonterminal resumable cycle with an
+   empty inbox, rerun without restaging and check the selected month.
+6. Verify the original cycle, pinned artifact and package, one immutable
+   catalog entry and one readiness identity. Exact remote retries verify
+   existing content. Never delete a pin or manually mark a cycle ready.
+   Acceptance remains a separate operation.
 
 ## Publication, idempotency, failure, and retention
 
@@ -83,7 +111,7 @@ resolves through that catalog. Candidate insertion does not activate Redfin.
 Drop lineage remains governed provenance, so a new provider release may retain
 lineage significance even when canonical data is unchanged.
 
-After inbox clearing, rerun resumes the ledger cycle. A valid pinned candidate
+An empty inbox resumes an eligible nonterminal cycle. A valid pinned candidate
 is reused; immutable Release and catalog operations are idempotent. Transport
 and unexpected I/O errors are retryable. Schema/domain/month conflicts,
 missing governed prerequisites, and identity drift are terminal until operator
