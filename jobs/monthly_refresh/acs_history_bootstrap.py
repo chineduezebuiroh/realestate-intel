@@ -19,7 +19,7 @@ from core.source_artifacts.hashing import sha256_file, sha256_json, write_canoni
 from core.source_artifacts.package import build_publication_package, extract_publication_package
 from jobs.monthly_refresh import acs_2024_authorization as compatibility
 from jobs.monthly_refresh import acs_history as history
-from jobs.monthly_refresh.acs_backfill import read_json, verify_historical_pin
+from jobs.monthly_refresh.acs_backfill import read_json, verify_published_pin
 from jobs.monthly_refresh.acs_family_resolution import _parent
 from jobs.monthly_refresh.acs_scope import ACSGovernance
 from sources.census_acs.artifact import PRODUCTS, canonicalize, geography_plan
@@ -111,7 +111,8 @@ def _provider(spec, parent, frame, manifest, root):
         raise ValueError('provider evidence differs from acquisition rows')
     lineage = manifest['raw_source_lineage']
     pin = lineage['provider_pin']
-    verify_historical_pin(pin, evidence=value, source_id=source, vintage=year, cycle_id=lineage['cycle_id'])
+    verify_published_pin(root=root, manifest=manifest, evidence=value, source_id=source,
+                         vintage=year, cycle_id=lineage['cycle_id'])
     if source == 'census_acs5' and year == 2023:
         if pin != read_json(Path(spec['acs5_2023_pin'])):
             raise ValueError('ACS5 2023 manifest differs from durable acquisition pin')

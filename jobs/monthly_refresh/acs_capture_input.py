@@ -64,13 +64,20 @@ def current_review(api, plan, tip):
         raise ValueError("capture review changed on main")
 
 
+def provider_path(source, year):
+    return f"config/acs_backfill_reviews/provider-{source.removeprefix('census_')}-{year}.json"
+
+
 def verify_adoption(api, plan, tip):
     """Require the independently adopted single-year evidence, byte for byte."""
     year = plan["vintages"][0]
-    product = plan["source_id"].removeprefix("census_")
-    path = f"config/acs_backfill_reviews/provider-{product}-{year}.json"
+    path = provider_path(plan["source_id"], year)
     remote, _ = api.request("GET", f"/contents/{path}?ref={tip}")
-    body = base64.b64decode(remote["content"])
+    verify_adopted_bytes(plan, base64.b64decode(remote["content"]))
+
+
+def verify_adopted_bytes(plan, body):
+    year = plan["vintages"][0]
     report = plan["capture"]["verification"]
     expected = {str(year): plan["entries"][0]["provider_evidence"]}
     if (hashlib.sha256(body).hexdigest() != report["entries"][0]["evidence_sha256"]
