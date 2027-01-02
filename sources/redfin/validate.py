@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 import argparse
+import csv
+import gzip
 import json
 from pathlib import Path
 from typing import Iterable
@@ -11,7 +13,7 @@ import pandas as pd
 from .governance import BASELINE_ID, FAMILIES, FAMILY_LEVELS, METRICS, RAW_ROOT, GovernanceError, load_baseline_manifest, load_metric_domain_contract
 from .storage import atomic_json, read_json, sha256
 
-ALIASES = {"avg_sale_to_list": "average_sale_to_list_ratio", "sold_above_list": "share_sold_above_original_list", "off_market_in_two_weeks": "percent_off_market_in_two_weeks", "median_sale_price": "median_sale_price_nsa", "median_ppsf": "median_sale_price_per_sqft", "median_dom": "median_days_on_market_days"}
+ALIASES = {"avg_sale_to_list": "average_sale_to_list_ratio", "median_sale_price": "median_sale_price_nsa", "median_ppsf": "median_sale_price_per_sqft", "median_dom": "median_days_on_market_days"}
 KEYS = ["geo_id", "metric_id", "date", "property_type_id"]
 CRITICAL = KEYS + ["value"]
 
@@ -25,11 +27,33 @@ def normalize_columns(columns: Iterable[str]) -> list[str]:
         .str.replace(r"[^a-z0-9_]+", "", regex=True)
         .str.strip("_")
     )
-    return [ALIASES.get(value, value) for value in values]
+    names = [ALIASES.get(value, value) for value in values]
+    duplicates = set(pd.Index(names)[pd.Index(names).duplicated()]) & (METRICS | IDENTITY)
+    if duplicates:
+        raise GovernanceError(f"competing Redfin headers: {sorted(duplicates)}")
+    return names
+
+
+IDENTITY = {"period_end", "period_begin", "region_id", "table_id", "region_type",
+            "is_seasonally_adjusted", "property_type_id", "property_type", "active_listings"}
+
+
+def resolve_headers(path: Path) -> dict[str, str]:
+    # Read before pandas can silently suffix duplicate raw labels with .1.
+    opener = gzip.open if path.suffix == ".gz" else open
+    with opener(path, "rt", encoding="utf-8-sig", newline="") as stream:
+        raw = next(csv.reader(stream, delimiter="\t" if ".tsv" in path.name else ","), [])
+    names = normalize_columns(raw)
+    if "off_market_in_two_weeks" in names and "percent_off_market_in_two_weeks" not in names:
+        raise GovernanceError(f"count without explicit two-week percentage: {path.name}")
+    return dict(zip(names, raw))
 
 
 def read_raw(path: Path) -> pd.DataFrame:
-    frame = pd.read_csv(path, sep="\t" if ".tsv" in path.name else ",", low_memory=False)
+    headers = resolve_headers(path)
+    selected = [raw for name, raw in headers.items() if name in METRICS | IDENTITY]
+    frame = pd.read_csv(path, sep="\t" if ".tsv" in path.name else ",",
+                        usecols=selected, low_memory=False)
     frame.columns = normalize_columns(frame.columns)
     return frame
 
@@ -42,9 +66,7 @@ def latest_observation_month(path: Path, *, chunksize: int = 100_000) -> str:
     """
     sep = "\t" if ".tsv" in path.name else ","
     try:
-        header = pd.read_csv(path, sep=sep, nrows=0)
-        normalized = normalize_columns(header.columns)
-        by_normalized = dict(zip(normalized, header.columns))
+        by_normalized = resolve_headers(path)
         date_name = (
             "period_end" if "period_end" in by_normalized else
             "period_begin" if "period_begin" in by_normalized else None
@@ -77,6 +99,10 @@ def latest_observation_month(path: Path, *, chunksize: int = 100_000) -> str:
 
 
 def validate_metric_domains(frame: pd.DataFrame, contract: dict | None = None) -> dict:
+    return _domains(frame, contract, strict=True)
+
+
+def _domains(frame, contract, *, strict):
     """Aggregate business warnings separately from fail-closed source violations."""
     rules = (contract or load_metric_domain_contract())["metrics"]
     diagnostics = {}
@@ -103,7 +129,7 @@ def validate_metric_domains(frame: pd.DataFrame, contract: dict | None = None) -
             "status": "source_domain_violation" if below_source + above_source else "warning" if below_expected + above_expected else "normal",
         }
     violations = {key: value for key, value in diagnostics.items() if value["source_violations"]}
-    if violations:
+    if strict and violations:
         raise GovernanceError(f"source-domain violations: {json.dumps(violations, sort_keys=True)}")
     return diagnostics
 
@@ -118,10 +144,41 @@ def _merge_metric_domains(target: dict, addition: dict) -> None:
         combined["actual_max"] = max(combined["actual_max"], result["actual_max"])
         for key in ("below_expected_rows", "above_expected_rows", "below_source_rows", "above_source_rows", "source_violations"):
             combined[key] += result[key]
-        combined["status"] = "warning" if combined["below_expected_rows"] + combined["above_expected_rows"] else "normal"
+        combined["status"] = "source_domain_violation" if combined["source_violations"] else "warning" if combined["below_expected_rows"] + combined["above_expected_rows"] else "normal"
 
 
-def inspect_raw(path: Path, require_governed_metrics: bool = True, domain_contract: dict | None = None) -> dict:
+def _disposition(row, path, family, mapping):
+    from .ingest import eligible_rows
+
+    flag = str(row.get("is_seasonally_adjusted", "")).lower().strip()
+    if flag not in {"true", "false", "1", "0", "yes", "no", "y", "n", "nan", "none", ""}:
+        return "unknown", "invalid_adjustment"
+    if family != "nation":
+        key = row.get("region_id")
+        if pd.isna(key):
+            key = row.get("table_id")
+        if pd.isna(key) or not str(key).strip():
+            return "unknown", "missing_region"
+        if not str(key).strip().removesuffix(".0").isdigit():
+            return "unknown", "invalid_region"
+    if mapping is None:
+        return "excluded", "inactive_family"
+    try:
+        selected, reason = eligible_rows(row.to_frame().T, path, family, mapping)
+    except (GovernanceError, pd.errors.MergeError) as exc:
+        return "unknown", str(exc)
+    if reason == "excluded_property_type":
+        if "property_type_id" in row:
+            if not str(row["property_type_id"]).strip().removesuffix(".0").isdigit():
+                return "unknown", "invalid_property_id"
+        elif str(row["property_type"]).strip().lower() not in {
+            "condo", "condo/co-op", "single family residential", "multi-family (2-4 unit)", "townhouse"
+        }:
+            return "unknown", "unrecognized_property"
+    return ("excluded" if selected.empty else "eligible"), reason
+
+
+def inspect_raw(path: Path, require_governed_metrics: bool = True, domain_contract: dict | None = None, *, family=None, mapping=None) -> dict:
     """Validate one raw Redfin source with bounded memory.
 
     Every governed raw family must have a usable Redfin identity and period
@@ -130,9 +187,8 @@ def inspect_raw(path: Path, require_governed_metrics: bool = True, domain_contra
     """
     sep = "\t" if ".tsv" in path.name else ","
 
-    header = pd.read_csv(path, sep=sep, nrows=0)
-    normalized = normalize_columns(header.columns)
-    by_normalized = dict(zip(normalized, header.columns))
+    by_normalized = resolve_headers(path)
+    normalized = list(by_normalized)
 
     date_name = (
         "period_end"
@@ -174,7 +230,11 @@ def inspect_raw(path: Path, require_governed_metrics: bool = True, domain_contra
         date_name,
         *(metric for metric in (domain_contract or load_metric_domain_contract())["metrics"] if metric in by_normalized),
     ]
+    wanted.extend(sorted((IDENTITY - {"active_listings", "period_begin", "period_end"}) & available_metrics))
     usecols = [by_normalized[name] for name in wanted]
+    rules = domain_contract or load_metric_domain_contract()
+    breaches = []
+    rows = 0
 
     minimum = maximum = None
     metric_domains = {}
@@ -183,6 +243,7 @@ def inspect_raw(path: Path, require_governed_metrics: bool = True, domain_contra
         path,
         sep=sep,
         usecols=usecols,
+        dtype={by_normalized[k]: str for k in rules["metrics"] if k in by_normalized},
         chunksize=100_000,
         low_memory=False,
     ):
@@ -210,13 +271,28 @@ def inspect_raw(path: Path, require_governed_metrics: bool = True, domain_contra
             else max(maximum, chunk_max)
         )
 
-        _merge_metric_domains(metric_domains, validate_metric_domains(chunk, domain_contract))
+        rows += len(chunk)
+        summary = _domains(chunk, rules, strict=family is None)
+        _merge_metric_domains(metric_domains, summary)
+        for metric, stats in summary.items():
+            if not stats["source_violations"]:
+                continue
+            low, high = stats["source_range"]
+            values = pd.to_numeric(chunk[metric])
+            for index, row in chunk[values.notna() & ~values.between(low, high)].iterrows():
+                disposition, reason = _disposition(row, path, family, mapping)
+                breaches.append(dict(file=path.name, family=family, record=int(index)+1,
+                    period=str(row[date_name]), metric=metric, column=by_normalized[metric],
+                    raw_value=row[metric], source_range=[low, high], eligibility=disposition,
+                    reason=reason, identity={k: str(row[k]) for k in sorted(IDENTITY & set(row.index))}))
 
     if minimum is None:
         raise GovernanceError(f"empty source file: {path.name}")
 
     return {
         "schema": normalized,
+        "rows": rows, "breaches": breaches,
+        "ungoverned_columns": [by_normalized[k] for k in normalized if k not in METRICS | IDENTITY],
         "minimum": str(minimum),
         "maximum": str(maximum),
         "metric_domains": metric_domains,
@@ -304,8 +380,17 @@ def validate_baseline(
     }
 
 
-def validate_drop(drop_id: str, root: Path = RAW_ROOT) -> dict:
+def validate_drop(drop_id: str, root: Path = RAW_ROOT,
+                  geo_manifest: Path = Path("config/geo_manifest.generated.csv")) -> dict:
+    from .ingest import active_family_mappings, infer_family
+
+    mappings = active_family_mappings(geo_manifest)
+    if not mappings:
+        raise GovernanceError("no governed Redfin geographies")
+    diagnostics = {}
     folder = root / "drops" / drop_id; meta = read_json(folder / "metadata.json")
+    if meta.get("drop_id") != drop_id:
+        raise GovernanceError("registered drop identity mismatch")
     if meta.get("status") not in {"registered", "validated"}: raise GovernanceError("drop is not validation eligible")
     schemas, latest, families, metric_domains = {}, [], set(), {}
     domain_contract = load_metric_domain_contract()
@@ -313,26 +398,26 @@ def validate_drop(drop_id: str, root: Path = RAW_ROOT) -> dict:
         path = folder / record["filename"]
         if not path.is_file() or sha256(path) != record["sha256"]: raise GovernanceError(f"registered hash changed: {path.name}")
         family = record["geography_family"]
-        governed = governed_geographies(
-            Path("config/geo_manifest.generated.csv")
-        )
-        active_families = {
-            governed_family
-            for governed_family, levels in FAMILY_LEVELS.items()
-            if governed["level"].str.lower().isin(levels).any()
-        }
-        result = inspect_raw(
-            path,
-            require_governed_metrics=family in active_families,
-            domain_contract=domain_contract,
-        )
+        if family in families or family not in FAMILIES or infer_family(path.name) != family:
+            raise GovernanceError(f"invalid or repeated family: {family}")
+        result = inspect_raw(path, require_governed_metrics=family in mappings,
+                             domain_contract=domain_contract, family=family, mapping=mappings.get(family))
+        diagnostics[family] = result
         schemas[path.name] = result["schema"]
         _merge_metric_domains(metric_domains, result["metric_domains"])
         latest.append(result["maximum"])
         families.add(family)
     if families != set(FAMILIES): raise GovernanceError("drop must contain all seven geography families")
     if set(latest) != {drop_id}: raise GovernanceError(f"every drop family must end at {drop_id}: {latest}")
-    warnings = [f"{metric}: {result['below_expected_rows'] + result['above_expected_rows']} expected-range observations" for metric, result in metric_domains.items() if result["status"] == "warning"]
+    breaches = [item for result in diagnostics.values() for item in result["breaches"]]
+    if any(item["eligibility"] != "excluded" for item in breaches):
+        raise GovernanceError("source-domain violations: " + json.dumps(diagnostics, sort_keys=True))
+    meta["raw_diagnostics"] = diagnostics
+    warnings = []
+    for metric, result in metric_domains.items():
+        count = result["below_expected_rows"] + result["above_expected_rows"] - result["source_violations"]
+        if count:
+            warnings.append(f"{metric}: {count} expected-range observations")
     meta.update(status="validated", validation_status="validated", schemas=schemas, latest_redfin_month=drop_id, warnings=sorted(warnings), metric_domains=dict(sorted(metric_domains.items())))
     atomic_json(folder / "metadata.json", meta); return meta
 
@@ -341,6 +426,13 @@ def governed_geographies(path: Path = Path("config/geo_manifest.generated.csv"))
     geo = pd.read_csv(path, dtype=str).fillna(""); geo_col = "geo_slug" if "geo_slug" in geo else "geo_id"
     if "include_redfin" in geo: geo = geo[geo["include_redfin"].str.lower().isin({"1", "true", "yes", "y"})]
     return geo.rename(columns={geo_col: "geo_id"})
+
+
+def validate_canonical_domains(frame: pd.DataFrame) -> dict:
+    """Canonical observations never inherit raw-source exclusions."""
+    rules = load_metric_domain_contract()["metrics"]
+    percentage_frame = pd.DataFrame({metric: pd.Series(frame.loc[frame.metric_id.eq(metric), "value"].to_numpy()) for metric in rules})
+    return validate_metric_domains(percentage_frame)
 
 
 def _validate_long(frame: pd.DataFrame, expected_latest: str, geo_manifest: Path) -> dict:
@@ -368,9 +460,7 @@ def _validate_long(frame: pd.DataFrame, expected_latest: str, geo_manifest: Path
         floor = floors[family]
         observed = frame[frame.geo_id.isin(family_geos)].date.min().to_period("M")
         if str(observed) != floor: raise GovernanceError(f"candidate/serving historical floor mismatch for {family}")
-    rules = load_metric_domain_contract()["metrics"]
-    percentage_frame = pd.DataFrame({metric: pd.Series(frame.loc[frame.metric_id.eq(metric), "value"].to_numpy()) for metric in rules})
-    metric_domains = validate_metric_domains(percentage_frame)
+    metric_domains = validate_canonical_domains(frame)
     warnings = [f"{metric}: {result['below_expected_rows'] + result['above_expected_rows']} expected-range observations" for metric, result in metric_domains.items() if result["status"] == "warning"]
 
     observed_pairs = set(

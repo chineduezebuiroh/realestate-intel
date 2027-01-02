@@ -8,6 +8,7 @@ from core.source_artifacts.hashing import sha256_file, sha256_json
 from .governance import BASELINE_ID, RAW_ROOT
 from .ingest import build_baseline_contribution, build_drop_contribution
 from .storage import read_json
+from .validate import validate_canonical_domains
 
 STATE_SCHEMA="""CREATE TABLE IF NOT EXISTS canonical_redfin(
  geo_id VARCHAR, metric_id VARCHAR, date DATE, property_type_id VARCHAR, value DOUBLE,
@@ -90,6 +91,7 @@ def emit_artifact(db: Path, output: Path, *, target_month: str, retrieved_at: st
     con=duckdb.connect(str(db),read_only=True); state=con.execute("select * from canonical_redfin order by geo_id,metric_id,date,property_type_id").df(); con.close()
     if state.empty or state.latest_source_vintage.max()!=target_month: raise ValueError("state latest governed vintage does not equal target month")
     data=state.assign(source_id="redfin")[["geo_id","metric_id","date","property_type_id","value","source_id","property_type"]]
+    validate_canonical_domains(data)
     lineage=state.rename(columns={"latest_source_vintage":"provider_vintage","latest_source_drop_id":"provider_release_id","latest_source_hash_or_artifact_identity":"latest_source_hash_or_drop_id"})
     lineage=lineage[LINEAGE_COLUMNS]
     raw_lineage=None

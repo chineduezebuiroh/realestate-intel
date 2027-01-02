@@ -59,11 +59,22 @@ share_sold_above_original_list
 becomes a metric. Percentages remain Redfin percentage points and are never
 clipped, normalized, or converted to fractions.
 
-Metric validation has three explicit layers: structural/schema errors are hard
-failures; source-domain conformance is a hard boundary; and expected-range
-anomalies are aggregated business warnings. Values outside the nominal business
-range are not considered economically normal, but may still be faithfully
-retained when they fall inside the empirically governed Redfin source envelope.
+### Semantic header resolution
+
+Registration, validation and ingestion inspect original headers before pandas
+can rename duplicate labels. Explicit `PERCENT OFF MARKET IN TWO WEEKS (%)`
+is a percentage. `OFF MARKET IN TWO WEEKS` is a count and cannot supply it.
+Either order is valid. The historical percentage alone remains valid. A count
+without its percentage, duplicate governed labels, competing aliases and
+duplicate identity columns fail closed. `sold_above_list` cannot establish
+the original-list comparison and no longer supplies that metric. Other
+unrecognized fields stay in the raw export and the ungoverned column inventory.
+Only governed fields, identity inputs and the existing inventory fallback
+enter the ingestion projection.
+
+Structural, identity, hash and coverage failures block the drop. Expected-range
+anomalies within the source envelope remain aggregated warnings. No source
+envelope is expanded by a refresh.
 
 The immutable seven-file July 2026 evidence encoded in contract version 1 is:
 
@@ -79,14 +90,27 @@ bounds, expected ranges inside source envelopes, and observed extrema inside
 those envelopes. Baseline validation aggregates all exposed percentage columns
 across all seven active and preserved-only files and additionally requires its
 actual extrema to reproduce the governed observed extrema within `1e-9`.
-Future drops never expand or rewrite these boundaries: inside-expected values
-are normal, inside-envelope anomalies warn and remain unchanged, and values
-outside the source envelope fail. Expansion requires an explicit governance
-change.
+### Monthly raw diagnostics and eligibility
+
+Inspect every exposed governed percentage in all seven families, including
+preserved families. For each source breach, use the canonical ingestion
+mapping and filters with the same manifest. A proven inactive family,
+unmapped identifier, adjusted observation or excluded property type cannot
+contribute. Only proven exclusions are nonblocking. A match or uncertain
+eligibility blocks after aggregation. Candidate, emitted state, serving and
+immutable baseline checks remain strict. No observations are repaired.
+
+The validated drop metadata and cycle validation evidence include
+`raw_diagnostics` by family with row counts, schema, ungoverned fields and
+domain summaries. Each breach records filename, one-based CSV data record,
+period, identity fields, metric, original header and value, envelope,
+eligibility and reason. A blocking domain error carries the full family
+reports into the runner failure evidence. Check the actual raw breach counts
+even when validation succeeds.
 
 ## Memory-safe validation and lifecycle
 
-Baseline and drop validators hash files, read headers, and stream only date and
+Baseline and drop validators hash files, read headers, and stream date, eligibility and
 percentage columns in 100,000-row chunks. They do not materialize large city or
 neighborhood exports. Every drop family must end at the registered month.
 Validation artifacts aggregate, by metric, actual extrema, expected and source

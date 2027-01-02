@@ -189,6 +189,78 @@ with TemporaryDirectory() as td:
     failed_cycle=next(iter(failed["cycles"].values()))
     assert failed_cycle["drop_id"]=="2026-10" and failed_cycle["state"]=="failed_terminal"
 
+    # A corrected operator retry uses identical bytes, never a ledger reset.
+    from shutil import copyfile
+    from core.source_artifacts.catalog import empty_catalog
+    from jobs.monthly_refresh.redfin import _catalog_record
+    from jobs.monthly_refresh.readiness import empty_readiness, add_readiness, make_record
+
+    cycle = next(iter(failed["cycles"]))
+    evidence = root / "other-evidence" / cycle
+    original = {name: digest(evidence / name) for name in ("registration.json", "failure.json")}
+    registered = raw_root / "drops/2026-10"
+    hashes = {f.name: digest(f) for f in registered.glob("*.csv")}
+    published = empty_catalog()
+    ready = empty_readiness()
+    changes = []
+
+    def stage():
+        for name in hashes:
+            copyfile(registered / name, raw_root / "incoming" / name)
+
+    def publish_once(artifact, workspace):
+        result = publisher(artifact, workspace)
+        manifest = json.loads((artifact / "manifest.json").read_text())
+        record = _catalog_record(manifest, dict(remote_repository="fixture", release_tag="fixture",
+            release_id=1, asset_id=2, asset_filename="fixture.tar", receipt_id="fixture",
+            package_sha256=result["package_sha256"], publication_state="published_immutable_verified"))
+        if published["immutable_records"]:
+            assert published["immutable_records"] == [record]
+        else:
+            published["immutable_records"].append(record)
+        return result
+
+    def write_ready(identity):
+        record = make_record(drop_id=identity["drop_id"], drop_content_hash=identity["drop_content_hash"],
+            target_month=identity["target_month"], cycle=identity["cycle_id"],
+            artifact=published["immutable_records"][0])
+        updated, changed = add_readiness(ready, record, catalog=published,
+                                        policy_path=Path("config/monthly_refresh_policy.json"))
+        ready.update(updated)
+        changes.append(changed)
+        if changed:
+            raise OSError("interrupted after readiness commit")
+
+    def retry():
+        return run(accepted_state=state, raw_root=raw_root, workspace_root=root/"other",
+            ledger_path=root/"other-ledger.json", evidence_root=root/"other-evidence",
+            catalog=catalog, publisher=publish_once, readiness_writer=write_ready)
+
+    stage()
+    with (raw_root / "incoming" / next(iter(hashes))).open("a") as stream:
+        stream.write("\n")
+    try:
+        retry()
+    except GovernanceError as exc:
+        assert "conflicting_drop" in str(exc)
+    else:
+        raise AssertionError("changed content accepted")
+    stage()
+    try:
+        retry()
+    except OSError as exc:
+        assert "interrupted after readiness" in str(exc)
+    else:
+        raise AssertionError("missing interruption")
+    assert retry()["cycle_id"] == cycle
+    assert changes == [True, False] and len(ready["records"]) == len(published["immutable_records"]) == 1
+    assert digest(state) == accepted_before
+    assert list(json.loads((root/"other-ledger.json").read_text())["cycles"]) == [cycle]
+    assert hashes == {p.name: digest(p) for p in registered.glob("*.csv")}
+    assert not list((raw_root / "incoming").iterdir())
+    assert all(digest(evidence / name) == value for name, value in original.items())
+    assert json.loads((evidence / "terminal_reentry.json").read_text())["cycle_id"] == cycle
+
     # The explicit bootstrap compares parquet directly through the read-only
     # accepted-state connection. Publication and catalog boundaries stay fake.
     bootstrap_artifact=root/"bootstrap-artifact"; bootstrap_artifact.mkdir()
