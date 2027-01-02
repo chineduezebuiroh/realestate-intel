@@ -1,21 +1,45 @@
 """Disposable catalogs, synthetic provider responses and real physical packages."""
 from copy import deepcopy
 from pathlib import Path
+import subprocess
 
 import pytest
 
 import test_acs_historical_materialization as fixture
-from test_acs_backfill import Transport, MemoryAPI
+from test_acs_backfill import Transport, MemoryAPI, IDENTITY, missing
 from core.source_artifacts.hashing import write_canonical_json, sha256_json
 from jobs.monthly_refresh import acs_annual as annual, acs_history_family as family
-from jobs.monthly_refresh.acs_backfill import exact_pin
+from jobs.monthly_refresh import acs_backfill as backfill
+from jobs.monthly_refresh.source_inputs import pin_path
 from jobs.monthly_refresh.acs_monthly import candidate
 from jobs.monthly_refresh.acs_scope import ACSGovernance, identify, GAP_VERSION
-from sources.census_acs.artifact import geography_plan
+from sources.census_acs.artifact import CONFIG_PATHS, geography_plan
 from sources.census_acs.historical import preflight
 
 ONE, FIVE = "census_acs1", "census_acs5"
 CLOCK = "2026-11-01T00:00:00Z"
+
+
+def commit(root, message):
+    subprocess.run(["git", "add", "config"], cwd=root, check=True)
+    subprocess.run(["git", "-c", "user.name=fixture", "-c", "user.email=test@example.invalid",
+                    "commit", "-qm", message], cwd=root, check=True)
+
+
+def checkout(stage):
+    root = stage / "checkout"
+    subprocess.run(["git", "init", "-q", str(root)], check=True)
+    for name in CONFIG_PATHS:
+        (root / name).parent.mkdir(parents=True, exist_ok=True)
+        (root / name).write_bytes(Path(name).read_bytes())
+    return root
+
+
+def persist_pin(root, pin):
+    durable = root / pin_path(pin["cycle_id"], pin["source_id"])
+    durable.parent.mkdir(parents=True)
+    write_canonical_json(durable, pin)
+    commit(root, "Persist acquisition pin")
 
 
 class Local:
@@ -77,13 +101,24 @@ class Local:
             write_canonical_json(output, e["snapshot"])
             return e["snapshot"]
 
-        cycle = f"acs_backfill__{source}__{year}__" + "a" * 24
-        pin, paths = exact_pin(cycle_id=cycle, source_id=source, vintage=year, workspace=stage,
-                               evidence=e, geography=plan, excluded=excluded, acquire=acquire, retrieved_at=CLOCK)
-        manifest = candidate(pin=pin, paths=paths, output=stage / "new", cycle_id=cycle,
-                             artifact_created_at=CLOCK)["manifest"]
+        root = checkout(stage)
+        acquisition = backfill.make_plan(source_id=source, vintages=[year], batch_size=1,
+            identity=IDENTITY, code_commit="a" * 40, inventory=[missing(year)],
+            geography=plan, excluded=excluded, evidence={str(year): e},
+            authority={"repository": backfill.REPOSITORY, "branch": "main", "commit": "a" * 40})
+        reviews = root / "config/acs_backfill_reviews"
+        reviews.mkdir()
+        write_canonical_json(reviews / "plan.json", acquisition)
+        commit(root, "Adopt traditional acquisition plan")
+        cycle = backfill.cycle_identity(acquisition["plan_id"], source, year)
+        pin, paths = backfill.exact_pin(
+            cycle_id=cycle, source_id=source, vintage=year, workspace=stage,
+            evidence=e, geography=plan, excluded=excluded, acquire=acquire, retrieved_at=CLOCK)
+        persist_pin(root, pin)
+        manifest = candidate(git_sha=acquisition["code_commit"], pin=pin, paths=paths,
+                             output=stage / "new", cycle_id=cycle, artifact_created_at=CLOCK)["manifest"]
         self.register(stage / "new", manifest)
-        args = dict(source=source, vintage=year, reviewer="owner", evidence=evidence)
+        args = dict(source=source, vintage=year, reviewer="owner", evidence=evidence, root=root)
         scope = annual.propose_scope(self.governance, self.catalog, **args)
         self.reg["scopes"][scope["authority_id"]] = scope
         return dict(**args, workspace=stage / "update", resolver=self, governance=self.governance,
@@ -271,6 +306,9 @@ def test_manual_review_registration_recovery_and_fences(prepared, tmp_path, monk
     from jobs.monthly_refresh import acs_annual_publication as hosted
 
     local, staged, expected = prepared
+    # The runner uses the process checkout. Resolve this fixture's Git history there.
+    resolve = backfill._acquisition_plan
+    monkeypatch.setattr(backfill, "_acquisition_plan", lambda root, *args: resolve(staged["root"], *args))
     remote = Release()
     for index, item in enumerate(local.records.values(), start=100):
         remote.catalog["immutable_records"].append(dict(item, remote_repository=remote.repository,

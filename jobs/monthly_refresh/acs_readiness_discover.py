@@ -16,7 +16,7 @@ from core.source_artifacts.hashing import sha256_file, sha256_json
 from core.source_artifacts.catalog import validate_record
 from core.source_artifacts.package import extract_publication_package
 from jobs.monthly_refresh.acs_family_resolution import _parent
-from jobs.monthly_refresh.acs_backfill import verify_historical_pin
+from jobs.monthly_refresh.acs_backfill import verify_published_pin
 from jobs.monthly_refresh.acs_readiness import read_json, repository_inputs
 from jobs.monthly_refresh.source_inputs import validate_pin
 from sources.census_acs.artifact import PRODUCTS, geography_plan
@@ -117,7 +117,7 @@ def discover(root: Path, roots: list[Path], output: Path, *, catalog: Path | Non
                 continue
             spec['selected_parents'][key] = rec['object_id']
             selected_records.append(rec)
-    pin_candidates, verified_pins = [], set()
+    pin_candidates, verified_pins = [], {}
     with tempfile.TemporaryDirectory(prefix='acs-discovery-') as temporary:
         for index, rec in enumerate(selected_records):
             artifact_id = rec['object_id']
@@ -135,7 +135,7 @@ def discover(root: Path, roots: list[Path], output: Path, *, catalog: Path | Non
                     pin = (manifest.get('raw_source_lineage') or {}).get('provider_pin')
                     if pin:
                         pin_candidates.append((f'package:{artifact_id}', pin))
-                        verified_pins.add(sha256_json(pin))
+                        verified_pins[sha256_json(pin)] = manifest
                 except Exception as exc:
                     row.update(status='invalid_package', error_type=type(exc).__name__)
             else:
@@ -226,14 +226,19 @@ def discover(root: Path, roots: list[Path], output: Path, *, catalog: Path | Non
             matches = [p for p in digests.get(member['sha256'], [])
                        if p.stat().st_size == member['size_bytes']]
             snapshot_path = str(matches[0]) if matches else snapshot_paths.get(pin['pin_id'])
+            manifest = verified_pins[sha256_json(pin)]
+            if snapshot_path is not None and pin['cycle_id'].startswith('acs_backfill__'):
+                verify_published_pin(root=root, manifest=manifest, evidence=None, source_id=pin['source_id'],
+                                     cycle_id=pin['cycle_id'],
+                                     vintage=int(pin['provider_release_id'].rsplit(':', 1)[1]))
             if snapshot_path is None:
                 year = int(pin['provider_release_id'].rsplit(':', 1)[1])
                 for evidence in retained.get(f"{pin['source_id']}:{year}", []):
                     try:
                         # This existing primitive binds the entire cycle-specific
                         # pin, including evidence identity, snapshot hash and size.
-                        verify_historical_pin(pin, evidence=evidence, source_id=pin['source_id'],
-                                              vintage=year, cycle_id=pin['cycle_id'])
+                        verify_published_pin(root=root, manifest=manifest, evidence=evidence,
+                                             source_id=pin['source_id'], vintage=year, cycle_id=pin['cycle_id'])
                         raw = (json.dumps(evidence['snapshot'], sort_keys=True,
                                           separators=(',', ':')) + '\n').encode('utf-8')
                         if (hashlib.sha256(raw).hexdigest() != member['sha256']

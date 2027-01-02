@@ -172,7 +172,12 @@ def test_repository_accounting():
     spec = readiness.repository_inputs(ROOT)
     plan, excluded = geography_plan()
     assert len(plan) == 223 and len(excluded) == 10
-    assert spec['ranges'] == {'census_acs1': [2005, 2024], 'census_acs5': [2009, 2024]}
+    # Discovery includes planned acquisitions even before successor installation.
+    plans = [readiness.read_json(p) for p in (ROOT / 'config/acs_backfill_reviews').glob('plan-*.json')]
+    for source, first in [('census_acs1', 2005), ('census_acs5', 2009)]:
+        planned = [y for p in plans if p['source_id'] == source for y in p['vintages']]
+        assert spec['ranges'][source] == [first, max(2024, *planned)]
+        assert f"{source}:{max(planned)}" in spec['evidence']
     assert 'census_acs5:2023' in spec['evidence']
 
 

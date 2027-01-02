@@ -57,26 +57,26 @@ def forbidden(*args, **kwargs):
     pytest.fail("no live provider retrieval allowed")
 
 
-def setup_capture(tmp_path, monkeypatch, source="census_acs1"):
+def setup_capture(tmp_path, monkeypatch, source="census_acs1", year=2019):
     monkeypatch.setattr(requests.Session, "request", forbidden)
     monkeypatch.delenv("CENSUS_API_KEY", raising=False)
-    archive, kwargs, files = batch_archive(tmp_path, monkeypatch, source=source, years=(2019,))
+    archive, kwargs, files = batch_archive(tmp_path, monkeypatch, source=source, years=(year,))
     _, report = verify_batch_archive(archive, **kwargs)
     review = {"mode": capture.MODE, "verification": report, "release_id": 17,
               "asset_id": 18, "attempt": 1, "job_id": 16, "started_at": "2020-01-01T00:00:00Z",
               "completed_at": "2020-01-01T00:03:00Z", "freshness": {
                   "reviewed_at": "2021-01-01T00:00:00Z", "reviewer": "fixture",
-                  "provider_release_id": f"{PRODUCTS[source]}:2019", "basis": "fixture errata review",
+                  "provider_release_id": f"{PRODUCTS[source]}:{year}", "basis": "fixture errata review",
                   "eligible": True, "corrections": "none_applicable"}}
     h = Harness(tmp_path)
     h.acquire = h.retrieve = forbidden
     geography, excluded = geography_plan()
-    h.plan = backfill.make_plan(source_id=source, vintages=[2019], batch_size=1,
-        identity=IDENTITY, code_commit="a" * 40, inventory=[missing()],
+    h.plan = backfill.make_plan(source_id=source, vintages=[year], batch_size=1,
+        identity=IDENTITY, code_commit="a" * 40, inventory=[missing(year)],
         evidence=json.loads(files["provider-evidence.json"]), geography=geography, excluded=excluded,
         authority=h.plan["authority"], capture=review)
     api = ArchiveAPI(archive, review)
-    api.adopted = files["2019/provider-evidence.json"]
+    api.adopted = files[f"{year}/provider-evidence.json"]
     return h, api
 
 

@@ -27,7 +27,7 @@ from jobs.monthly_refresh.acs_hosted import execute_product, publication_result
 from jobs.monthly_refresh.acs_monthly import candidate, snapshot_to_pin, write_snapshot
 from jobs.monthly_refresh.bps_hosted import CATALOG_PATH, publish_candidate
 from jobs.monthly_refresh.cycle_results import GitHubCycleResultStore, governed_record
-from jobs.monthly_refresh.source_inputs import GitHubPinStore, validate_pin, verify_member_bytes
+from jobs.monthly_refresh.source_inputs import GitHubPinStore, pin_path, validate_pin, verify_member_bytes
 from sources.census_acs.artifact import PRODUCTS, VARIABLES, geography_plan, governed_config_hashes
 from sources.census_acs.historical import (HistoricalAcquisitionFailure, acquire_historical_snapshot,
                                            validate_evidence, validate_snapshot)
@@ -40,6 +40,10 @@ MAX_BATCH = 5
 
 
 def read_json(path: Path) -> dict:
+    return _parse_json(path.read_text())
+
+
+def _parse_json(data):
     def unique(pairs):
         out = {}
         for key, value in pairs:
@@ -47,7 +51,7 @@ def read_json(path: Path) -> dict:
                 raise ValueError("duplicate JSON key")
             out[key] = value
         return out
-    return json.loads(path.read_text(), object_pairs_hook=unique)
+    return json.loads(data, object_pairs_hook=unique)
 
 
 def scope(source_id: str, vintages: list[int], batch_size: int) -> list[int]:
@@ -213,13 +217,17 @@ def authorize(plan: dict, *, reviewed_plan_id: str, identity: dict, actor: str) 
 
 
 def verify_plan(plan: dict, identity: dict) -> None:
+    _verify_plan_contract(plan)
+    verify_repository_identity(plan["repository_identity"], identity)
+
+
+def _verify_plan_contract(plan: dict) -> None:
     verify_identity(plan, PLAN_VERSION, "plan_id")
     if set(plan) - {"capture"} != {"schema_version", "source_id", "vintages", "batch_size", "repository_identity",
                      "code_commit", "authority", "geography", "excluded", "entries", "plan_id"}:
         raise ValueError("execution plan schema mismatch")
     if plan.get("schema_version") != PLAN_VERSION:
         raise ValueError("execution plan contract changed; review a new v2 plan")
-    verify_repository_identity(plan['repository_identity'], identity)
     years = scope(plan["source_id"], plan["vintages"], plan["batch_size"])
     if "capture" in plan:
         capture_input.validate(plan["capture"], plan["source_id"], years)
@@ -298,6 +306,73 @@ def verify_historical_pin(pin: Mapping, *, evidence: dict, source_id: str,
             historical_evidence=evidence, capture_origin=origin)
     if dict(pin) != expected:
         raise ValueError("historical durable pin differs from exact reviewed snapshot evidence")
+
+
+def _acquisition_plan(root: Path, pin: dict, source: str, year: int) -> dict:
+    """Resolve the plan from the reviewed tree immediately before the sole pin write."""
+    cycle = pin["cycle_id"]
+    path = pin_path(cycle, source)
+
+    def git(*args):
+        try:
+            return subprocess.check_output(["git", "-C", str(root), *args], stderr=subprocess.PIPE,
+                                           env={**os.environ, "GIT_NO_LAZY_FETCH": "1"})
+        except subprocess.CalledProcessError as exc:
+            raise ValueError("historical acquisition authority unavailable") from exc
+
+    commits = git("log", "--first-parent", "--format=%H", "--", path).decode().splitlines()
+    if len(commits) != 1 or _parse_json(git("show", f"{commits[0]}:{path}")) != pin:
+        raise ValueError("missing, changed or contradictory durable acquisition pin")
+    base = commits[0] + "^"
+    candidates = git("grep", "--threads=1", "-l", "-F", '"plan_id"', base, "--", "config/acs_backfill_reviews/*.json")
+    matches = []
+    for item in candidates.decode().splitlines():
+        plan = _parse_json(git("show", item))
+        if "plan_id" in plan and cycle_identity(plan["plan_id"], source, year) == cycle:
+            matches.append(plan)
+    if len(matches) != 1:
+        raise ValueError("missing or ambiguous historical acquisition plan")
+    plan = matches[0]
+    version = plan["schema_version"]
+    if version not in ("acs_historical_execution_plan_v1", PLAN_VERSION) or plan["source_id"] != source:
+        raise ValueError("invalid historical acquisition plan")
+    if version == PLAN_VERSION:
+        _verify_plan_contract(plan)
+    else:
+        verify_identity(plan, version, "plan_id")
+        if "capture" in plan:
+            raise ValueError("legacy acquisition plan cannot authorize capture")
+    if "capture" in plan:
+        review = _parse_json(git("show", f"{base}:{capture_input.review_path(source, year)}"))
+        if sha256_json(review) != sha256_json(plan["capture"]):
+            raise ValueError("historical capture review contradicts acquisition plan")
+        body = git("show", f"{base}:{capture_input.provider_path(source, year)}")
+        capture_input.verify_adopted_bytes(plan, body)
+    return plan
+
+
+def verify_published_pin(*, root: Path, manifest: dict, evidence: dict | None,
+                         source_id: str, vintage: int, cycle_id: str) -> None:
+    """Bind a verified package to its original acquisition, never a later review."""
+    lineage = manifest["raw_source_lineage"]
+    pin = lineage["provider_pin"]
+    capture = None
+    if cycle_id.startswith("acs_backfill__"):
+        if lineage.get("cycle_id") != pin["cycle_id"]:
+            raise ValueError("historical acquisition cycle mismatch")
+        plan = _acquisition_plan(root, pin, source_id, vintage)
+        entries = [e for e in plan["entries"] if e["vintage"] == vintage]
+        if (len(entries) != 1 or entries[0]["classification"] != "missing_acquisition"
+                or (evidence is not None and sha256_json(entries[0]["provider_evidence"]) != sha256_json(evidence))
+                or manifest["git_sha"] != plan["code_commit"]):
+            raise ValueError("historical acquisition differs from reviewed plan")
+        evidence = entries[0]["provider_evidence"]
+        capture = plan.get("capture")
+        if capture is not None and ("capture_origin" not in pin["members"]["snapshot"]["evidence"]
+                                    or manifest["artifact_created_at"] != capture_input.creation_time(pin)):
+            raise ValueError("historical capture materialization mismatch")
+    verify_historical_pin(pin, evidence=evidence, source_id=source_id, vintage=vintage,
+                          cycle_id=cycle_id, capture=capture)
 
 
 def verified_publication(plan, existing, parent, existing_publication, stage, repository_root):

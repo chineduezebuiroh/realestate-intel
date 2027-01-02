@@ -221,8 +221,17 @@ def test_repository_discovery_never_retrieves(tmp_path, monkeypatch):
     report = discovery.discover(Path('.'),[],tmp_path/'repository')
     inputs = acs_readiness.read_json(tmp_path/'repository/inputs.json')
     assert report['files_scanned'] == 0
-    assert len(report['packages']) == 35
-    assert len({p['artifact_id'] for p in report['packages']}) == 35
+    # Bind discovery to exact published cycles while products advance independently.
+    expected = {}
+    for path in Path('config/monthly_source_cycle_results').glob('acs_backfill__*/*.json'):
+        result = acs_readiness.read_json(path)['result']
+        if result['status'] == 'succeeded':
+            year = result['provider_release_id'].rsplit(':', 1)[1]
+            expected[f"{result['source_id']}:{year}"] = result['candidate_artifact_id']
+    assert set(inputs['evidence']) == set(expected)
+    expected.update({f'{source}:2024': item['artifact_id'] for source, item in inputs['accepted_august'].items()})
+    assert inputs['selected_parents'] == expected
+    assert Counter(p['artifact_id'] for p in report['packages']) == Counter(expected.values())
     acquisition = next(p for p in report['packages'] if p['artifact_id'] ==
         'src__census_acs5__2023-12__r1__4de4cec871ace0a1')
     assert acquisition['package_sha256'] == '4cc76ae8ca66e1e1d9cac272434147e1ee21a8110bee216d826058e67dcf83d8'
@@ -236,7 +245,6 @@ def test_repository_discovery_never_retrieves(tmp_path, monkeypatch):
     assert len(evidence['omission_evidence']) == 4
     assert all(receipt['http_status'] == 204 for receipt in evidence['omission_evidence'])
     assert not inputs['packages']
-    assert len(inputs['evidence']) == 33
     assert inputs['selected_parents']['census_acs1:2024'] == inputs['accepted_august']['census_acs1']['artifact_id']
     assert inputs['selected_parents']['census_acs5:2024'] == inputs['accepted_august']['census_acs5']['artifact_id']
     assert not (tmp_path/'repository/retrieved-packages').exists()
