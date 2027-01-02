@@ -1,1 +1,1679 @@
-{"compatibility_authorizations":{"acs_2024_compatibility_authorization_v1__9bf426f18fffcb183ac33ae4cf543873071b5dde1093a77094ead13f166868ba":{"approval_provenance":{"decision":"approved","decision_rationale":"I approve the narrowly bounded compatibility exception for the two original ACS 2024 source packages associated with the August 2026 monthly cycle. My decision is to preserve the original August source identities and data lineage while completing the historical-data recovery and corrected Macro reconstruction. I understand that the original acquisition was performed under a different monthly refresh policy and that some original evidence cannot be independently recovered, including normalized snapshot bytes, complete HTTP response evidence, and the original manifest Git SHA. I accept those documented assurance limitations for these exact two packages only, based on the technical qualification and verification results presented for review. I understand that monthly no-content classifications are process-attested rather than independently confirmed Census omissions. ACS5 fallback is restricted to the 67 recorded ACS5-only geographies, and the four jointly unobserved geographies must remain missing without imputation. I consider this exception proportionate because these are historical August artifacts, and future monthly refreshes will provide opportunities to acquire and validate newer data under the current process. Those refreshes do not retroactively establish the missing August evidence. I authorize preparation of a separately reviewed compatibility-registry installation change following successful live verification of this decision. This approval does not authorize merging that installation change, historical physical-state acceptance, Source Set publication, serving promotion, Macro execution, broader-vintage exceptions, or future acquisition under the original policy.","owner_comment":{"author_login":"chineduezebuiroh","author_user_id":240767978,"body_sha256":"1753b1d92cec853a61a3df61ca0b8eb060fd77a9b52b8be874bce09931badd5f","comment_id":6590583804,"comment_url":"https://github.com/chineduezebuiroh/realestate-intel/pull/302#issuecomment-6590583804","created_at":"2026-11-02T22:56:09Z","snapshot_sha256":"aaa1d9301aa5f93dbb2546ce6312c2424ad1218b46dc24e346c56b04798806fa","updated_at":"2026-11-02T22:56:09Z"},"provenance_kind":"github_owner_decision_comment","repository":"chineduezebuiroh/realestate-intel","review_url":"https://github.com/chineduezebuiroh/realestate-intel/pull/302#issuecomment-6590583804","reviewed_at":"2026-11-02T22:56:09Z","reviewed_commit":"66042d165595df78bb95da52f0fd470a49592a5a","reviewed_pr":302,"reviewer_login":"chineduezebuiroh","schema_version":"acs_2024_compatibility_approval_provenance_v1","subject":{"proposal_identity":"acs_2024_compatibility_authorization_v1__1edf025a6b1daa7b005527e3f1645df81746af142697ca7b15da9a672b02f66c","record_sha256":"f6bc4888322a82743ddd8afaeaa03f07e7c9aea2ae560d0adc414221ebe313fb"}},"authorization_id":"acs_2024_compatibility_authorization_v1__9bf426f18fffcb183ac33ae4cf543873071b5dde1093a77094ead13f166868ba","authorized_classifications":["retained_value","monthly_no_content_attested"],"config_hashes":{"config/geo_manifest.generated.csv":"99d1bf72bcf4c2108824ff57751252047ee33dc211abc68c8669eeb07c8e9615","config/monthly_refresh_policy.json":"8075b7419ebb815b2632a720476b1e717212db6eacbcff40edcce76d6c6afd16","config/source_metric_registry.csv":"14acfa965907b8884dbb6225e9f97b4143e6b248cefe53e13c3b3307cf435e4f","config/source_refresh_revision_policy_v0_2.json":"8ae73b4f0bcdd80b3f03f20fb6b1db4ca1ae214af6b40ac3f97ad92872449e8a"},"consumer_sha256":"88db19acb4810f241b3def784aa6a0221bd49021ce32bb97575c5ae77642d04e","limitations":{"acs5_substitution":"only_for_recorded_acs1_monthly_no_content","cycle_id":"monthly_cycle__2026-08__a9e022a980d29cd7","historical_acceptance":false,"imputation":false,"jointly_unobserved":"missing","macro_execution":false,"preserve_physical_source_identity":true,"provider_ineligibility_inference":false,"provider_response_verification":"not_established","serving_promotion":false,"source_set_publication":false,"vintage":2024},"namespace":"production","qualifications":{"census_acs1":{"code_provenance":{"basis":"independent_original_workflow_checkout_and_publication","evidence_sha256":"3ee74b5c187af0c2e5839adba8dc8c5a501e3d41d93d1441e2aab76611a5b0d7","execution_commit_relationship_to_baseline":{"baseline":"40b950b4edda9dff30a93754735654aab0da28e1","merge_base_commit":"42baead0f29f844132979017998e71d89a16dddf","status":"diverged"},"files":{"jobs/monthly_refresh/acs_monthly.py":{"historical_reference_sha256":"ba27e9141ff103d345f4d0b97df2cbc7eee16243ff48afcef0fe9ef589127009","original_sha256":"f189a2bc14b55b840e975a86952d666902f192b21d83dd180de9e7dd146a15cc","semantic_sha256":"b1853fadb0b7e878411ee55b046d40b0134c653f0e6491dd202e9265766c1a8b"},"sources/census_acs/artifact.py":{"historical_reference_sha256":"1b7e352ef9b5e9ab83b77698c576245a24f8fc52f811975e8d6669109e9e9c10","original_sha256":"1b7e352ef9b5e9ab83b77698c576245a24f8fc52f811975e8d6669109e9e9c10","semantic_sha256":"24a6ebff061a33c1994bb2c67114c5786efddae7cabc4978e877df2ef193e33a"}},"historical_reference_commit":"4beea6b8b860cc1f825bd0f6b33728acbc90c9dc","manifest_code_commit_recorded":false,"manifest_git_sha":"unknown","original_commit":"9131dc8ad2626f393e7975411693908d43445173","original_git_blob_identities":{"config/geo_manifest.generated.csv":"ed2a7e347e2695d1d308e5d04c4b192c7a703b65","config/monthly_refresh_policy.json":"17a682cc0ee4889d812a0757706893a11038823a","config/source_metric_registry.csv":"4199e40e4407eec35e9ba74927aa37fbfc8e00cd","config/source_refresh_revision_policy_v0_2.json":"38b4555ed93937d3aaa8349578239041e2466fe5","jobs/monthly_refresh/acs_hosted.py":"66ebc1b4537d554e411c29650809746a04ea9f31","jobs/monthly_refresh/acs_monthly.py":"749ac96df20e5b955d6c581da91c7813c0f145c3","sources/census_acs/artifact.py":"3ce592db259b1b74f3964856dbdad12335ab79c7"},"repository_anchor":"40b950b4edda9dff30a93754735654aab0da28e1","workflow_job_id":106231601318,"workflow_run":{"attempt":1,"conclusion":"success","event":"push","head_branch":"monthly-refresh-orchestration","head_sha":"9131dc8ad2626f393e7975411693908d43445173","id":35567244220,"path":".github/workflows/monthly-refresh-production.yml","url":"https://github.com/chineduezebuiroh/realestate-intel/actions/runs/35567244220"}},"configuration":{"historical_reference":{"config/geo_manifest.generated.csv":"99d1bf72bcf4c2108824ff57751252047ee33dc211abc68c8669eeb07c8e9615","config/monthly_refresh_policy.json":"8075b7419ebb815b2632a720476b1e717212db6eacbcff40edcce76d6c6afd16","config/source_metric_registry.csv":"14acfa965907b8884dbb6225e9f97b4143e6b248cefe53e13c3b3307cf435e4f","config/source_refresh_revision_policy_v0_2.json":"8ae73b4f0bcdd80b3f03f20fb6b1db4ca1ae214af6b40ac3f97ad92872449e8a"},"original":{"config/geo_manifest.generated.csv":"99d1bf72bcf4c2108824ff57751252047ee33dc211abc68c8669eeb07c8e9615","config/monthly_refresh_policy.json":"d118561d16133c29d59a63c4c5361c2cd4a3390f276c67654cb582109412b578","config/source_metric_registry.csv":"14acfa965907b8884dbb6225e9f97b4143e6b248cefe53e13c3b3307cf435e4f","config/source_refresh_revision_policy_v0_2.json":"8ae73b4f0bcdd80b3f03f20fb6b1db4ca1ae214af6b40ac3f97ad92872449e8a"},"policy_differences_requiring_human_review":{"config/monthly_refresh_policy.json":{"historical_reference":"8075b7419ebb815b2632a720476b1e717212db6eacbcff40edcce76d6c6afd16","original":"d118561d16133c29d59a63c4c5361c2cd4a3390f276c67654cb582109412b578"}},"policy_review_status":"not_approved"},"evidence_inventory":{"accepted_family":{"anchor_sha256":"bd7d9eab960bf305d320db282ef1b3b39bcdef09a5f0130d8e1ab967e6f86b47","sha256":"bd7d9eab960bf305d320db282ef1b3b39bcdef09a5f0130d8e1ab967e6f86b47"},"august_pin":{"anchor_sha256":"f0fee2dc1899c389b70ac5e190d13f93b99c9bec0720e9d9b9d09048db3da9d2","sha256":"f0fee2dc1899c389b70ac5e190d13f93b99c9bec0720e9d9b9d09048db3da9d2"},"august_result":{"anchor_sha256":"b24a8eb1ea1b893231ef361d7928763c6864fe2224275cffc7ad2d52e625610a","sha256":"b24a8eb1ea1b893231ef361d7928763c6864fe2224275cffc7ad2d52e625610a"},"catalog":{"sha256":"2b49256a75802f8290094c5841e6015ced4fc09cfc6dd7680b4def267978bfa9"},"july_publication_pin":{"anchor_sha256":"22dcebb577720a3b055a91def8c3129675627700dfbc0f1b5483bc4fc6b956c5","sha256":"22dcebb577720a3b055a91def8c3129675627700dfbc0f1b5483bc4fc6b956c5"},"july_publication_result":{"anchor_sha256":"0bddefb52c35536b7eda9a49ccd33bcd049f45a96f9b4637af33ad6f5f0efdd5","sha256":"0bddefb52c35536b7eda9a49ccd33bcd049f45a96f9b4637af33ad6f5f0efdd5"},"original_tar":{"sha256":"7ea888ffb034decf6b9d118c029399922dccf1de2c74a0ca3d39d6720f76d600","size_bytes":40960},"original_workflow_code":{"sha256":"3ee74b5c187af0c2e5839adba8dc8c5a501e3d41d93d1441e2aab76611a5b0d7"},"package/data.parquet":{"sha256":"d62a548785b79959bba83134f0d90e6eab2ac31cc7779d10596e8d5443c5de91"},"package/manifest.json":{"sha256":"0e8961a14ea16f6e751ffb2974499622074332482cc347bb23dddbf252cceabd"},"package/validation.json":{"sha256":"a807a2f582c3afe66490ecd56bfe8538120392682ae26941f1605a646ec793ec"}},"historical_scope":{"status":"missing_authority"},"parent":{"artifact_content_hash":"a1f5cd392af90fcb7055efb84cceb8bdd691fcae561417a73c2974a471d68b5b","artifact_id":"src__census_acs1__2024-12__r1__a1f5cd392af90fcb","data_sha256":"d62a548785b79959bba83134f0d90e6eab2ac31cc7779d10596e8d5443c5de91","package_sha256":"7ea888ffb034decf6b9d118c029399922dccf1de2c74a0ca3d39d6720f76d600","source_id":"census_acs1","vintage":2024},"provenance":{"august_acceptance":{"cycle_id":"monthly_cycle__2026-08__a9e022a980d29cd7","sha256":"9c783798276e4dd14345e78c3b635d7f8ea1eb141fad89e9c5eabc242fc2e73e"},"original_publication":{"cycle_id":"monthly_cycle__2026-07__7cab1c5df177a1e4","sha256":"dfaeed48e70a0571fe30ceaf8a40a9c1c7813e673b1a7d782eb6c6e58714d058"},"sha256":"0bd83c8c79f3788fa95680d1e50c7064b1031507784e19a0f04322a44d9eee7f"},"qualification_id":"acs_2024_monthly_compatibility_v1__e5d99b1fc7e006fb3462659d4ef10bd5e8c99d14f1d26288ca2252fe6ea23603","report_file_sha256":"c11e8cc403683582270be830092408220a21299f9e15dbb0d178016dccdaf8e1","report_sha256":"c11e8cc403683582270be830092408220a21299f9e15dbb0d178016dccdaf8e1","report_size_bytes":87806,"validator_sha256":"74210c9e7be1c39bdc5333a8cfb6826d4616e572f97a75f3d0a83ecb5d185bb5"},"census_acs5":{"code_provenance":{"basis":"independent_original_workflow_checkout_and_publication","evidence_sha256":"3ee74b5c187af0c2e5839adba8dc8c5a501e3d41d93d1441e2aab76611a5b0d7","execution_commit_relationship_to_baseline":{"baseline":"40b950b4edda9dff30a93754735654aab0da28e1","merge_base_commit":"42baead0f29f844132979017998e71d89a16dddf","status":"diverged"},"files":{"jobs/monthly_refresh/acs_monthly.py":{"historical_reference_sha256":"ba27e9141ff103d345f4d0b97df2cbc7eee16243ff48afcef0fe9ef589127009","original_sha256":"f189a2bc14b55b840e975a86952d666902f192b21d83dd180de9e7dd146a15cc","semantic_sha256":"b1853fadb0b7e878411ee55b046d40b0134c653f0e6491dd202e9265766c1a8b"},"sources/census_acs/artifact.py":{"historical_reference_sha256":"1b7e352ef9b5e9ab83b77698c576245a24f8fc52f811975e8d6669109e9e9c10","original_sha256":"1b7e352ef9b5e9ab83b77698c576245a24f8fc52f811975e8d6669109e9e9c10","semantic_sha256":"24a6ebff061a33c1994bb2c67114c5786efddae7cabc4978e877df2ef193e33a"}},"historical_reference_commit":"4beea6b8b860cc1f825bd0f6b33728acbc90c9dc","manifest_code_commit_recorded":false,"manifest_git_sha":"unknown","original_commit":"9131dc8ad2626f393e7975411693908d43445173","original_git_blob_identities":{"config/geo_manifest.generated.csv":"ed2a7e347e2695d1d308e5d04c4b192c7a703b65","config/monthly_refresh_policy.json":"17a682cc0ee4889d812a0757706893a11038823a","config/source_metric_registry.csv":"4199e40e4407eec35e9ba74927aa37fbfc8e00cd","config/source_refresh_revision_policy_v0_2.json":"38b4555ed93937d3aaa8349578239041e2466fe5","jobs/monthly_refresh/acs_hosted.py":"66ebc1b4537d554e411c29650809746a04ea9f31","jobs/monthly_refresh/acs_monthly.py":"749ac96df20e5b955d6c581da91c7813c0f145c3","sources/census_acs/artifact.py":"3ce592db259b1b74f3964856dbdad12335ab79c7"},"repository_anchor":"40b950b4edda9dff30a93754735654aab0da28e1","workflow_job_id":106231601412,"workflow_run":{"attempt":1,"conclusion":"success","event":"push","head_branch":"monthly-refresh-orchestration","head_sha":"9131dc8ad2626f393e7975411693908d43445173","id":35567244220,"path":".github/workflows/monthly-refresh-production.yml","url":"https://github.com/chineduezebuiroh/realestate-intel/actions/runs/35567244220"}},"configuration":{"historical_reference":{"config/geo_manifest.generated.csv":"99d1bf72bcf4c2108824ff57751252047ee33dc211abc68c8669eeb07c8e9615","config/monthly_refresh_policy.json":"8075b7419ebb815b2632a720476b1e717212db6eacbcff40edcce76d6c6afd16","config/source_metric_registry.csv":"14acfa965907b8884dbb6225e9f97b4143e6b248cefe53e13c3b3307cf435e4f","config/source_refresh_revision_policy_v0_2.json":"8ae73b4f0bcdd80b3f03f20fb6b1db4ca1ae214af6b40ac3f97ad92872449e8a"},"original":{"config/geo_manifest.generated.csv":"99d1bf72bcf4c2108824ff57751252047ee33dc211abc68c8669eeb07c8e9615","config/monthly_refresh_policy.json":"d118561d16133c29d59a63c4c5361c2cd4a3390f276c67654cb582109412b578","config/source_metric_registry.csv":"14acfa965907b8884dbb6225e9f97b4143e6b248cefe53e13c3b3307cf435e4f","config/source_refresh_revision_policy_v0_2.json":"8ae73b4f0bcdd80b3f03f20fb6b1db4ca1ae214af6b40ac3f97ad92872449e8a"},"policy_differences_requiring_human_review":{"config/monthly_refresh_policy.json":{"historical_reference":"8075b7419ebb815b2632a720476b1e717212db6eacbcff40edcce76d6c6afd16","original":"d118561d16133c29d59a63c4c5361c2cd4a3390f276c67654cb582109412b578"}},"policy_review_status":"not_approved"},"evidence_inventory":{"accepted_family":{"anchor_sha256":"bd7d9eab960bf305d320db282ef1b3b39bcdef09a5f0130d8e1ab967e6f86b47","sha256":"bd7d9eab960bf305d320db282ef1b3b39bcdef09a5f0130d8e1ab967e6f86b47"},"august_pin":{"anchor_sha256":"997aca80ef250a670c1f4497ee9812aa3a346ce410edd102ef7b8034e4f03e00","sha256":"997aca80ef250a670c1f4497ee9812aa3a346ce410edd102ef7b8034e4f03e00"},"august_result":{"anchor_sha256":"0b436367918f1263279d847a4684a6b7629844c2f624bc2cad2bc3793ce62b34","sha256":"0b436367918f1263279d847a4684a6b7629844c2f624bc2cad2bc3793ce62b34"},"catalog":{"sha256":"2b49256a75802f8290094c5841e6015ced4fc09cfc6dd7680b4def267978bfa9"},"july_publication_pin":{"anchor_sha256":"6bbc667c4006a5e3f61733a6555b07c0ac97912e806e1239fd4671d1bee30910","sha256":"6bbc667c4006a5e3f61733a6555b07c0ac97912e806e1239fd4671d1bee30910"},"july_publication_result":{"anchor_sha256":"75e90e1fb6bfcee4c10b75e2d9e821ab7b7b4e203d5c55cf6c659db4a4351bd9","sha256":"75e90e1fb6bfcee4c10b75e2d9e821ab7b7b4e203d5c55cf6c659db4a4351bd9"},"original_tar":{"sha256":"225bbe8ffd3a08b6ae049600f0e5fa05aa9132b83301fab54dbbcd591a3922fb","size_bytes":40960},"original_workflow_code":{"sha256":"3ee74b5c187af0c2e5839adba8dc8c5a501e3d41d93d1441e2aab76611a5b0d7"},"package/data.parquet":{"sha256":"aa8f2b32ee0cfa2f6c764a866f300f3753c7f249376d8974cee4a1e91daa31a3"},"package/manifest.json":{"sha256":"6db6601c75dbfbb11215a5d6aa86dfa96a486e8da580943d5b6d85c6c1ae28c7"},"package/validation.json":{"sha256":"a807a2f582c3afe66490ecd56bfe8538120392682ae26941f1605a646ec793ec"}},"historical_scope":{"status":"missing_authority"},"parent":{"artifact_content_hash":"2bebdc938d8c2fb65c5af5bd44f86936bbcf55141004a2b132c163e8c3732e69","artifact_id":"src__census_acs5__2024-12__r1__2bebdc938d8c2fb6","data_sha256":"aa8f2b32ee0cfa2f6c764a866f300f3753c7f249376d8974cee4a1e91daa31a3","package_sha256":"225bbe8ffd3a08b6ae049600f0e5fa05aa9132b83301fab54dbbcd591a3922fb","source_id":"census_acs5","vintage":2024},"provenance":{"august_acceptance":{"cycle_id":"monthly_cycle__2026-08__a9e022a980d29cd7","sha256":"93d036d4c015dcc5473429c5a298f2ccb1797facbb0163cffcafa6608d1be659"},"original_publication":{"cycle_id":"monthly_cycle__2026-07__7cab1c5df177a1e4","sha256":"b90dbaff4088ab69d5821820e013ed5042892b302280d2580683c1157e5a7bd9"},"sha256":"c41a1d8eaa1db6deb9f9edce36b844ae4558c6fef4c755e27a4f7c7833fbdd80"},"qualification_id":"acs_2024_monthly_compatibility_v1__421911b7acd6443df19cc2887577d85f356ea412a7f034e88fd11c2cf8b34b43","report_file_sha256":"23f02c9cf19cf93ea7b1fa277865076b9ce97170e55c7c9945c7dab7b9a571de","report_sha256":"23f02c9cf19cf93ea7b1fa277865076b9ce97170e55c7c9945c7dab7b9a571de","report_size_bytes":86063,"validator_sha256":"74210c9e7be1c39bdc5333a8cfb6826d4616e572f97a75f3d0a83ecb5d185bb5"}},"repository":"chineduezebuiroh/realestate-intel","schema_version":"acs_2024_compatibility_authorization_v1","scope_authorities":{"census_acs1":"acs_historical_scope_authority_v1__48b6da5ee873a6e6be1855478b840ac64521acfa0bfde75de9abcc7511f7795e","census_acs5":"acs_historical_scope_authority_v1__1d0cfe3c900e0cb1da7ea0b8ab5ae44ed73737b836c04e4649345d511ed092ee"},"status":"approved"}},"current_compatibility_authorization":"acs_2024_compatibility_authorization_v1__9bf426f18fffcb183ac33ae4cf543873071b5dde1093a77094ead13f166868ba","current_scope":{"census_acs1":"acs_historical_scope_authority_v1__2a5cee821a934da59cdd420529d292e5b2183c664f16e2762b7f34915d753c79","census_acs5":"acs_historical_scope_authority_v1__1d0cfe3c900e0cb1da7ea0b8ab5ae44ed73737b836c04e4649345d511ed092ee"},"current_state":{"census_acs1":"acs_physical_historical_state_v2__43b03428ea401562a7155dcb16ad8c64710f0af40fd6b8461d240fa931514826","census_acs5":"acs_physical_historical_state_v2__3d2b106bcb9ef914b260857ed6c58593bc19e6bc6ad4328dd5fbdea7907b316a"},"gap_evidence":{"acs_governed_gap_evidence_v1__b382384721c07aeecd045b901f5ccd93f237bfb694a24cc1fd767e82416cb2be":{"activation":false,"approval_provenance":{"approved_request_scope":{"by_level":{"cbsa_metro":54,"county":163,"nation":1,"state":5},"excluded_geographies":[{"census_code":"11244","classification":"CANONICAL_CONCEPT_MISMATCH","disposition":"EXCLUDED_FROM_INITIAL_ACS_GOVERNED_CONTRACT","geo_id":"anaheim_ca_metro_area__cbsa_metro","level":"cbsa_metro"},{"census_code":"15804","classification":"CANONICAL_CONCEPT_MISMATCH","disposition":"EXCLUDED_FROM_INITIAL_ACS_GOVERNED_CONTRACT","geo_id":"camden_nj_metro_area__cbsa_metro","level":"cbsa_metro"},{"census_code":"23224","classification":"CANONICAL_CONCEPT_MISMATCH","disposition":"EXCLUDED_FROM_INITIAL_ACS_GOVERNED_CONTRACT","geo_id":"frederick_md_metro_area__cbsa_metro","level":"cbsa_metro"},{"census_code":"31084","classification":"CANONICAL_CONCEPT_MISMATCH","disposition":"EXCLUDED_FROM_INITIAL_ACS_GOVERNED_CONTRACT","geo_id":"los_angeles_ca_metro_area__cbsa_metro","level":"cbsa_metro"},{"census_code":"35154","classification":"CANONICAL_CONCEPT_MISMATCH","disposition":"EXCLUDED_FROM_INITIAL_ACS_GOVERNED_CONTRACT","geo_id":"new_brunswick_nj_metro_area__cbsa_metro","level":"cbsa_metro"},{"census_code":"35084","classification":"CANONICAL_CONCEPT_MISMATCH","disposition":"EXCLUDED_FROM_INITIAL_ACS_GOVERNED_CONTRACT","geo_id":"newark_nj_metro_area__cbsa_metro","level":"cbsa_metro"},{"census_code":"36084","classification":"CANONICAL_CONCEPT_MISMATCH","disposition":"EXCLUDED_FROM_INITIAL_ACS_GOVERNED_CONTRACT","geo_id":"oakland_ca_metro_area__cbsa_metro","level":"cbsa_metro"},{"census_code":"41884","classification":"CANONICAL_CONCEPT_MISMATCH","disposition":"EXCLUDED_FROM_INITIAL_ACS_GOVERNED_CONTRACT","geo_id":"san_francisco_ca_metro_area__cbsa_metro","level":"cbsa_metro"},{"census_code":"42034","classification":"CANONICAL_CONCEPT_MISMATCH","disposition":"EXCLUDED_FROM_INITIAL_ACS_GOVERNED_CONTRACT","geo_id":"san_rafael_ca_metro_area__cbsa_metro","level":"cbsa_metro"},{"census_code":"47894","classification":"CANONICAL_CONCEPT_MISMATCH","disposition":"EXCLUDED_FROM_INITIAL_ACS_GOVERNED_CONTRACT","geo_id":"washington_dc_metro_area__cbsa_metro","level":"cbsa_metro"}],"membership_sha256":"b1ac4848e409b0625c8c5de4b326f0c783ce12a59544d8849827f42218043a03","metrics":[{"metric_id":"census_acs1_pop_total","variable":"B01003_001E"},{"metric_id":"census_acs1_median_household_income","variable":"B19013_001E"}],"requested_geographies":223},"config_hashes":{"config/geo_manifest.generated.csv":"99d1bf72bcf4c2108824ff57751252047ee33dc211abc68c8669eeb07c8e9615","config/monthly_refresh_policy.json":"8075b7419ebb815b2632a720476b1e717212db6eacbcff40edcce76d6c6afd16","config/source_metric_registry.csv":"14acfa965907b8884dbb6225e9f97b4143e6b248cefe53e13c3b3307cf435e4f","config/source_refresh_revision_policy_v0_2.json":"8ae73b4f0bcdd80b3f03f20fb6b1db4ca1ae214af6b40ac3f97ad92872449e8a"},"decision":"approved","decision_rationale":"The retained official Census documentation states that standard 2020 ACS 1-year estimates were not released because pandemic-related collection disruption and nonresponse bias prevented the standard estimates from meeting statistical quality standards. I approve treating standard ACS1 2020 as a whole-vintage nonpublication gap, supported by the exact documentary capture and subject commitments below. The experimental 2020 ACS1 estimates are a different product and must not substitute for the standard release; the separately published ACS5 product is unaffected. This classification is not inferred from a missing acquisition, an HTTP response, or individual-geography absence. It does not authorize fabricated observations, imputation, physical-state acceptance, or activation.","documentary_evidence":{"path":"docs/audit/acs1_2020_nonpublication_sources.json","sha256":"4ad2769dc2da426cd47db8dafe7bb77b95d72dc574c4d3caa72be8596aad8b8b"},"limitations":["scope_and_standard_acs1_2020_nonpublication_only","acs5_2023_remains_expected_available_acquisition_recovery_required","no_2024_compatibility_exception_authorization","no_physical_state_acceptance_materialization_publication_serving_or_macro_authorization","documentary_capture_is_reference_metadata_and_excerpts_not_full_html_or_endpoint_response"],"owner_comment":{"author_login":"chineduezebuiroh","author_user_id":240767978,"body_sha256":"f59b0fbfc8e4a2e093a6dff3631da0e03292c23c3691ccf188cdc60e7cdd6695","comment_id":6381854100,"comment_url":"https://github.com/chineduezebuiroh/realestate-intel/pull/304#issuecomment-6381854100","created_at":"2026-10-24T08:12:35Z","snapshot_sha256":"ce1af3a0bde6b21580bc8073a0eba5c0227c012d777284be33d5fdbe07e162fe","updated_at":"2026-10-24T08:12:35Z"},"provenance_kind":"github_owner_decision_comment","repository":"chineduezebuiroh/realestate-intel","review_url":"https://github.com/chineduezebuiroh/realestate-intel/pull/304#issuecomment-6381854100","reviewed_at":"2026-10-24T08:12:35Z","reviewed_commit":"3df8715d12c2b2087a0c0a7439b0abd270849e61","reviewed_pr":304,"reviewer_login":"chineduezebuiroh","schema_version":"acs_historical_governance_approval_provenance_v2","subject":{"proposal_identity":"acs_governed_gap_evidence_v1__29ce8edab380e39f094ecd344165ead307e1756e66fc2e6f2f1e832ad72fe676","record_sha256":"06a70f16e383b261cac7fce76eebd32722c910b1271f79f89b78f430e21392fa"}},"evidence_id":"acs_governed_gap_evidence_v1__b382384721c07aeecd045b901f5ccd93f237bfb694a24cc1fd767e82416cb2be","namespace":"production","product":"acs/acs1","provider_evidence":{"basis":"explicit_official_provider_nonpublication_documentation","capture":{"path":"docs/audit/acs1_2020_nonpublication_sources.json","sha256":"4ad2769dc2da426cd47db8dafe7bb77b95d72dc574c4d3caa72be8596aad8b8b"},"classification":"standard_whole_vintage_not_published","endpoint_response_verified":false,"excluded_substitutions":["2020_acs1_experimental_estimates","2016_2020_acs5"],"limitations":["No API endpoint response or dataset discovery result is asserted.","Documentation supports standard-product nonpublication, not provider-ineligibility of individual geographies.","Human evidence review and separate scope approval remain required."],"not_inferred_from":["missing_acquisition","http_404","http_204","geography_specific_omission"],"provider_published_dataset_identifier":null,"references":[{"excerpt":"The U.S. Census Bureau did not release its standard 1-year estimates from the 2020 American Community Survey (ACS)","excerpt_utf8_sha256":"08b739427789079a3d8456f29a5486b6b72a1fcaaae79f0176481d6cfb60d267","locator":"Opening paragraph","publication_date":"2021-07","role":"standard_nonpublication","title":"Changes for 2020 ACS 1-Year Estimates","url":"https://www.census.gov/programs-surveys/acs/technical-documentation/user-notes/2021-02.html"},{"excerpt":"today released experimental 1-year estimates from the American Community Survey (ACS)","excerpt_utf8_sha256":"6a0a5896f366cb87c0c930948c425912bb6f028c61359e0bbc5bc7caa9c558a5","locator":"Opening paragraph","press_release_number":"CB21-TPS.139","publication_date":"2021-11-30","role":"experimental_distinction","title":"Census Bureau Releases Experimental 2020 American Community Survey 1-Year Data","url":"https://www.census.gov/newsroom/press-releases/2021/experimental-2020-acs-1-year-data.html"},{"excerpt":"Today the U.S. Census Bureau released new statistics from the 2016–2020 American Community Survey (ACS) 5-year estimates.","excerpt_utf8_sha256":"4375482cd66bb801e5352601ab30e13442c98e87ebaee361b3000308fff16352","locator":"Opening paragraph","press_release_number":"CB22-48","publication_date":"2022-03-17","role":"acs5_distinction","title":"New Statistics Available From the 2016–2020 American Community Survey 5-Year Estimates","url":"https://www.census.gov/newsroom/press-releases/2022/acs-5-year-estimates.html"}],"request_scope":{"config_hashes":{"config/geo_manifest.generated.csv":"99d1bf72bcf4c2108824ff57751252047ee33dc211abc68c8669eeb07c8e9615","config/monthly_refresh_policy.json":"8075b7419ebb815b2632a720476b1e717212db6eacbcff40edcce76d6c6afd16","config/source_metric_registry.csv":"14acfa965907b8884dbb6225e9f97b4143e6b248cefe53e13c3b3307cf435e4f","config/source_refresh_revision_policy_v0_2.json":"8ae73b4f0bcdd80b3f03f20fb6b1db4ca1ae214af6b40ac3f97ad92872449e8a"},"excluded_geographies":[{"census_code":"11244","classification":"CANONICAL_CONCEPT_MISMATCH","disposition":"EXCLUDED_FROM_INITIAL_ACS_GOVERNED_CONTRACT","geo_id":"anaheim_ca_metro_area__cbsa_metro","level":"cbsa_metro"},{"census_code":"15804","classification":"CANONICAL_CONCEPT_MISMATCH","disposition":"EXCLUDED_FROM_INITIAL_ACS_GOVERNED_CONTRACT","geo_id":"camden_nj_metro_area__cbsa_metro","level":"cbsa_metro"},{"census_code":"23224","classification":"CANONICAL_CONCEPT_MISMATCH","disposition":"EXCLUDED_FROM_INITIAL_ACS_GOVERNED_CONTRACT","geo_id":"frederick_md_metro_area__cbsa_metro","level":"cbsa_metro"},{"census_code":"31084","classification":"CANONICAL_CONCEPT_MISMATCH","disposition":"EXCLUDED_FROM_INITIAL_ACS_GOVERNED_CONTRACT","geo_id":"los_angeles_ca_metro_area__cbsa_metro","level":"cbsa_metro"},{"census_code":"35154","classification":"CANONICAL_CONCEPT_MISMATCH","disposition":"EXCLUDED_FROM_INITIAL_ACS_GOVERNED_CONTRACT","geo_id":"new_brunswick_nj_metro_area__cbsa_metro","level":"cbsa_metro"},{"census_code":"35084","classification":"CANONICAL_CONCEPT_MISMATCH","disposition":"EXCLUDED_FROM_INITIAL_ACS_GOVERNED_CONTRACT","geo_id":"newark_nj_metro_area__cbsa_metro","level":"cbsa_metro"},{"census_code":"36084","classification":"CANONICAL_CONCEPT_MISMATCH","disposition":"EXCLUDED_FROM_INITIAL_ACS_GOVERNED_CONTRACT","geo_id":"oakland_ca_metro_area__cbsa_metro","level":"cbsa_metro"},{"census_code":"41884","classification":"CANONICAL_CONCEPT_MISMATCH","disposition":"EXCLUDED_FROM_INITIAL_ACS_GOVERNED_CONTRACT","geo_id":"san_francisco_ca_metro_area__cbsa_metro","level":"cbsa_metro"},{"census_code":"42034","classification":"CANONICAL_CONCEPT_MISMATCH","disposition":"EXCLUDED_FROM_INITIAL_ACS_GOVERNED_CONTRACT","geo_id":"san_rafael_ca_metro_area__cbsa_metro","level":"cbsa_metro"},{"census_code":"47894","classification":"CANONICAL_CONCEPT_MISMATCH","disposition":"EXCLUDED_FROM_INITIAL_ACS_GOVERNED_CONTRACT","geo_id":"washington_dc_metro_area__cbsa_metro","level":"cbsa_metro"}],"membership_sha256":"b1ac4848e409b0625c8c5de4b326f0c783ce12a59544d8849827f42218043a03","requested_geographies":223,"source_id":"census_acs1","variables":{"B01003_001E":"pop_total","B19013_001E":"median_household_income"},"vintage":2020},"requested_endpoint_identity":"https://api.census.gov/data/2020/acs/acs1","requested_provider_release_id":"acs/acs1:2020"},"schema_version":"acs_governed_gap_evidence_v1","scope_approval":"separate_human_review_required","source_id":"census_acs1","status":"approved","vintage":2020}},"namespace":"production","schema_version":"acs_historical_governance_registry_v1","scopes":{"acs_historical_scope_authority_v1__1d0cfe3c900e0cb1da7ea0b8ab5ae44ed73737b836c04e4649345d511ed092ee":{"approval_provenance":{"approved_request_scope":{"by_level":{"cbsa_metro":54,"county":163,"nation":1,"state":5},"excluded_geographies":[{"census_code":"11244","classification":"CANONICAL_CONCEPT_MISMATCH","disposition":"EXCLUDED_FROM_INITIAL_ACS_GOVERNED_CONTRACT","geo_id":"anaheim_ca_metro_area__cbsa_metro","level":"cbsa_metro"},{"census_code":"15804","classification":"CANONICAL_CONCEPT_MISMATCH","disposition":"EXCLUDED_FROM_INITIAL_ACS_GOVERNED_CONTRACT","geo_id":"camden_nj_metro_area__cbsa_metro","level":"cbsa_metro"},{"census_code":"23224","classification":"CANONICAL_CONCEPT_MISMATCH","disposition":"EXCLUDED_FROM_INITIAL_ACS_GOVERNED_CONTRACT","geo_id":"frederick_md_metro_area__cbsa_metro","level":"cbsa_metro"},{"census_code":"31084","classification":"CANONICAL_CONCEPT_MISMATCH","disposition":"EXCLUDED_FROM_INITIAL_ACS_GOVERNED_CONTRACT","geo_id":"los_angeles_ca_metro_area__cbsa_metro","level":"cbsa_metro"},{"census_code":"35154","classification":"CANONICAL_CONCEPT_MISMATCH","disposition":"EXCLUDED_FROM_INITIAL_ACS_GOVERNED_CONTRACT","geo_id":"new_brunswick_nj_metro_area__cbsa_metro","level":"cbsa_metro"},{"census_code":"35084","classification":"CANONICAL_CONCEPT_MISMATCH","disposition":"EXCLUDED_FROM_INITIAL_ACS_GOVERNED_CONTRACT","geo_id":"newark_nj_metro_area__cbsa_metro","level":"cbsa_metro"},{"census_code":"36084","classification":"CANONICAL_CONCEPT_MISMATCH","disposition":"EXCLUDED_FROM_INITIAL_ACS_GOVERNED_CONTRACT","geo_id":"oakland_ca_metro_area__cbsa_metro","level":"cbsa_metro"},{"census_code":"41884","classification":"CANONICAL_CONCEPT_MISMATCH","disposition":"EXCLUDED_FROM_INITIAL_ACS_GOVERNED_CONTRACT","geo_id":"san_francisco_ca_metro_area__cbsa_metro","level":"cbsa_metro"},{"census_code":"42034","classification":"CANONICAL_CONCEPT_MISMATCH","disposition":"EXCLUDED_FROM_INITIAL_ACS_GOVERNED_CONTRACT","geo_id":"san_rafael_ca_metro_area__cbsa_metro","level":"cbsa_metro"},{"census_code":"47894","classification":"CANONICAL_CONCEPT_MISMATCH","disposition":"EXCLUDED_FROM_INITIAL_ACS_GOVERNED_CONTRACT","geo_id":"washington_dc_metro_area__cbsa_metro","level":"cbsa_metro"}],"membership_sha256":"b1ac4848e409b0625c8c5de4b326f0c783ce12a59544d8849827f42218043a03","metrics":[{"metric_id":"census_acs5_pop_total","variable":"B01003_001E"},{"metric_id":"census_acs5_median_household_income","variable":"B19013_001E"}],"requested_geographies":223},"config_hashes":{"config/geo_manifest.generated.csv":"99d1bf72bcf4c2108824ff57751252047ee33dc211abc68c8669eeb07c8e9615","config/monthly_refresh_policy.json":"8075b7419ebb815b2632a720476b1e717212db6eacbcff40edcce76d6c6afd16","config/source_metric_registry.csv":"14acfa965907b8884dbb6225e9f97b4143e6b248cefe53e13c3b3307cf435e4f","config/source_refresh_revision_policy_v0_2.json":"8ae73b4f0bcdd80b3f03f20fb6b1db4ca1ae214af6b40ac3f97ad92872449e8a"},"decision":"approved","decision_rationale":"I approve the initial ACS5 historical governance scope of 2009 through 2024 inclusive, with all 16 vintages expected available and no governed whole-vintage gaps. The missing 2023 acquisition remains an acquisition-recovery obligation and must not be reclassified as provider nonpublication or removed from the expected inventory. Standard ACS1 2020 nonpublication does not create an ACS5 gap. This decision preserves ACS5 product identity and the exact existing metrics, 223 requested geographies, ten exclusions, configuration digests, and limitations below. It establishes intended governed scope, not verified package availability, complete observations, or accepted physical history. Compatibility authorization, acquisition recovery, materialization, publication, serving, and Macro remain subject to their separate authority and operational gates.","documentary_evidence":{"path":"docs/audit/acs1_2020_nonpublication_sources.json","sha256":"4ad2769dc2da426cd47db8dafe7bb77b95d72dc574c4d3caa72be8596aad8b8b"},"limitations":["scope_and_standard_acs1_2020_nonpublication_only","acs5_2023_remains_expected_available_acquisition_recovery_required","no_2024_compatibility_exception_authorization","no_physical_state_acceptance_materialization_publication_serving_or_macro_authorization","documentary_capture_is_reference_metadata_and_excerpts_not_full_html_or_endpoint_response"],"owner_comment":{"author_login":"chineduezebuiroh","author_user_id":240767978,"body_sha256":"f59b0fbfc8e4a2e093a6dff3631da0e03292c23c3691ccf188cdc60e7cdd6695","comment_id":6381854100,"comment_url":"https://github.com/chineduezebuiroh/realestate-intel/pull/304#issuecomment-6381854100","created_at":"2026-10-24T08:12:35Z","snapshot_sha256":"ce1af3a0bde6b21580bc8073a0eba5c0227c012d777284be33d5fdbe07e162fe","updated_at":"2026-10-24T08:12:35Z"},"provenance_kind":"github_owner_decision_comment","repository":"chineduezebuiroh/realestate-intel","review_url":"https://github.com/chineduezebuiroh/realestate-intel/pull/304#issuecomment-6381854100","reviewed_at":"2026-10-24T08:12:35Z","reviewed_commit":"3df8715d12c2b2087a0c0a7439b0abd270849e61","reviewed_pr":304,"reviewer_login":"chineduezebuiroh","schema_version":"acs_historical_governance_approval_provenance_v2","subject":{"proposal_identity":"acs_historical_scope_authority_v1__0bcd7e9639b2c0630fb914a1e85868bca6b632b6fdbb7df43074248ae1e91658","record_sha256":"c67f3ad3b8573df8aaf4fe279da9c29f0069427faa6c9e82a04f942338ffa0b8"}},"authority_id":"acs_historical_scope_authority_v1__1d0cfe3c900e0cb1da7ea0b8ab5ae44ed73737b836c04e4649345d511ed092ee","config_hashes":{"config/geo_manifest.generated.csv":"99d1bf72bcf4c2108824ff57751252047ee33dc211abc68c8669eeb07c8e9615","config/monthly_refresh_policy.json":"8075b7419ebb815b2632a720476b1e717212db6eacbcff40edcce76d6c6afd16","config/source_metric_registry.csv":"14acfa965907b8884dbb6225e9f97b4143e6b248cefe53e13c3b3307cf435e4f","config/source_refresh_revision_policy_v0_2.json":"8ae73b4f0bcdd80b3f03f20fb6b1db4ca1ae214af6b40ac3f97ad92872449e8a"},"expected_available_vintages":[2009,2010,2011,2012,2013,2014,2015,2016,2017,2018,2019,2020,2021,2022,2023,2024],"governed_gaps":[],"historical_range":[2009,2024],"namespace":"production","product":"acs/acs5","schema_version":"acs_historical_scope_authority_v1","source_id":"census_acs5"},"acs_historical_scope_authority_v1__2a5cee821a934da59cdd420529d292e5b2183c664f16e2762b7f34915d753c79":{"annual_successor":{"evidence_sha256":"f90945f9afbf144f73dfdaed7fe102f8755dc961b9df8a4eea165c2f5b16c223","parent":{"artifact_content_hash":"f922a4ed8b84e98abd19e866d2481f18e877838c5968fe54ce3f26b640ebc3c7","artifact_id":"src__census_acs1__2025-12__r1__f922a4ed8b84e98a","data_sha256":"701904dbccfd7076be4e394b2350994cc3224eb1cd2d240fdac134fc3dabc3b4","package_sha256":"70ad6400753cae7c912202b3662056c72ff869ff57299fb4549e1883ceed3c23","source_id":"census_acs1","vintage":2025},"prior_state_id":"acs_physical_historical_state_v2__6595317ece328607538fafbd3ac113939876797550f77d72290f9892338365cb","reviewer":"chineduezebuiroh"},"approval_provenance":{"approved_request_scope":{"by_level":{"cbsa_metro":54,"county":163,"nation":1,"state":5},"excluded_geographies":[{"census_code":"11244","classification":"CANONICAL_CONCEPT_MISMATCH","disposition":"EXCLUDED_FROM_INITIAL_ACS_GOVERNED_CONTRACT","geo_id":"anaheim_ca_metro_area__cbsa_metro","level":"cbsa_metro"},{"census_code":"15804","classification":"CANONICAL_CONCEPT_MISMATCH","disposition":"EXCLUDED_FROM_INITIAL_ACS_GOVERNED_CONTRACT","geo_id":"camden_nj_metro_area__cbsa_metro","level":"cbsa_metro"},{"census_code":"23224","classification":"CANONICAL_CONCEPT_MISMATCH","disposition":"EXCLUDED_FROM_INITIAL_ACS_GOVERNED_CONTRACT","geo_id":"frederick_md_metro_area__cbsa_metro","level":"cbsa_metro"},{"census_code":"31084","classification":"CANONICAL_CONCEPT_MISMATCH","disposition":"EXCLUDED_FROM_INITIAL_ACS_GOVERNED_CONTRACT","geo_id":"los_angeles_ca_metro_area__cbsa_metro","level":"cbsa_metro"},{"census_code":"35154","classification":"CANONICAL_CONCEPT_MISMATCH","disposition":"EXCLUDED_FROM_INITIAL_ACS_GOVERNED_CONTRACT","geo_id":"new_brunswick_nj_metro_area__cbsa_metro","level":"cbsa_metro"},{"census_code":"35084","classification":"CANONICAL_CONCEPT_MISMATCH","disposition":"EXCLUDED_FROM_INITIAL_ACS_GOVERNED_CONTRACT","geo_id":"newark_nj_metro_area__cbsa_metro","level":"cbsa_metro"},{"census_code":"36084","classification":"CANONICAL_CONCEPT_MISMATCH","disposition":"EXCLUDED_FROM_INITIAL_ACS_GOVERNED_CONTRACT","geo_id":"oakland_ca_metro_area__cbsa_metro","level":"cbsa_metro"},{"census_code":"41884","classification":"CANONICAL_CONCEPT_MISMATCH","disposition":"EXCLUDED_FROM_INITIAL_ACS_GOVERNED_CONTRACT","geo_id":"san_francisco_ca_metro_area__cbsa_metro","level":"cbsa_metro"},{"census_code":"42034","classification":"CANONICAL_CONCEPT_MISMATCH","disposition":"EXCLUDED_FROM_INITIAL_ACS_GOVERNED_CONTRACT","geo_id":"san_rafael_ca_metro_area__cbsa_metro","level":"cbsa_metro"},{"census_code":"47894","classification":"CANONICAL_CONCEPT_MISMATCH","disposition":"EXCLUDED_FROM_INITIAL_ACS_GOVERNED_CONTRACT","geo_id":"washington_dc_metro_area__cbsa_metro","level":"cbsa_metro"}],"membership_sha256":"b1ac4848e409b0625c8c5de4b326f0c783ce12a59544d8849827f42218043a03","metrics":[{"metric_id":"census_acs1_pop_total","variable":"B01003_001E"},{"metric_id":"census_acs1_median_household_income","variable":"B19013_001E"}],"requested_geographies":223},"config_hashes":{"config/geo_manifest.generated.csv":"99d1bf72bcf4c2108824ff57751252047ee33dc211abc68c8669eeb07c8e9615","config/monthly_refresh_policy.json":"8075b7419ebb815b2632a720476b1e717212db6eacbcff40edcce76d6c6afd16","config/source_metric_registry.csv":"14acfa965907b8884dbb6225e9f97b4143e6b248cefe53e13c3b3307cf435e4f","config/source_refresh_revision_policy_v0_2.json":"8ae73b4f0bcdd80b3f03f20fb6b1db4ca1ae214af6b40ac3f97ad92872449e8a"},"decision":"approved","decision_rationale":"I approve the initial ACS1 historical governance scope of 2005 through 2024 inclusive. The 19 expected-available vintages and separately governed standard ACS1 2020 nonpublication gap form the complete, nonoverlapping vintage partition committed by this subject. The approval is limited to the existing population and median-household-income metrics, 223 requested geographies, ten explicit exclusions, configuration digests, and limitations below. The final installed scope must reference the separately approved gap after its identity is recomputed with genuine provenance. Scope approval does not assert acquisition completeness, original-package verification, provider eligibility for individual geographies, or physical-state acceptance. It does not approve the separate 2024 compatibility exception or alter accepted August identities.","documentary_evidence":{"path":"docs/audit/acs1_2020_nonpublication_sources.json","sha256":"4ad2769dc2da426cd47db8dafe7bb77b95d72dc574c4d3caa72be8596aad8b8b"},"limitations":["scope_and_standard_acs1_2020_nonpublication_only","acs5_2023_remains_expected_available_acquisition_recovery_required","no_2024_compatibility_exception_authorization","no_physical_state_acceptance_materialization_publication_serving_or_macro_authorization","documentary_capture_is_reference_metadata_and_excerpts_not_full_html_or_endpoint_response"],"owner_comment":{"author_login":"chineduezebuiroh","author_user_id":240767978,"body_sha256":"f59b0fbfc8e4a2e093a6dff3631da0e03292c23c3691ccf188cdc60e7cdd6695","comment_id":6381854100,"comment_url":"https://github.com/chineduezebuiroh/realestate-intel/pull/304#issuecomment-6381854100","created_at":"2026-10-24T08:12:35Z","snapshot_sha256":"ce1af3a0bde6b21580bc8073a0eba5c0227c012d777284be33d5fdbe07e162fe","updated_at":"2026-10-24T08:12:35Z"},"provenance_kind":"github_owner_decision_comment","repository":"chineduezebuiroh/realestate-intel","review_url":"https://github.com/chineduezebuiroh/realestate-intel/pull/304#issuecomment-6381854100","reviewed_at":"2026-10-24T08:12:35Z","reviewed_commit":"3df8715d12c2b2087a0c0a7439b0abd270849e61","reviewed_pr":304,"reviewer_login":"chineduezebuiroh","schema_version":"acs_historical_governance_approval_provenance_v2","subject":{"proposal_identity":"acs_historical_scope_authority_v1__58ba7be33c560fbf3eda7b89b15029474c7063b57f9a60846c23223fa84023b8","record_sha256":"76317fdcdbb1f385d6f7d5a46a155779a3939872865e031f2a83b820b35f993a"}},"authority_id":"acs_historical_scope_authority_v1__2a5cee821a934da59cdd420529d292e5b2183c664f16e2762b7f34915d753c79","config_hashes":{"config/geo_manifest.generated.csv":"99d1bf72bcf4c2108824ff57751252047ee33dc211abc68c8669eeb07c8e9615","config/monthly_refresh_policy.json":"8075b7419ebb815b2632a720476b1e717212db6eacbcff40edcce76d6c6afd16","config/source_metric_registry.csv":"14acfa965907b8884dbb6225e9f97b4143e6b248cefe53e13c3b3307cf435e4f","config/source_refresh_revision_policy_v0_2.json":"8ae73b4f0bcdd80b3f03f20fb6b1db4ca1ae214af6b40ac3f97ad92872449e8a"},"expected_available_vintages":[2005,2006,2007,2008,2009,2010,2011,2012,2013,2014,2015,2016,2017,2018,2019,2021,2022,2023,2024,2025],"governed_gaps":[{"evidence_id":"acs_governed_gap_evidence_v1__b382384721c07aeecd045b901f5ccd93f237bfb694a24cc1fd767e82416cb2be","vintage":2020}],"historical_range":[2005,2025],"namespace":"production","product":"acs/acs1","schema_version":"acs_historical_scope_authority_v1","source_id":"census_acs1"},"acs_historical_scope_authority_v1__48b6da5ee873a6e6be1855478b840ac64521acfa0bfde75de9abcc7511f7795e":{"approval_provenance":{"approved_request_scope":{"by_level":{"cbsa_metro":54,"county":163,"nation":1,"state":5},"excluded_geographies":[{"census_code":"11244","classification":"CANONICAL_CONCEPT_MISMATCH","disposition":"EXCLUDED_FROM_INITIAL_ACS_GOVERNED_CONTRACT","geo_id":"anaheim_ca_metro_area__cbsa_metro","level":"cbsa_metro"},{"census_code":"15804","classification":"CANONICAL_CONCEPT_MISMATCH","disposition":"EXCLUDED_FROM_INITIAL_ACS_GOVERNED_CONTRACT","geo_id":"camden_nj_metro_area__cbsa_metro","level":"cbsa_metro"},{"census_code":"23224","classification":"CANONICAL_CONCEPT_MISMATCH","disposition":"EXCLUDED_FROM_INITIAL_ACS_GOVERNED_CONTRACT","geo_id":"frederick_md_metro_area__cbsa_metro","level":"cbsa_metro"},{"census_code":"31084","classification":"CANONICAL_CONCEPT_MISMATCH","disposition":"EXCLUDED_FROM_INITIAL_ACS_GOVERNED_CONTRACT","geo_id":"los_angeles_ca_metro_area__cbsa_metro","level":"cbsa_metro"},{"census_code":"35154","classification":"CANONICAL_CONCEPT_MISMATCH","disposition":"EXCLUDED_FROM_INITIAL_ACS_GOVERNED_CONTRACT","geo_id":"new_brunswick_nj_metro_area__cbsa_metro","level":"cbsa_metro"},{"census_code":"35084","classification":"CANONICAL_CONCEPT_MISMATCH","disposition":"EXCLUDED_FROM_INITIAL_ACS_GOVERNED_CONTRACT","geo_id":"newark_nj_metro_area__cbsa_metro","level":"cbsa_metro"},{"census_code":"36084","classification":"CANONICAL_CONCEPT_MISMATCH","disposition":"EXCLUDED_FROM_INITIAL_ACS_GOVERNED_CONTRACT","geo_id":"oakland_ca_metro_area__cbsa_metro","level":"cbsa_metro"},{"census_code":"41884","classification":"CANONICAL_CONCEPT_MISMATCH","disposition":"EXCLUDED_FROM_INITIAL_ACS_GOVERNED_CONTRACT","geo_id":"san_francisco_ca_metro_area__cbsa_metro","level":"cbsa_metro"},{"census_code":"42034","classification":"CANONICAL_CONCEPT_MISMATCH","disposition":"EXCLUDED_FROM_INITIAL_ACS_GOVERNED_CONTRACT","geo_id":"san_rafael_ca_metro_area__cbsa_metro","level":"cbsa_metro"},{"census_code":"47894","classification":"CANONICAL_CONCEPT_MISMATCH","disposition":"EXCLUDED_FROM_INITIAL_ACS_GOVERNED_CONTRACT","geo_id":"washington_dc_metro_area__cbsa_metro","level":"cbsa_metro"}],"membership_sha256":"b1ac4848e409b0625c8c5de4b326f0c783ce12a59544d8849827f42218043a03","metrics":[{"metric_id":"census_acs1_pop_total","variable":"B01003_001E"},{"metric_id":"census_acs1_median_household_income","variable":"B19013_001E"}],"requested_geographies":223},"config_hashes":{"config/geo_manifest.generated.csv":"99d1bf72bcf4c2108824ff57751252047ee33dc211abc68c8669eeb07c8e9615","config/monthly_refresh_policy.json":"8075b7419ebb815b2632a720476b1e717212db6eacbcff40edcce76d6c6afd16","config/source_metric_registry.csv":"14acfa965907b8884dbb6225e9f97b4143e6b248cefe53e13c3b3307cf435e4f","config/source_refresh_revision_policy_v0_2.json":"8ae73b4f0bcdd80b3f03f20fb6b1db4ca1ae214af6b40ac3f97ad92872449e8a"},"decision":"approved","decision_rationale":"I approve the initial ACS1 historical governance scope of 2005 through 2024 inclusive. The 19 expected-available vintages and separately governed standard ACS1 2020 nonpublication gap form the complete, nonoverlapping vintage partition committed by this subject. The approval is limited to the existing population and median-household-income metrics, 223 requested geographies, ten explicit exclusions, configuration digests, and limitations below. The final installed scope must reference the separately approved gap after its identity is recomputed with genuine provenance. Scope approval does not assert acquisition completeness, original-package verification, provider eligibility for individual geographies, or physical-state acceptance. It does not approve the separate 2024 compatibility exception or alter accepted August identities.","documentary_evidence":{"path":"docs/audit/acs1_2020_nonpublication_sources.json","sha256":"4ad2769dc2da426cd47db8dafe7bb77b95d72dc574c4d3caa72be8596aad8b8b"},"limitations":["scope_and_standard_acs1_2020_nonpublication_only","acs5_2023_remains_expected_available_acquisition_recovery_required","no_2024_compatibility_exception_authorization","no_physical_state_acceptance_materialization_publication_serving_or_macro_authorization","documentary_capture_is_reference_metadata_and_excerpts_not_full_html_or_endpoint_response"],"owner_comment":{"author_login":"chineduezebuiroh","author_user_id":240767978,"body_sha256":"f59b0fbfc8e4a2e093a6dff3631da0e03292c23c3691ccf188cdc60e7cdd6695","comment_id":6381854100,"comment_url":"https://github.com/chineduezebuiroh/realestate-intel/pull/304#issuecomment-6381854100","created_at":"2026-10-24T08:12:35Z","snapshot_sha256":"ce1af3a0bde6b21580bc8073a0eba5c0227c012d777284be33d5fdbe07e162fe","updated_at":"2026-10-24T08:12:35Z"},"provenance_kind":"github_owner_decision_comment","repository":"chineduezebuiroh/realestate-intel","review_url":"https://github.com/chineduezebuiroh/realestate-intel/pull/304#issuecomment-6381854100","reviewed_at":"2026-10-24T08:12:35Z","reviewed_commit":"3df8715d12c2b2087a0c0a7439b0abd270849e61","reviewed_pr":304,"reviewer_login":"chineduezebuiroh","schema_version":"acs_historical_governance_approval_provenance_v2","subject":{"proposal_identity":"acs_historical_scope_authority_v1__58ba7be33c560fbf3eda7b89b15029474c7063b57f9a60846c23223fa84023b8","record_sha256":"76317fdcdbb1f385d6f7d5a46a155779a3939872865e031f2a83b820b35f993a"}},"authority_id":"acs_historical_scope_authority_v1__48b6da5ee873a6e6be1855478b840ac64521acfa0bfde75de9abcc7511f7795e","config_hashes":{"config/geo_manifest.generated.csv":"99d1bf72bcf4c2108824ff57751252047ee33dc211abc68c8669eeb07c8e9615","config/monthly_refresh_policy.json":"8075b7419ebb815b2632a720476b1e717212db6eacbcff40edcce76d6c6afd16","config/source_metric_registry.csv":"14acfa965907b8884dbb6225e9f97b4143e6b248cefe53e13c3b3307cf435e4f","config/source_refresh_revision_policy_v0_2.json":"8ae73b4f0bcdd80b3f03f20fb6b1db4ca1ae214af6b40ac3f97ad92872449e8a"},"expected_available_vintages":[2005,2006,2007,2008,2009,2010,2011,2012,2013,2014,2015,2016,2017,2018,2019,2021,2022,2023,2024],"governed_gaps":[{"evidence_id":"acs_governed_gap_evidence_v1__b382384721c07aeecd045b901f5ccd93f237bfb694a24cc1fd767e82416cb2be","vintage":2020}],"historical_range":[2005,2024],"namespace":"production","product":"acs/acs1","schema_version":"acs_historical_scope_authority_v1","source_id":"census_acs1"}},"states":{"acs_physical_historical_state_v2__3d2b106bcb9ef914b260857ed6c58593bc19e6bc6ad4328dd5fbdea7907b316a":{"inventory":{"authority_id":"acs_historical_scope_authority_v1__1d0cfe3c900e0cb1da7ea0b8ab5ae44ed73737b836c04e4649345d511ed092ee","inventory_id":"acs_historical_inventory_v2__180efc7287a8226630e9bbac99f2ebb398635c41b6b35056ff25fa0277af4288","namespace":"production","parents":[{"artifact_content_hash":"2e254667c7529bc8168e7ec1053fc4d529a0ac6ca62532a6483351d6cffdc434","artifact_id":"src__census_acs5__2009-12__r1__2e254667c7529bc8","data_sha256":"7cdfdad804e9ffee799af12183d16a7867ffe3a6acaf74b805874b6e9fb18bdd","package_sha256":"a1a6457c0a5fed65cd694e0ecd02f8780eaf4d015c7460cb1f8230def688ad07","source_id":"census_acs5","vintage":2009},{"artifact_content_hash":"8ea4bc345a40b0b2b249bbe775f53ae9f15c0d78da2f8f4637649c1113d5f508","artifact_id":"src__census_acs5__2010-12__r1__8ea4bc345a40b0b2","data_sha256":"1492a1e71a195f6cf09bfde4cc6dcc8caf9ea80482e59b11a33be0b2082979e5","package_sha256":"ca6c91b139143d5c3b2942df4ddcff6a2991d2184e138dfd2611b38f9534ba59","source_id":"census_acs5","vintage":2010},{"artifact_content_hash":"2f236cc886e7896080b19437f0a5502989d07c6f37b62648113955f4dfa88955","artifact_id":"src__census_acs5__2011-12__r1__2f236cc886e78960","data_sha256":"513c99000810e678f00ce552f21502c6c895e812409159321424405a68d929ba","package_sha256":"05e074dabe2b8047537459bfb98eb6d7172295333c0096f666a7edfe6f4fd75a","source_id":"census_acs5","vintage":2011},{"artifact_content_hash":"6c15f72f9fec90142359d6f819cd04ac5dc3708c98b41115ddcc678f9ce4f107","artifact_id":"src__census_acs5__2012-12__r1__6c15f72f9fec9014","data_sha256":"88bac42f8c7de449cae5a27f3abad1486930ad03cda508ba5042ad17e7bbf628","package_sha256":"d0f7756e84fcda48c4da263098d4789d6f7fe1740d068dd0439061c8f61b7d20","source_id":"census_acs5","vintage":2012},{"artifact_content_hash":"5f7de4ea2c356bfdcfcfd190233c5150bb6d2a0b9d80d3dd105375c7a229981b","artifact_id":"src__census_acs5__2013-12__r1__5f7de4ea2c356bfd","data_sha256":"18738fd1de218963f830b6db1be3706863dfa9dc63c3763ab40bf589f22ec1da","package_sha256":"4fd9622f5cf4a79a93907f5cd7bcf59659c1cbae1326959c3c5513bc5ecc1966","source_id":"census_acs5","vintage":2013},{"artifact_content_hash":"5ca71aa80f510f7b49f764dfaca99b1bce38dcd21daa056ed0d4af0f3a3740bf","artifact_id":"src__census_acs5__2014-12__r1__5ca71aa80f510f7b","data_sha256":"bcfe3681e120c087a0dbbbb2484e535358c2ae3707f0c56ed9d98777ba7aa8f8","package_sha256":"958f3f3a66ecbdce0dbbc366a29cb15a8cb05f78fd0381e812214e8979f3f36c","source_id":"census_acs5","vintage":2014},{"artifact_content_hash":"876672b8e5013c31ae68c1c5a6a534e4a6515624ccdce8d54d512593127b1e94","artifact_id":"src__census_acs5__2015-12__r1__876672b8e5013c31","data_sha256":"2c5c0dda851b174c0cf8bba68372a5be2464cfd352ba8e284730d5f97564af33","package_sha256":"9817fe4b719199509d61fb27e5b95a5d2bfaa7848743a46117cdc517283623f3","source_id":"census_acs5","vintage":2015},{"artifact_content_hash":"28434e639cbe45e5f81f43577d472d79192c478dac6e9acecf0b32e33759f5d0","artifact_id":"src__census_acs5__2016-12__r1__28434e639cbe45e5","data_sha256":"48d9a1c8119dfe16e7764b22f8f7b6506e07df941e5244105aa8f49f224ce1df","package_sha256":"9ab1862e457dd67edf06651324e685313785906e0696f9eaa6a92b8e5a476ea3","source_id":"census_acs5","vintage":2016},{"artifact_content_hash":"8e0858ab0a2b82ec9dfc5cc16cebe61dbb1e69180aa9ba382f1e75f37d31835e","artifact_id":"src__census_acs5__2017-12__r1__8e0858ab0a2b82ec","data_sha256":"68c7cc771151c3cd7139e9e2246992cc08626db8b3d28c99de230702ed013f24","package_sha256":"680f2140b800916322eeba6e2da600b11526c152599a8d1353846c9938d79ea9","source_id":"census_acs5","vintage":2017},{"artifact_content_hash":"1f6fc1e72d6b00db772c9a77df6a8309b1b801301d7c92a7198d2f0eeb56bce4","artifact_id":"src__census_acs5__2018-12__r1__1f6fc1e72d6b00db","data_sha256":"cc1d4327a0dc8b7bc95803a8f36cc66c4babd2a412b3e1a3b3abf47ff7ae3e18","package_sha256":"95398991ab55e7a1ebfe45b0ae86eebc67d37619c7faa335f47c07af94e8689b","source_id":"census_acs5","vintage":2018},{"artifact_content_hash":"912207f0765803ec7a6310300084b29c5727e31b6c8947b3f29f9357f1552259","artifact_id":"src__census_acs5__2019-12__r1__912207f0765803ec","data_sha256":"842c5049953bc19f25d4e4ff67718388d703c81652e4739f1ba7227d73a70553","package_sha256":"91b16a9efa401ce656ab18fce9721a23fe6564add591bcfcf9e7596b24f1ebda","source_id":"census_acs5","vintage":2019},{"artifact_content_hash":"0f9b27779aa9d076830c3d877ace47e54f11559c076ec59e5ea63942647171d4","artifact_id":"src__census_acs5__2020-12__r1__0f9b27779aa9d076","data_sha256":"94edd3f17a26e901f87c48c3ddaef692003ef1f80964420e6060acf7add0d8d7","package_sha256":"507e08bd5a76e599977ac429b8b7022cbd5a5b3841eda37d62c503cc4bb183a3","source_id":"census_acs5","vintage":2020},{"artifact_content_hash":"6aa1d4dfd18996350e62d403e79c5b19dbaedf96c99710804688dd251fe52b17","artifact_id":"src__census_acs5__2021-12__r1__6aa1d4dfd1899635","data_sha256":"fde9f114e66509e0a101e0eedf1b0f3ccbf0860c7605242f271dc301186af0d6","package_sha256":"c3fb0fd2f3a63a0cce27541b58c5653779cc6ea2963b445684b29b595576c892","source_id":"census_acs5","vintage":2021},{"artifact_content_hash":"7459b762ce717b5fe01f6f2134dc97033611001e83eb29fa5a2888c89b920208","artifact_id":"src__census_acs5__2022-12__r1__7459b762ce717b5f","data_sha256":"bb3e46d6844dbf5928ad6ece3515e5a816f5b6be1c2cad286892892e56e12c49","package_sha256":"cb7fd00250bbc67d359cd5d27c9581e1a32c6ddff41cd487000484f966bdf8aa","source_id":"census_acs5","vintage":2022},{"artifact_content_hash":"4de4cec871ace0a113390f13511162aa218b7e917bed21da3b1015f61a615995","artifact_id":"src__census_acs5__2023-12__r1__4de4cec871ace0a1","data_sha256":"1c22dbb3708a446c4b3bdd0ed2adfacf9b84031260dab382a2514d9cf1e36903","package_sha256":"4cc76ae8ca66e1e1d9cac272434147e1ee21a8110bee216d826058e67dcf83d8","source_id":"census_acs5","vintage":2023},{"artifact_content_hash":"2bebdc938d8c2fb65c5af5bd44f86936bbcf55141004a2b132c163e8c3732e69","artifact_id":"src__census_acs5__2024-12__r1__2bebdc938d8c2fb6","data_sha256":"aa8f2b32ee0cfa2f6c764a866f300f3753c7f249376d8974cee4a1e91daa31a3","package_sha256":"225bbe8ffd3a08b6ae049600f0e5fa05aa9132b83301fab54dbbcd591a3922fb","source_id":"census_acs5","vintage":2024}],"schema_version":"acs_historical_inventory_v2","source_id":"census_acs5"},"schema_version":"acs_physical_historical_state_v2","semantic_data_sha256":"99c5e5938d6d7891049fe57f9153aa78ed28da9fa8067453c6fdb47aa4a8591d","semantic_lineage_sha256":"4ac05a47d5870a41b9e972bd11a0d004625c24d8f3ea097b1e0634d66c2d0f44","state_id":"acs_physical_historical_state_v2__3d2b106bcb9ef914b260857ed6c58593bc19e6bc6ad4328dd5fbdea7907b316a"},"acs_physical_historical_state_v2__43b03428ea401562a7155dcb16ad8c64710f0af40fd6b8461d240fa931514826":{"inventory":{"authority_id":"acs_historical_scope_authority_v1__2a5cee821a934da59cdd420529d292e5b2183c664f16e2762b7f34915d753c79","inventory_id":"acs_historical_inventory_v2__6dd081f6252469a09a7658f3ce3148ffd2dd871b04846a2a5e4aa5fd414c3c8a","namespace":"production","parents":[{"artifact_content_hash":"945f32a7745880410235ba505e23e5e42cf7b0b5fafcd79a02e80840182e976d","artifact_id":"src__census_acs1__2005-12__r1__945f32a774588041","data_sha256":"f9e5baeba092d34bec8f3985f9b8f1382c5361fa4e15c32eebfda8d307fcda5d","package_sha256":"ecaa1104c3de6595fe87f1107e676c611c565d714fdbd98b12387a95f676878c","source_id":"census_acs1","vintage":2005},{"artifact_content_hash":"5a20fe1d6687ffa9fc8f511122002602dba3ef249535b34a672b42dc3c1ceab1","artifact_id":"src__census_acs1__2006-12__r1__5a20fe1d6687ffa9","data_sha256":"6f1e8ee997761e8611e916e80c035cc225bd7d6fd95a9bca120b275163489269","package_sha256":"b066bed64d225dee027672c14e315d7f96ee089c1101b9bda7460ffd24dd487d","source_id":"census_acs1","vintage":2006},{"artifact_content_hash":"32fdfe11d25ecb0243e2ddcaa755141493e9f6efb9a00392a01e3b54dd4098c4","artifact_id":"src__census_acs1__2007-12__r1__32fdfe11d25ecb02","data_sha256":"de2f74e413cb07812ee727a3f7fcc0c273d74e589f9c1b5d81038e037d91a6e2","package_sha256":"c13ed17188cbdfc75a080f10a8f557349d221340c8dd85fcab0a3d1abb2cbdb3","source_id":"census_acs1","vintage":2007},{"artifact_content_hash":"4a6d13bdedee182108ce3d94012667b9456b772e076d2bee6dca820cf0156fd1","artifact_id":"src__census_acs1__2008-12__r1__4a6d13bdedee1821","data_sha256":"713e5973304ab455d38def1a40d24ddd3cae8c0ec3b7007238ee62b44c6e3395","package_sha256":"c47db2ec96f42c549b89ca1109d0a6405d9723cdef6934a483274933ffa53af6","source_id":"census_acs1","vintage":2008},{"artifact_content_hash":"088d486b4c840d666f5cf34976bdf70436c8defc99d0bd980f4ce9f5ceda44d4","artifact_id":"src__census_acs1__2009-12__r1__088d486b4c840d66","data_sha256":"bf64554041b87dd3890b701962ceff3bf21d0663d960e7b8d9e7831ed97c5855","package_sha256":"509f8a67d8e2f126f31ce924c994f2dfa70a0b0f5aace8b40c9e16e20095e1d7","source_id":"census_acs1","vintage":2009},{"artifact_content_hash":"a4adab4e975618500588d630bacc2da012f0ee98b7b8f8643609b93a99436988","artifact_id":"src__census_acs1__2010-12__r1__a4adab4e97561850","data_sha256":"5af4e926b8fdf26c2c16909e89453ca928aa46e0cb8ed9772467f189b6cf2ffe","package_sha256":"206d561f63bf42790d97fb759d3fa88f45cd45d5973fa3082fd912bdf1d8aadd","source_id":"census_acs1","vintage":2010},{"artifact_content_hash":"3f37b13e2c1069178b4d4fecfd86894f16ff5357df5066f32fb644a73b559391","artifact_id":"src__census_acs1__2011-12__r1__3f37b13e2c106917","data_sha256":"522133622fb94b9594a1d20656e674f4944c2de2db930b437ac673f6f19699d2","package_sha256":"c1556c37edfb2472c1a333968b11dd1862d21afeaa0580d28103b7d8e89833ef","source_id":"census_acs1","vintage":2011},{"artifact_content_hash":"d0db25a64944793a699e1736c1a182ca613bebe4d41c06b0a6c8ac6945432ad3","artifact_id":"src__census_acs1__2012-12__r1__d0db25a64944793a","data_sha256":"024c994b105417310ffc1098ff110e7b754c0143621d5bd65b4cb089dd978061","package_sha256":"34503ff0d8a04dd90bbb0584ecd5b61e6f38ac4b3097f8a3b50e4091b16add46","source_id":"census_acs1","vintage":2012},{"artifact_content_hash":"28c742d435ebb8db39b8cdaeb2315ae25c16794eb99f294c9542ac27acbd386d","artifact_id":"src__census_acs1__2013-12__r1__28c742d435ebb8db","data_sha256":"b7076a1f3c11bbede9746ffed804dd84aa81114b587cd7c000ec736990f93be8","package_sha256":"08540c17399beaa44dc388b97098eb2a93185de87df915a38d70273f11f49557","source_id":"census_acs1","vintage":2013},{"artifact_content_hash":"ddf35335d218c7da3675e5c42dee5809a618f0db873f02410d47a23981cabb6f","artifact_id":"src__census_acs1__2014-12__r1__ddf35335d218c7da","data_sha256":"d9e321f05acbaee38119c4609ef05a7bf7503557c6db0432dccf98399d70028b","package_sha256":"202901a33fe1f056384d9381d223c1e41909ed9bcfd2f045823a516afe1803e8","source_id":"census_acs1","vintage":2014},{"artifact_content_hash":"3953c1a3293d91ae398165951b0de3fa8aa2e53692eaa2716f0140411a9e9456","artifact_id":"src__census_acs1__2015-12__r1__3953c1a3293d91ae","data_sha256":"e98927665ca78a8d8f54e94022f4f9e1b8b1daa9afad5ba4fba3f298fbaf1a31","package_sha256":"a8a100fbded157001a41be534e1be92981115b600badc71d01cb01fb75ca3a6e","source_id":"census_acs1","vintage":2015},{"artifact_content_hash":"6bbb6ec98c5a791909eec55d9772d5d66fb36c79334bfb15166db6fd551881fb","artifact_id":"src__census_acs1__2016-12__r1__6bbb6ec98c5a7919","data_sha256":"30580ee532ea9953516ab0eb965a89f3dbd181cf8916899974b63b3f2b919447","package_sha256":"4aae836b5dce9a7d81749ddb13c93a5766f00453939e82eeaf62d77d898fbe29","source_id":"census_acs1","vintage":2016},{"artifact_content_hash":"d97cd30be77cf7ab9571c9f8fb4966f9d1d556968dee75cd57402ca25e8e9c29","artifact_id":"src__census_acs1__2017-12__r1__d97cd30be77cf7ab","data_sha256":"e92abc789ea4d3d4d8eb6deefd569bb3568ceec27b62fa39ec8dc73c618d8d5d","package_sha256":"53e80af0d85d8120e07848251c1f8e9a9c8425c1073af0b2d2af859b1d1b6c23","source_id":"census_acs1","vintage":2017},{"artifact_content_hash":"dbb5ce46686dc42b98b0bd8e0d1dc5fe546d691693908420fe31949758f70cc7","artifact_id":"src__census_acs1__2018-12__r1__dbb5ce46686dc42b","data_sha256":"5cfabfaffa2958b89d8f546454fb1013f29185d06866b996d467c27af2bc0b43","package_sha256":"86ccde3c54ccd0122b06a4424f12e57746e7a185ff67b43878bb2814b2e30353","source_id":"census_acs1","vintage":2018},{"artifact_content_hash":"62ed760231a47c33721b11dd087d68d021a994c584539735a1ddf2adfba2cb97","artifact_id":"src__census_acs1__2019-12__r1__62ed760231a47c33","data_sha256":"871b6395e9f0b355d947f0f9203bf88a5da1f6e7d45ea53287ee8dc50166e24e","package_sha256":"df8372fec8a01965d23f3c3247e01a6f3d8945f58863d43cd8a24fa7ba027b1a","source_id":"census_acs1","vintage":2019},{"artifact_content_hash":"556dc49198e1e3322004046252ef3fc70a6f5e5f2864135829b0e7ca7727527d","artifact_id":"src__census_acs1__2021-12__r1__556dc49198e1e332","data_sha256":"9b4d6ea16b77ffd863c0f61fa721841ee6a1e9a142a2a55831ddf77b56a74343","package_sha256":"86d4d5f39aeb57a9b7ca022b2ccffe5fc63e218a91f2c34dec299b89cc21335e","source_id":"census_acs1","vintage":2021},{"artifact_content_hash":"9ca493a90f42105fc28cbac203d3c9c28b223782cfbc9ab104541d48e184b32b","artifact_id":"src__census_acs1__2022-12__r1__9ca493a90f42105f","data_sha256":"de9de7439d432e234ddc9ffd0937f4c9385455958e742763af3a9ab43ea7a627","package_sha256":"079af871351acc158642759a7fc406792c2a691c5ae13fecb0640816ee72acfd","source_id":"census_acs1","vintage":2022},{"artifact_content_hash":"d82554a6c3739e9c05c88baf7475be7fd23ac9c6bd55470d883dbc942246d482","artifact_id":"src__census_acs1__2023-12__r1__d82554a6c3739e9c","data_sha256":"aa4cf0beeb5ef54b5d0e499202a9a5cb3037be6ccbe720ff0c7ff545232dfaf0","package_sha256":"d58396c32f7d32f852eedf0d793ab6a0dd1537aca3ce49bd12ca3f9c820d7d4f","source_id":"census_acs1","vintage":2023},{"artifact_content_hash":"a1f5cd392af90fcb7055efb84cceb8bdd691fcae561417a73c2974a471d68b5b","artifact_id":"src__census_acs1__2024-12__r1__a1f5cd392af90fcb","data_sha256":"d62a548785b79959bba83134f0d90e6eab2ac31cc7779d10596e8d5443c5de91","package_sha256":"7ea888ffb034decf6b9d118c029399922dccf1de2c74a0ca3d39d6720f76d600","source_id":"census_acs1","vintage":2024},{"artifact_content_hash":"f922a4ed8b84e98abd19e866d2481f18e877838c5968fe54ce3f26b640ebc3c7","artifact_id":"src__census_acs1__2025-12__r1__f922a4ed8b84e98a","data_sha256":"701904dbccfd7076be4e394b2350994cc3224eb1cd2d240fdac134fc3dabc3b4","package_sha256":"70ad6400753cae7c912202b3662056c72ff869ff57299fb4549e1883ceed3c23","source_id":"census_acs1","vintage":2025}],"schema_version":"acs_historical_inventory_v2","source_id":"census_acs1"},"schema_version":"acs_physical_historical_state_v2","semantic_data_sha256":"8337bb56bc3bd9c0cc109c092f876a3be3b0ee20e61f997f164a0bc275d741b8","semantic_lineage_sha256":"68d00b26babf7fa0a713330a92ceed4557f840670e3fffa8dfd483d4909a97e5","state_id":"acs_physical_historical_state_v2__43b03428ea401562a7155dcb16ad8c64710f0af40fd6b8461d240fa931514826"},"acs_physical_historical_state_v2__6595317ece328607538fafbd3ac113939876797550f77d72290f9892338365cb":{"inventory":{"authority_id":"acs_historical_scope_authority_v1__48b6da5ee873a6e6be1855478b840ac64521acfa0bfde75de9abcc7511f7795e","inventory_id":"acs_historical_inventory_v2__4427823ca3d461b908f2cb8fe28e694700980cdf43384b786fa57c1c1acc7c8a","namespace":"production","parents":[{"artifact_content_hash":"945f32a7745880410235ba505e23e5e42cf7b0b5fafcd79a02e80840182e976d","artifact_id":"src__census_acs1__2005-12__r1__945f32a774588041","data_sha256":"f9e5baeba092d34bec8f3985f9b8f1382c5361fa4e15c32eebfda8d307fcda5d","package_sha256":"ecaa1104c3de6595fe87f1107e676c611c565d714fdbd98b12387a95f676878c","source_id":"census_acs1","vintage":2005},{"artifact_content_hash":"5a20fe1d6687ffa9fc8f511122002602dba3ef249535b34a672b42dc3c1ceab1","artifact_id":"src__census_acs1__2006-12__r1__5a20fe1d6687ffa9","data_sha256":"6f1e8ee997761e8611e916e80c035cc225bd7d6fd95a9bca120b275163489269","package_sha256":"b066bed64d225dee027672c14e315d7f96ee089c1101b9bda7460ffd24dd487d","source_id":"census_acs1","vintage":2006},{"artifact_content_hash":"32fdfe11d25ecb0243e2ddcaa755141493e9f6efb9a00392a01e3b54dd4098c4","artifact_id":"src__census_acs1__2007-12__r1__32fdfe11d25ecb02","data_sha256":"de2f74e413cb07812ee727a3f7fcc0c273d74e589f9c1b5d81038e037d91a6e2","package_sha256":"c13ed17188cbdfc75a080f10a8f557349d221340c8dd85fcab0a3d1abb2cbdb3","source_id":"census_acs1","vintage":2007},{"artifact_content_hash":"4a6d13bdedee182108ce3d94012667b9456b772e076d2bee6dca820cf0156fd1","artifact_id":"src__census_acs1__2008-12__r1__4a6d13bdedee1821","data_sha256":"713e5973304ab455d38def1a40d24ddd3cae8c0ec3b7007238ee62b44c6e3395","package_sha256":"c47db2ec96f42c549b89ca1109d0a6405d9723cdef6934a483274933ffa53af6","source_id":"census_acs1","vintage":2008},{"artifact_content_hash":"088d486b4c840d666f5cf34976bdf70436c8defc99d0bd980f4ce9f5ceda44d4","artifact_id":"src__census_acs1__2009-12__r1__088d486b4c840d66","data_sha256":"bf64554041b87dd3890b701962ceff3bf21d0663d960e7b8d9e7831ed97c5855","package_sha256":"509f8a67d8e2f126f31ce924c994f2dfa70a0b0f5aace8b40c9e16e20095e1d7","source_id":"census_acs1","vintage":2009},{"artifact_content_hash":"a4adab4e975618500588d630bacc2da012f0ee98b7b8f8643609b93a99436988","artifact_id":"src__census_acs1__2010-12__r1__a4adab4e97561850","data_sha256":"5af4e926b8fdf26c2c16909e89453ca928aa46e0cb8ed9772467f189b6cf2ffe","package_sha256":"206d561f63bf42790d97fb759d3fa88f45cd45d5973fa3082fd912bdf1d8aadd","source_id":"census_acs1","vintage":2010},{"artifact_content_hash":"3f37b13e2c1069178b4d4fecfd86894f16ff5357df5066f32fb644a73b559391","artifact_id":"src__census_acs1__2011-12__r1__3f37b13e2c106917","data_sha256":"522133622fb94b9594a1d20656e674f4944c2de2db930b437ac673f6f19699d2","package_sha256":"c1556c37edfb2472c1a333968b11dd1862d21afeaa0580d28103b7d8e89833ef","source_id":"census_acs1","vintage":2011},{"artifact_content_hash":"d0db25a64944793a699e1736c1a182ca613bebe4d41c06b0a6c8ac6945432ad3","artifact_id":"src__census_acs1__2012-12__r1__d0db25a64944793a","data_sha256":"024c994b105417310ffc1098ff110e7b754c0143621d5bd65b4cb089dd978061","package_sha256":"34503ff0d8a04dd90bbb0584ecd5b61e6f38ac4b3097f8a3b50e4091b16add46","source_id":"census_acs1","vintage":2012},{"artifact_content_hash":"28c742d435ebb8db39b8cdaeb2315ae25c16794eb99f294c9542ac27acbd386d","artifact_id":"src__census_acs1__2013-12__r1__28c742d435ebb8db","data_sha256":"b7076a1f3c11bbede9746ffed804dd84aa81114b587cd7c000ec736990f93be8","package_sha256":"08540c17399beaa44dc388b97098eb2a93185de87df915a38d70273f11f49557","source_id":"census_acs1","vintage":2013},{"artifact_content_hash":"ddf35335d218c7da3675e5c42dee5809a618f0db873f02410d47a23981cabb6f","artifact_id":"src__census_acs1__2014-12__r1__ddf35335d218c7da","data_sha256":"d9e321f05acbaee38119c4609ef05a7bf7503557c6db0432dccf98399d70028b","package_sha256":"202901a33fe1f056384d9381d223c1e41909ed9bcfd2f045823a516afe1803e8","source_id":"census_acs1","vintage":2014},{"artifact_content_hash":"3953c1a3293d91ae398165951b0de3fa8aa2e53692eaa2716f0140411a9e9456","artifact_id":"src__census_acs1__2015-12__r1__3953c1a3293d91ae","data_sha256":"e98927665ca78a8d8f54e94022f4f9e1b8b1daa9afad5ba4fba3f298fbaf1a31","package_sha256":"a8a100fbded157001a41be534e1be92981115b600badc71d01cb01fb75ca3a6e","source_id":"census_acs1","vintage":2015},{"artifact_content_hash":"6bbb6ec98c5a791909eec55d9772d5d66fb36c79334bfb15166db6fd551881fb","artifact_id":"src__census_acs1__2016-12__r1__6bbb6ec98c5a7919","data_sha256":"30580ee532ea9953516ab0eb965a89f3dbd181cf8916899974b63b3f2b919447","package_sha256":"4aae836b5dce9a7d81749ddb13c93a5766f00453939e82eeaf62d77d898fbe29","source_id":"census_acs1","vintage":2016},{"artifact_content_hash":"d97cd30be77cf7ab9571c9f8fb4966f9d1d556968dee75cd57402ca25e8e9c29","artifact_id":"src__census_acs1__2017-12__r1__d97cd30be77cf7ab","data_sha256":"e92abc789ea4d3d4d8eb6deefd569bb3568ceec27b62fa39ec8dc73c618d8d5d","package_sha256":"53e80af0d85d8120e07848251c1f8e9a9c8425c1073af0b2d2af859b1d1b6c23","source_id":"census_acs1","vintage":2017},{"artifact_content_hash":"dbb5ce46686dc42b98b0bd8e0d1dc5fe546d691693908420fe31949758f70cc7","artifact_id":"src__census_acs1__2018-12__r1__dbb5ce46686dc42b","data_sha256":"5cfabfaffa2958b89d8f546454fb1013f29185d06866b996d467c27af2bc0b43","package_sha256":"86ccde3c54ccd0122b06a4424f12e57746e7a185ff67b43878bb2814b2e30353","source_id":"census_acs1","vintage":2018},{"artifact_content_hash":"62ed760231a47c33721b11dd087d68d021a994c584539735a1ddf2adfba2cb97","artifact_id":"src__census_acs1__2019-12__r1__62ed760231a47c33","data_sha256":"871b6395e9f0b355d947f0f9203bf88a5da1f6e7d45ea53287ee8dc50166e24e","package_sha256":"df8372fec8a01965d23f3c3247e01a6f3d8945f58863d43cd8a24fa7ba027b1a","source_id":"census_acs1","vintage":2019},{"artifact_content_hash":"556dc49198e1e3322004046252ef3fc70a6f5e5f2864135829b0e7ca7727527d","artifact_id":"src__census_acs1__2021-12__r1__556dc49198e1e332","data_sha256":"9b4d6ea16b77ffd863c0f61fa721841ee6a1e9a142a2a55831ddf77b56a74343","package_sha256":"86d4d5f39aeb57a9b7ca022b2ccffe5fc63e218a91f2c34dec299b89cc21335e","source_id":"census_acs1","vintage":2021},{"artifact_content_hash":"9ca493a90f42105fc28cbac203d3c9c28b223782cfbc9ab104541d48e184b32b","artifact_id":"src__census_acs1__2022-12__r1__9ca493a90f42105f","data_sha256":"de9de7439d432e234ddc9ffd0937f4c9385455958e742763af3a9ab43ea7a627","package_sha256":"079af871351acc158642759a7fc406792c2a691c5ae13fecb0640816ee72acfd","source_id":"census_acs1","vintage":2022},{"artifact_content_hash":"d82554a6c3739e9c05c88baf7475be7fd23ac9c6bd55470d883dbc942246d482","artifact_id":"src__census_acs1__2023-12__r1__d82554a6c3739e9c","data_sha256":"aa4cf0beeb5ef54b5d0e499202a9a5cb3037be6ccbe720ff0c7ff545232dfaf0","package_sha256":"d58396c32f7d32f852eedf0d793ab6a0dd1537aca3ce49bd12ca3f9c820d7d4f","source_id":"census_acs1","vintage":2023},{"artifact_content_hash":"a1f5cd392af90fcb7055efb84cceb8bdd691fcae561417a73c2974a471d68b5b","artifact_id":"src__census_acs1__2024-12__r1__a1f5cd392af90fcb","data_sha256":"d62a548785b79959bba83134f0d90e6eab2ac31cc7779d10596e8d5443c5de91","package_sha256":"7ea888ffb034decf6b9d118c029399922dccf1de2c74a0ca3d39d6720f76d600","source_id":"census_acs1","vintage":2024}],"schema_version":"acs_historical_inventory_v2","source_id":"census_acs1"},"schema_version":"acs_physical_historical_state_v2","semantic_data_sha256":"41edf2882f8769c18c6395041a3587eabe00dc38677a71961e7b9f092ba3fdb0","semantic_lineage_sha256":"f4cf4b92275723d6c50036a01025ca8c9973c5452645801c6c7b9c01989a014d","state_id":"acs_physical_historical_state_v2__6595317ece328607538fafbd3ac113939876797550f77d72290f9892338365cb"}}}
+{
+  "compatibility_authorizations": {
+    "acs_2024_compatibility_authorization_v1__9bf426f18fffcb183ac33ae4cf543873071b5dde1093a77094ead13f166868ba": {
+      "approval_provenance": {
+        "decision": "approved",
+        "decision_rationale": "I approve the narrowly bounded compatibility exception for the two original ACS 2024 source packages associated with the August 2026 monthly cycle. My decision is to preserve the original August source identities and data lineage while completing the historical-data recovery and corrected Macro reconstruction. I understand that the original acquisition was performed under a different monthly refresh policy and that some original evidence cannot be independently recovered, including normalized snapshot bytes, complete HTTP response evidence, and the original manifest Git SHA. I accept those documented assurance limitations for these exact two packages only, based on the technical qualification and verification results presented for review. I understand that monthly no-content classifications are process-attested rather than independently confirmed Census omissions. ACS5 fallback is restricted to the 67 recorded ACS5-only geographies, and the four jointly unobserved geographies must remain missing without imputation. I consider this exception proportionate because these are historical August artifacts, and future monthly refreshes will provide opportunities to acquire and validate newer data under the current process. Those refreshes do not retroactively establish the missing August evidence. I authorize preparation of a separately reviewed compatibility-registry installation change following successful live verification of this decision. This approval does not authorize merging that installation change, historical physical-state acceptance, Source Set publication, serving promotion, Macro execution, broader-vintage exceptions, or future acquisition under the original policy.",
+        "owner_comment": {
+          "author_login": "chineduezebuiroh",
+          "author_user_id": 240767978,
+          "body_sha256": "1753b1d92cec853a61a3df61ca0b8eb060fd77a9b52b8be874bce09931badd5f",
+          "comment_id": 6590583804,
+          "comment_url": "https://github.com/chineduezebuiroh/realestate-intel/pull/302#issuecomment-6590583804",
+          "created_at": "2026-11-02T22:56:09Z",
+          "snapshot_sha256": "aaa1d9301aa5f93dbb2546ce6312c2424ad1218b46dc24e346c56b04798806fa",
+          "updated_at": "2026-11-02T22:56:09Z"
+        },
+        "provenance_kind": "github_owner_decision_comment",
+        "repository": "chineduezebuiroh/realestate-intel",
+        "review_url": "https://github.com/chineduezebuiroh/realestate-intel/pull/302#issuecomment-6590583804",
+        "reviewed_at": "2026-11-02T22:56:09Z",
+        "reviewed_commit": "66042d165595df78bb95da52f0fd470a49592a5a",
+        "reviewed_pr": 302,
+        "reviewer_login": "chineduezebuiroh",
+        "schema_version": "acs_2024_compatibility_approval_provenance_v1",
+        "subject": {
+          "proposal_identity": "acs_2024_compatibility_authorization_v1__1edf025a6b1daa7b005527e3f1645df81746af142697ca7b15da9a672b02f66c",
+          "record_sha256": "f6bc4888322a82743ddd8afaeaa03f07e7c9aea2ae560d0adc414221ebe313fb"
+        }
+      },
+      "authorization_id": "acs_2024_compatibility_authorization_v1__9bf426f18fffcb183ac33ae4cf543873071b5dde1093a77094ead13f166868ba",
+      "authorized_classifications": [
+        "retained_value",
+        "monthly_no_content_attested"
+      ],
+      "config_hashes": {
+        "config/geo_manifest.generated.csv": "99d1bf72bcf4c2108824ff57751252047ee33dc211abc68c8669eeb07c8e9615",
+        "config/monthly_refresh_policy.json": "8075b7419ebb815b2632a720476b1e717212db6eacbcff40edcce76d6c6afd16",
+        "config/source_metric_registry.csv": "14acfa965907b8884dbb6225e9f97b4143e6b248cefe53e13c3b3307cf435e4f",
+        "config/source_refresh_revision_policy_v0_2.json": "8ae73b4f0bcdd80b3f03f20fb6b1db4ca1ae214af6b40ac3f97ad92872449e8a"
+      },
+      "consumer_sha256": "88db19acb4810f241b3def784aa6a0221bd49021ce32bb97575c5ae77642d04e",
+      "limitations": {
+        "acs5_substitution": "only_for_recorded_acs1_monthly_no_content",
+        "cycle_id": "monthly_cycle__2026-08__a9e022a980d29cd7",
+        "historical_acceptance": false,
+        "imputation": false,
+        "jointly_unobserved": "missing",
+        "macro_execution": false,
+        "preserve_physical_source_identity": true,
+        "provider_ineligibility_inference": false,
+        "provider_response_verification": "not_established",
+        "serving_promotion": false,
+        "source_set_publication": false,
+        "vintage": 2024
+      },
+      "namespace": "production",
+      "qualifications": {
+        "census_acs1": {
+          "code_provenance": {
+            "basis": "independent_original_workflow_checkout_and_publication",
+            "evidence_sha256": "3ee74b5c187af0c2e5839adba8dc8c5a501e3d41d93d1441e2aab76611a5b0d7",
+            "execution_commit_relationship_to_baseline": {
+              "baseline": "40b950b4edda9dff30a93754735654aab0da28e1",
+              "merge_base_commit": "42baead0f29f844132979017998e71d89a16dddf",
+              "status": "diverged"
+            },
+            "files": {
+              "jobs/monthly_refresh/acs_monthly.py": {
+                "historical_reference_sha256": "ba27e9141ff103d345f4d0b97df2cbc7eee16243ff48afcef0fe9ef589127009",
+                "original_sha256": "f189a2bc14b55b840e975a86952d666902f192b21d83dd180de9e7dd146a15cc",
+                "semantic_sha256": "b1853fadb0b7e878411ee55b046d40b0134c653f0e6491dd202e9265766c1a8b"
+              },
+              "sources/census_acs/artifact.py": {
+                "historical_reference_sha256": "1b7e352ef9b5e9ab83b77698c576245a24f8fc52f811975e8d6669109e9e9c10",
+                "original_sha256": "1b7e352ef9b5e9ab83b77698c576245a24f8fc52f811975e8d6669109e9e9c10",
+                "semantic_sha256": "24a6ebff061a33c1994bb2c67114c5786efddae7cabc4978e877df2ef193e33a"
+              }
+            },
+            "historical_reference_commit": "4beea6b8b860cc1f825bd0f6b33728acbc90c9dc",
+            "manifest_code_commit_recorded": false,
+            "manifest_git_sha": "unknown",
+            "original_commit": "9131dc8ad2626f393e7975411693908d43445173",
+            "original_git_blob_identities": {
+              "config/geo_manifest.generated.csv": "ed2a7e347e2695d1d308e5d04c4b192c7a703b65",
+              "config/monthly_refresh_policy.json": "17a682cc0ee4889d812a0757706893a11038823a",
+              "config/source_metric_registry.csv": "4199e40e4407eec35e9ba74927aa37fbfc8e00cd",
+              "config/source_refresh_revision_policy_v0_2.json": "38b4555ed93937d3aaa8349578239041e2466fe5",
+              "jobs/monthly_refresh/acs_hosted.py": "66ebc1b4537d554e411c29650809746a04ea9f31",
+              "jobs/monthly_refresh/acs_monthly.py": "749ac96df20e5b955d6c581da91c7813c0f145c3",
+              "sources/census_acs/artifact.py": "3ce592db259b1b74f3964856dbdad12335ab79c7"
+            },
+            "repository_anchor": "40b950b4edda9dff30a93754735654aab0da28e1",
+            "workflow_job_id": 106231601318,
+            "workflow_run": {
+              "attempt": 1,
+              "conclusion": "success",
+              "event": "push",
+              "head_branch": "monthly-refresh-orchestration",
+              "head_sha": "9131dc8ad2626f393e7975411693908d43445173",
+              "id": 35567244220,
+              "path": ".github/workflows/monthly-refresh-production.yml",
+              "url": "https://github.com/chineduezebuiroh/realestate-intel/actions/runs/35567244220"
+            }
+          },
+          "configuration": {
+            "historical_reference": {
+              "config/geo_manifest.generated.csv": "99d1bf72bcf4c2108824ff57751252047ee33dc211abc68c8669eeb07c8e9615",
+              "config/monthly_refresh_policy.json": "8075b7419ebb815b2632a720476b1e717212db6eacbcff40edcce76d6c6afd16",
+              "config/source_metric_registry.csv": "14acfa965907b8884dbb6225e9f97b4143e6b248cefe53e13c3b3307cf435e4f",
+              "config/source_refresh_revision_policy_v0_2.json": "8ae73b4f0bcdd80b3f03f20fb6b1db4ca1ae214af6b40ac3f97ad92872449e8a"
+            },
+            "original": {
+              "config/geo_manifest.generated.csv": "99d1bf72bcf4c2108824ff57751252047ee33dc211abc68c8669eeb07c8e9615",
+              "config/monthly_refresh_policy.json": "d118561d16133c29d59a63c4c5361c2cd4a3390f276c67654cb582109412b578",
+              "config/source_metric_registry.csv": "14acfa965907b8884dbb6225e9f97b4143e6b248cefe53e13c3b3307cf435e4f",
+              "config/source_refresh_revision_policy_v0_2.json": "8ae73b4f0bcdd80b3f03f20fb6b1db4ca1ae214af6b40ac3f97ad92872449e8a"
+            },
+            "policy_differences_requiring_human_review": {
+              "config/monthly_refresh_policy.json": {
+                "historical_reference": "8075b7419ebb815b2632a720476b1e717212db6eacbcff40edcce76d6c6afd16",
+                "original": "d118561d16133c29d59a63c4c5361c2cd4a3390f276c67654cb582109412b578"
+              }
+            },
+            "policy_review_status": "not_approved"
+          },
+          "evidence_inventory": {
+            "accepted_family": {
+              "anchor_sha256": "bd7d9eab960bf305d320db282ef1b3b39bcdef09a5f0130d8e1ab967e6f86b47",
+              "sha256": "bd7d9eab960bf305d320db282ef1b3b39bcdef09a5f0130d8e1ab967e6f86b47"
+            },
+            "august_pin": {
+              "anchor_sha256": "f0fee2dc1899c389b70ac5e190d13f93b99c9bec0720e9d9b9d09048db3da9d2",
+              "sha256": "f0fee2dc1899c389b70ac5e190d13f93b99c9bec0720e9d9b9d09048db3da9d2"
+            },
+            "august_result": {
+              "anchor_sha256": "b24a8eb1ea1b893231ef361d7928763c6864fe2224275cffc7ad2d52e625610a",
+              "sha256": "b24a8eb1ea1b893231ef361d7928763c6864fe2224275cffc7ad2d52e625610a"
+            },
+            "catalog": {
+              "sha256": "2b49256a75802f8290094c5841e6015ced4fc09cfc6dd7680b4def267978bfa9"
+            },
+            "july_publication_pin": {
+              "anchor_sha256": "22dcebb577720a3b055a91def8c3129675627700dfbc0f1b5483bc4fc6b956c5",
+              "sha256": "22dcebb577720a3b055a91def8c3129675627700dfbc0f1b5483bc4fc6b956c5"
+            },
+            "july_publication_result": {
+              "anchor_sha256": "0bddefb52c35536b7eda9a49ccd33bcd049f45a96f9b4637af33ad6f5f0efdd5",
+              "sha256": "0bddefb52c35536b7eda9a49ccd33bcd049f45a96f9b4637af33ad6f5f0efdd5"
+            },
+            "original_tar": {
+              "sha256": "7ea888ffb034decf6b9d118c029399922dccf1de2c74a0ca3d39d6720f76d600",
+              "size_bytes": 40960
+            },
+            "original_workflow_code": {
+              "sha256": "3ee74b5c187af0c2e5839adba8dc8c5a501e3d41d93d1441e2aab76611a5b0d7"
+            },
+            "package/data.parquet": {
+              "sha256": "d62a548785b79959bba83134f0d90e6eab2ac31cc7779d10596e8d5443c5de91"
+            },
+            "package/manifest.json": {
+              "sha256": "0e8961a14ea16f6e751ffb2974499622074332482cc347bb23dddbf252cceabd"
+            },
+            "package/validation.json": {
+              "sha256": "a807a2f582c3afe66490ecd56bfe8538120392682ae26941f1605a646ec793ec"
+            }
+          },
+          "historical_scope": {
+            "status": "missing_authority"
+          },
+          "parent": {
+            "artifact_content_hash": "a1f5cd392af90fcb7055efb84cceb8bdd691fcae561417a73c2974a471d68b5b",
+            "artifact_id": "src__census_acs1__2024-12__r1__a1f5cd392af90fcb",
+            "data_sha256": "d62a548785b79959bba83134f0d90e6eab2ac31cc7779d10596e8d5443c5de91",
+            "package_sha256": "7ea888ffb034decf6b9d118c029399922dccf1de2c74a0ca3d39d6720f76d600",
+            "source_id": "census_acs1",
+            "vintage": 2024
+          },
+          "provenance": {
+            "august_acceptance": {
+              "cycle_id": "monthly_cycle__2026-08__a9e022a980d29cd7",
+              "sha256": "9c783798276e4dd14345e78c3b635d7f8ea1eb141fad89e9c5eabc242fc2e73e"
+            },
+            "original_publication": {
+              "cycle_id": "monthly_cycle__2026-07__7cab1c5df177a1e4",
+              "sha256": "dfaeed48e70a0571fe30ceaf8a40a9c1c7813e673b1a7d782eb6c6e58714d058"
+            },
+            "sha256": "0bd83c8c79f3788fa95680d1e50c7064b1031507784e19a0f04322a44d9eee7f"
+          },
+          "qualification_id": "acs_2024_monthly_compatibility_v1__e5d99b1fc7e006fb3462659d4ef10bd5e8c99d14f1d26288ca2252fe6ea23603",
+          "report_file_sha256": "c11e8cc403683582270be830092408220a21299f9e15dbb0d178016dccdaf8e1",
+          "report_sha256": "c11e8cc403683582270be830092408220a21299f9e15dbb0d178016dccdaf8e1",
+          "report_size_bytes": 87806,
+          "validator_sha256": "74210c9e7be1c39bdc5333a8cfb6826d4616e572f97a75f3d0a83ecb5d185bb5"
+        },
+        "census_acs5": {
+          "code_provenance": {
+            "basis": "independent_original_workflow_checkout_and_publication",
+            "evidence_sha256": "3ee74b5c187af0c2e5839adba8dc8c5a501e3d41d93d1441e2aab76611a5b0d7",
+            "execution_commit_relationship_to_baseline": {
+              "baseline": "40b950b4edda9dff30a93754735654aab0da28e1",
+              "merge_base_commit": "42baead0f29f844132979017998e71d89a16dddf",
+              "status": "diverged"
+            },
+            "files": {
+              "jobs/monthly_refresh/acs_monthly.py": {
+                "historical_reference_sha256": "ba27e9141ff103d345f4d0b97df2cbc7eee16243ff48afcef0fe9ef589127009",
+                "original_sha256": "f189a2bc14b55b840e975a86952d666902f192b21d83dd180de9e7dd146a15cc",
+                "semantic_sha256": "b1853fadb0b7e878411ee55b046d40b0134c653f0e6491dd202e9265766c1a8b"
+              },
+              "sources/census_acs/artifact.py": {
+                "historical_reference_sha256": "1b7e352ef9b5e9ab83b77698c576245a24f8fc52f811975e8d6669109e9e9c10",
+                "original_sha256": "1b7e352ef9b5e9ab83b77698c576245a24f8fc52f811975e8d6669109e9e9c10",
+                "semantic_sha256": "24a6ebff061a33c1994bb2c67114c5786efddae7cabc4978e877df2ef193e33a"
+              }
+            },
+            "historical_reference_commit": "4beea6b8b860cc1f825bd0f6b33728acbc90c9dc",
+            "manifest_code_commit_recorded": false,
+            "manifest_git_sha": "unknown",
+            "original_commit": "9131dc8ad2626f393e7975411693908d43445173",
+            "original_git_blob_identities": {
+              "config/geo_manifest.generated.csv": "ed2a7e347e2695d1d308e5d04c4b192c7a703b65",
+              "config/monthly_refresh_policy.json": "17a682cc0ee4889d812a0757706893a11038823a",
+              "config/source_metric_registry.csv": "4199e40e4407eec35e9ba74927aa37fbfc8e00cd",
+              "config/source_refresh_revision_policy_v0_2.json": "38b4555ed93937d3aaa8349578239041e2466fe5",
+              "jobs/monthly_refresh/acs_hosted.py": "66ebc1b4537d554e411c29650809746a04ea9f31",
+              "jobs/monthly_refresh/acs_monthly.py": "749ac96df20e5b955d6c581da91c7813c0f145c3",
+              "sources/census_acs/artifact.py": "3ce592db259b1b74f3964856dbdad12335ab79c7"
+            },
+            "repository_anchor": "40b950b4edda9dff30a93754735654aab0da28e1",
+            "workflow_job_id": 106231601412,
+            "workflow_run": {
+              "attempt": 1,
+              "conclusion": "success",
+              "event": "push",
+              "head_branch": "monthly-refresh-orchestration",
+              "head_sha": "9131dc8ad2626f393e7975411693908d43445173",
+              "id": 35567244220,
+              "path": ".github/workflows/monthly-refresh-production.yml",
+              "url": "https://github.com/chineduezebuiroh/realestate-intel/actions/runs/35567244220"
+            }
+          },
+          "configuration": {
+            "historical_reference": {
+              "config/geo_manifest.generated.csv": "99d1bf72bcf4c2108824ff57751252047ee33dc211abc68c8669eeb07c8e9615",
+              "config/monthly_refresh_policy.json": "8075b7419ebb815b2632a720476b1e717212db6eacbcff40edcce76d6c6afd16",
+              "config/source_metric_registry.csv": "14acfa965907b8884dbb6225e9f97b4143e6b248cefe53e13c3b3307cf435e4f",
+              "config/source_refresh_revision_policy_v0_2.json": "8ae73b4f0bcdd80b3f03f20fb6b1db4ca1ae214af6b40ac3f97ad92872449e8a"
+            },
+            "original": {
+              "config/geo_manifest.generated.csv": "99d1bf72bcf4c2108824ff57751252047ee33dc211abc68c8669eeb07c8e9615",
+              "config/monthly_refresh_policy.json": "d118561d16133c29d59a63c4c5361c2cd4a3390f276c67654cb582109412b578",
+              "config/source_metric_registry.csv": "14acfa965907b8884dbb6225e9f97b4143e6b248cefe53e13c3b3307cf435e4f",
+              "config/source_refresh_revision_policy_v0_2.json": "8ae73b4f0bcdd80b3f03f20fb6b1db4ca1ae214af6b40ac3f97ad92872449e8a"
+            },
+            "policy_differences_requiring_human_review": {
+              "config/monthly_refresh_policy.json": {
+                "historical_reference": "8075b7419ebb815b2632a720476b1e717212db6eacbcff40edcce76d6c6afd16",
+                "original": "d118561d16133c29d59a63c4c5361c2cd4a3390f276c67654cb582109412b578"
+              }
+            },
+            "policy_review_status": "not_approved"
+          },
+          "evidence_inventory": {
+            "accepted_family": {
+              "anchor_sha256": "bd7d9eab960bf305d320db282ef1b3b39bcdef09a5f0130d8e1ab967e6f86b47",
+              "sha256": "bd7d9eab960bf305d320db282ef1b3b39bcdef09a5f0130d8e1ab967e6f86b47"
+            },
+            "august_pin": {
+              "anchor_sha256": "997aca80ef250a670c1f4497ee9812aa3a346ce410edd102ef7b8034e4f03e00",
+              "sha256": "997aca80ef250a670c1f4497ee9812aa3a346ce410edd102ef7b8034e4f03e00"
+            },
+            "august_result": {
+              "anchor_sha256": "0b436367918f1263279d847a4684a6b7629844c2f624bc2cad2bc3793ce62b34",
+              "sha256": "0b436367918f1263279d847a4684a6b7629844c2f624bc2cad2bc3793ce62b34"
+            },
+            "catalog": {
+              "sha256": "2b49256a75802f8290094c5841e6015ced4fc09cfc6dd7680b4def267978bfa9"
+            },
+            "july_publication_pin": {
+              "anchor_sha256": "6bbc667c4006a5e3f61733a6555b07c0ac97912e806e1239fd4671d1bee30910",
+              "sha256": "6bbc667c4006a5e3f61733a6555b07c0ac97912e806e1239fd4671d1bee30910"
+            },
+            "july_publication_result": {
+              "anchor_sha256": "75e90e1fb6bfcee4c10b75e2d9e821ab7b7b4e203d5c55cf6c659db4a4351bd9",
+              "sha256": "75e90e1fb6bfcee4c10b75e2d9e821ab7b7b4e203d5c55cf6c659db4a4351bd9"
+            },
+            "original_tar": {
+              "sha256": "225bbe8ffd3a08b6ae049600f0e5fa05aa9132b83301fab54dbbcd591a3922fb",
+              "size_bytes": 40960
+            },
+            "original_workflow_code": {
+              "sha256": "3ee74b5c187af0c2e5839adba8dc8c5a501e3d41d93d1441e2aab76611a5b0d7"
+            },
+            "package/data.parquet": {
+              "sha256": "aa8f2b32ee0cfa2f6c764a866f300f3753c7f249376d8974cee4a1e91daa31a3"
+            },
+            "package/manifest.json": {
+              "sha256": "6db6601c75dbfbb11215a5d6aa86dfa96a486e8da580943d5b6d85c6c1ae28c7"
+            },
+            "package/validation.json": {
+              "sha256": "a807a2f582c3afe66490ecd56bfe8538120392682ae26941f1605a646ec793ec"
+            }
+          },
+          "historical_scope": {
+            "status": "missing_authority"
+          },
+          "parent": {
+            "artifact_content_hash": "2bebdc938d8c2fb65c5af5bd44f86936bbcf55141004a2b132c163e8c3732e69",
+            "artifact_id": "src__census_acs5__2024-12__r1__2bebdc938d8c2fb6",
+            "data_sha256": "aa8f2b32ee0cfa2f6c764a866f300f3753c7f249376d8974cee4a1e91daa31a3",
+            "package_sha256": "225bbe8ffd3a08b6ae049600f0e5fa05aa9132b83301fab54dbbcd591a3922fb",
+            "source_id": "census_acs5",
+            "vintage": 2024
+          },
+          "provenance": {
+            "august_acceptance": {
+              "cycle_id": "monthly_cycle__2026-08__a9e022a980d29cd7",
+              "sha256": "93d036d4c015dcc5473429c5a298f2ccb1797facbb0163cffcafa6608d1be659"
+            },
+            "original_publication": {
+              "cycle_id": "monthly_cycle__2026-07__7cab1c5df177a1e4",
+              "sha256": "b90dbaff4088ab69d5821820e013ed5042892b302280d2580683c1157e5a7bd9"
+            },
+            "sha256": "c41a1d8eaa1db6deb9f9edce36b844ae4558c6fef4c755e27a4f7c7833fbdd80"
+          },
+          "qualification_id": "acs_2024_monthly_compatibility_v1__421911b7acd6443df19cc2887577d85f356ea412a7f034e88fd11c2cf8b34b43",
+          "report_file_sha256": "23f02c9cf19cf93ea7b1fa277865076b9ce97170e55c7c9945c7dab7b9a571de",
+          "report_sha256": "23f02c9cf19cf93ea7b1fa277865076b9ce97170e55c7c9945c7dab7b9a571de",
+          "report_size_bytes": 86063,
+          "validator_sha256": "74210c9e7be1c39bdc5333a8cfb6826d4616e572f97a75f3d0a83ecb5d185bb5"
+        }
+      },
+      "repository": "chineduezebuiroh/realestate-intel",
+      "schema_version": "acs_2024_compatibility_authorization_v1",
+      "scope_authorities": {
+        "census_acs1": "acs_historical_scope_authority_v1__48b6da5ee873a6e6be1855478b840ac64521acfa0bfde75de9abcc7511f7795e",
+        "census_acs5": "acs_historical_scope_authority_v1__1d0cfe3c900e0cb1da7ea0b8ab5ae44ed73737b836c04e4649345d511ed092ee"
+      },
+      "status": "approved"
+    }
+  },
+  "current_compatibility_authorization": "acs_2024_compatibility_authorization_v1__9bf426f18fffcb183ac33ae4cf543873071b5dde1093a77094ead13f166868ba",
+  "current_scope": {
+    "census_acs1": "acs_historical_scope_authority_v1__2a5cee821a934da59cdd420529d292e5b2183c664f16e2762b7f34915d753c79",
+    "census_acs5": "acs_historical_scope_authority_v1__1d0cfe3c900e0cb1da7ea0b8ab5ae44ed73737b836c04e4649345d511ed092ee"
+  },
+  "current_state": {
+    "census_acs1": "acs_physical_historical_state_v2__43b03428ea401562a7155dcb16ad8c64710f0af40fd6b8461d240fa931514826",
+    "census_acs5": "acs_physical_historical_state_v2__3d2b106bcb9ef914b260857ed6c58593bc19e6bc6ad4328dd5fbdea7907b316a"
+  },
+  "gap_evidence": {
+    "acs_governed_gap_evidence_v1__b382384721c07aeecd045b901f5ccd93f237bfb694a24cc1fd767e82416cb2be": {
+      "activation": false,
+      "approval_provenance": {
+        "approved_request_scope": {
+          "by_level": {
+            "cbsa_metro": 54,
+            "county": 163,
+            "nation": 1,
+            "state": 5
+          },
+          "excluded_geographies": [
+            {
+              "census_code": "11244",
+              "classification": "CANONICAL_CONCEPT_MISMATCH",
+              "disposition": "EXCLUDED_FROM_INITIAL_ACS_GOVERNED_CONTRACT",
+              "geo_id": "anaheim_ca_metro_area__cbsa_metro",
+              "level": "cbsa_metro"
+            },
+            {
+              "census_code": "15804",
+              "classification": "CANONICAL_CONCEPT_MISMATCH",
+              "disposition": "EXCLUDED_FROM_INITIAL_ACS_GOVERNED_CONTRACT",
+              "geo_id": "camden_nj_metro_area__cbsa_metro",
+              "level": "cbsa_metro"
+            },
+            {
+              "census_code": "23224",
+              "classification": "CANONICAL_CONCEPT_MISMATCH",
+              "disposition": "EXCLUDED_FROM_INITIAL_ACS_GOVERNED_CONTRACT",
+              "geo_id": "frederick_md_metro_area__cbsa_metro",
+              "level": "cbsa_metro"
+            },
+            {
+              "census_code": "31084",
+              "classification": "CANONICAL_CONCEPT_MISMATCH",
+              "disposition": "EXCLUDED_FROM_INITIAL_ACS_GOVERNED_CONTRACT",
+              "geo_id": "los_angeles_ca_metro_area__cbsa_metro",
+              "level": "cbsa_metro"
+            },
+            {
+              "census_code": "35154",
+              "classification": "CANONICAL_CONCEPT_MISMATCH",
+              "disposition": "EXCLUDED_FROM_INITIAL_ACS_GOVERNED_CONTRACT",
+              "geo_id": "new_brunswick_nj_metro_area__cbsa_metro",
+              "level": "cbsa_metro"
+            },
+            {
+              "census_code": "35084",
+              "classification": "CANONICAL_CONCEPT_MISMATCH",
+              "disposition": "EXCLUDED_FROM_INITIAL_ACS_GOVERNED_CONTRACT",
+              "geo_id": "newark_nj_metro_area__cbsa_metro",
+              "level": "cbsa_metro"
+            },
+            {
+              "census_code": "36084",
+              "classification": "CANONICAL_CONCEPT_MISMATCH",
+              "disposition": "EXCLUDED_FROM_INITIAL_ACS_GOVERNED_CONTRACT",
+              "geo_id": "oakland_ca_metro_area__cbsa_metro",
+              "level": "cbsa_metro"
+            },
+            {
+              "census_code": "41884",
+              "classification": "CANONICAL_CONCEPT_MISMATCH",
+              "disposition": "EXCLUDED_FROM_INITIAL_ACS_GOVERNED_CONTRACT",
+              "geo_id": "san_francisco_ca_metro_area__cbsa_metro",
+              "level": "cbsa_metro"
+            },
+            {
+              "census_code": "42034",
+              "classification": "CANONICAL_CONCEPT_MISMATCH",
+              "disposition": "EXCLUDED_FROM_INITIAL_ACS_GOVERNED_CONTRACT",
+              "geo_id": "san_rafael_ca_metro_area__cbsa_metro",
+              "level": "cbsa_metro"
+            },
+            {
+              "census_code": "47894",
+              "classification": "CANONICAL_CONCEPT_MISMATCH",
+              "disposition": "EXCLUDED_FROM_INITIAL_ACS_GOVERNED_CONTRACT",
+              "geo_id": "washington_dc_metro_area__cbsa_metro",
+              "level": "cbsa_metro"
+            }
+          ],
+          "membership_sha256": "b1ac4848e409b0625c8c5de4b326f0c783ce12a59544d8849827f42218043a03",
+          "metrics": [
+            {
+              "metric_id": "census_acs1_pop_total",
+              "variable": "B01003_001E"
+            },
+            {
+              "metric_id": "census_acs1_median_household_income",
+              "variable": "B19013_001E"
+            }
+          ],
+          "requested_geographies": 223
+        },
+        "config_hashes": {
+          "config/geo_manifest.generated.csv": "99d1bf72bcf4c2108824ff57751252047ee33dc211abc68c8669eeb07c8e9615",
+          "config/monthly_refresh_policy.json": "8075b7419ebb815b2632a720476b1e717212db6eacbcff40edcce76d6c6afd16",
+          "config/source_metric_registry.csv": "14acfa965907b8884dbb6225e9f97b4143e6b248cefe53e13c3b3307cf435e4f",
+          "config/source_refresh_revision_policy_v0_2.json": "8ae73b4f0bcdd80b3f03f20fb6b1db4ca1ae214af6b40ac3f97ad92872449e8a"
+        },
+        "decision": "approved",
+        "decision_rationale": "The retained official Census documentation states that standard 2020 ACS 1-year estimates were not released because pandemic-related collection disruption and nonresponse bias prevented the standard estimates from meeting statistical quality standards. I approve treating standard ACS1 2020 as a whole-vintage nonpublication gap, supported by the exact documentary capture and subject commitments below. The experimental 2020 ACS1 estimates are a different product and must not substitute for the standard release; the separately published ACS5 product is unaffected. This classification is not inferred from a missing acquisition, an HTTP response, or individual-geography absence. It does not authorize fabricated observations, imputation, physical-state acceptance, or activation.",
+        "documentary_evidence": {
+          "path": "docs/audit/acs1_2020_nonpublication_sources.json",
+          "sha256": "4ad2769dc2da426cd47db8dafe7bb77b95d72dc574c4d3caa72be8596aad8b8b"
+        },
+        "limitations": [
+          "scope_and_standard_acs1_2020_nonpublication_only",
+          "acs5_2023_remains_expected_available_acquisition_recovery_required",
+          "no_2024_compatibility_exception_authorization",
+          "no_physical_state_acceptance_materialization_publication_serving_or_macro_authorization",
+          "documentary_capture_is_reference_metadata_and_excerpts_not_full_html_or_endpoint_response"
+        ],
+        "owner_comment": {
+          "author_login": "chineduezebuiroh",
+          "author_user_id": 240767978,
+          "body_sha256": "f59b0fbfc8e4a2e093a6dff3631da0e03292c23c3691ccf188cdc60e7cdd6695",
+          "comment_id": 6381854100,
+          "comment_url": "https://github.com/chineduezebuiroh/realestate-intel/pull/304#issuecomment-6381854100",
+          "created_at": "2026-10-24T08:12:35Z",
+          "snapshot_sha256": "ce1af3a0bde6b21580bc8073a0eba5c0227c012d777284be33d5fdbe07e162fe",
+          "updated_at": "2026-10-24T08:12:35Z"
+        },
+        "provenance_kind": "github_owner_decision_comment",
+        "repository": "chineduezebuiroh/realestate-intel",
+        "review_url": "https://github.com/chineduezebuiroh/realestate-intel/pull/304#issuecomment-6381854100",
+        "reviewed_at": "2026-10-24T08:12:35Z",
+        "reviewed_commit": "3df8715d12c2b2087a0c0a7439b0abd270849e61",
+        "reviewed_pr": 304,
+        "reviewer_login": "chineduezebuiroh",
+        "schema_version": "acs_historical_governance_approval_provenance_v2",
+        "subject": {
+          "proposal_identity": "acs_governed_gap_evidence_v1__29ce8edab380e39f094ecd344165ead307e1756e66fc2e6f2f1e832ad72fe676",
+          "record_sha256": "06a70f16e383b261cac7fce76eebd32722c910b1271f79f89b78f430e21392fa"
+        }
+      },
+      "evidence_id": "acs_governed_gap_evidence_v1__b382384721c07aeecd045b901f5ccd93f237bfb694a24cc1fd767e82416cb2be",
+      "namespace": "production",
+      "product": "acs/acs1",
+      "provider_evidence": {
+        "basis": "explicit_official_provider_nonpublication_documentation",
+        "capture": {
+          "path": "docs/audit/acs1_2020_nonpublication_sources.json",
+          "sha256": "4ad2769dc2da426cd47db8dafe7bb77b95d72dc574c4d3caa72be8596aad8b8b"
+        },
+        "classification": "standard_whole_vintage_not_published",
+        "endpoint_response_verified": false,
+        "excluded_substitutions": [
+          "2020_acs1_experimental_estimates",
+          "2016_2020_acs5"
+        ],
+        "limitations": [
+          "No API endpoint response or dataset discovery result is asserted.",
+          "Documentation supports standard-product nonpublication, not provider-ineligibility of individual geographies.",
+          "Human evidence review and separate scope approval remain required."
+        ],
+        "not_inferred_from": [
+          "missing_acquisition",
+          "http_404",
+          "http_204",
+          "geography_specific_omission"
+        ],
+        "provider_published_dataset_identifier": null,
+        "references": [
+          {
+            "excerpt": "The U.S. Census Bureau did not release its standard 1-year estimates from the 2020 American Community Survey (ACS)",
+            "excerpt_utf8_sha256": "08b739427789079a3d8456f29a5486b6b72a1fcaaae79f0176481d6cfb60d267",
+            "locator": "Opening paragraph",
+            "publication_date": "2021-07",
+            "role": "standard_nonpublication",
+            "title": "Changes for 2020 ACS 1-Year Estimates",
+            "url": "https://www.census.gov/programs-surveys/acs/technical-documentation/user-notes/2021-02.html"
+          },
+          {
+            "excerpt": "today released experimental 1-year estimates from the American Community Survey (ACS)",
+            "excerpt_utf8_sha256": "6a0a5896f366cb87c0c930948c425912bb6f028c61359e0bbc5bc7caa9c558a5",
+            "locator": "Opening paragraph",
+            "press_release_number": "CB21-TPS.139",
+            "publication_date": "2021-11-30",
+            "role": "experimental_distinction",
+            "title": "Census Bureau Releases Experimental 2020 American Community Survey 1-Year Data",
+            "url": "https://www.census.gov/newsroom/press-releases/2021/experimental-2020-acs-1-year-data.html"
+          },
+          {
+            "excerpt": "Today the U.S. Census Bureau released new statistics from the 2016\u20132020 American Community Survey (ACS) 5-year estimates.",
+            "excerpt_utf8_sha256": "4375482cd66bb801e5352601ab30e13442c98e87ebaee361b3000308fff16352",
+            "locator": "Opening paragraph",
+            "press_release_number": "CB22-48",
+            "publication_date": "2022-03-17",
+            "role": "acs5_distinction",
+            "title": "New Statistics Available From the 2016\u20132020 American Community Survey 5-Year Estimates",
+            "url": "https://www.census.gov/newsroom/press-releases/2022/acs-5-year-estimates.html"
+          }
+        ],
+        "request_scope": {
+          "config_hashes": {
+            "config/geo_manifest.generated.csv": "99d1bf72bcf4c2108824ff57751252047ee33dc211abc68c8669eeb07c8e9615",
+            "config/monthly_refresh_policy.json": "8075b7419ebb815b2632a720476b1e717212db6eacbcff40edcce76d6c6afd16",
+            "config/source_metric_registry.csv": "14acfa965907b8884dbb6225e9f97b4143e6b248cefe53e13c3b3307cf435e4f",
+            "config/source_refresh_revision_policy_v0_2.json": "8ae73b4f0bcdd80b3f03f20fb6b1db4ca1ae214af6b40ac3f97ad92872449e8a"
+          },
+          "excluded_geographies": [
+            {
+              "census_code": "11244",
+              "classification": "CANONICAL_CONCEPT_MISMATCH",
+              "disposition": "EXCLUDED_FROM_INITIAL_ACS_GOVERNED_CONTRACT",
+              "geo_id": "anaheim_ca_metro_area__cbsa_metro",
+              "level": "cbsa_metro"
+            },
+            {
+              "census_code": "15804",
+              "classification": "CANONICAL_CONCEPT_MISMATCH",
+              "disposition": "EXCLUDED_FROM_INITIAL_ACS_GOVERNED_CONTRACT",
+              "geo_id": "camden_nj_metro_area__cbsa_metro",
+              "level": "cbsa_metro"
+            },
+            {
+              "census_code": "23224",
+              "classification": "CANONICAL_CONCEPT_MISMATCH",
+              "disposition": "EXCLUDED_FROM_INITIAL_ACS_GOVERNED_CONTRACT",
+              "geo_id": "frederick_md_metro_area__cbsa_metro",
+              "level": "cbsa_metro"
+            },
+            {
+              "census_code": "31084",
+              "classification": "CANONICAL_CONCEPT_MISMATCH",
+              "disposition": "EXCLUDED_FROM_INITIAL_ACS_GOVERNED_CONTRACT",
+              "geo_id": "los_angeles_ca_metro_area__cbsa_metro",
+              "level": "cbsa_metro"
+            },
+            {
+              "census_code": "35154",
+              "classification": "CANONICAL_CONCEPT_MISMATCH",
+              "disposition": "EXCLUDED_FROM_INITIAL_ACS_GOVERNED_CONTRACT",
+              "geo_id": "new_brunswick_nj_metro_area__cbsa_metro",
+              "level": "cbsa_metro"
+            },
+            {
+              "census_code": "35084",
+              "classification": "CANONICAL_CONCEPT_MISMATCH",
+              "disposition": "EXCLUDED_FROM_INITIAL_ACS_GOVERNED_CONTRACT",
+              "geo_id": "newark_nj_metro_area__cbsa_metro",
+              "level": "cbsa_metro"
+            },
+            {
+              "census_code": "36084",
+              "classification": "CANONICAL_CONCEPT_MISMATCH",
+              "disposition": "EXCLUDED_FROM_INITIAL_ACS_GOVERNED_CONTRACT",
+              "geo_id": "oakland_ca_metro_area__cbsa_metro",
+              "level": "cbsa_metro"
+            },
+            {
+              "census_code": "41884",
+              "classification": "CANONICAL_CONCEPT_MISMATCH",
+              "disposition": "EXCLUDED_FROM_INITIAL_ACS_GOVERNED_CONTRACT",
+              "geo_id": "san_francisco_ca_metro_area__cbsa_metro",
+              "level": "cbsa_metro"
+            },
+            {
+              "census_code": "42034",
+              "classification": "CANONICAL_CONCEPT_MISMATCH",
+              "disposition": "EXCLUDED_FROM_INITIAL_ACS_GOVERNED_CONTRACT",
+              "geo_id": "san_rafael_ca_metro_area__cbsa_metro",
+              "level": "cbsa_metro"
+            },
+            {
+              "census_code": "47894",
+              "classification": "CANONICAL_CONCEPT_MISMATCH",
+              "disposition": "EXCLUDED_FROM_INITIAL_ACS_GOVERNED_CONTRACT",
+              "geo_id": "washington_dc_metro_area__cbsa_metro",
+              "level": "cbsa_metro"
+            }
+          ],
+          "membership_sha256": "b1ac4848e409b0625c8c5de4b326f0c783ce12a59544d8849827f42218043a03",
+          "requested_geographies": 223,
+          "source_id": "census_acs1",
+          "variables": {
+            "B01003_001E": "pop_total",
+            "B19013_001E": "median_household_income"
+          },
+          "vintage": 2020
+        },
+        "requested_endpoint_identity": "https://api.census.gov/data/2020/acs/acs1",
+        "requested_provider_release_id": "acs/acs1:2020"
+      },
+      "schema_version": "acs_governed_gap_evidence_v1",
+      "scope_approval": "separate_human_review_required",
+      "source_id": "census_acs1",
+      "status": "approved",
+      "vintage": 2020
+    }
+  },
+  "namespace": "production",
+  "schema_version": "acs_historical_governance_registry_v1",
+  "scopes": {
+    "acs_historical_scope_authority_v1__1d0cfe3c900e0cb1da7ea0b8ab5ae44ed73737b836c04e4649345d511ed092ee": {
+      "approval_provenance": {
+        "approved_request_scope": {
+          "by_level": {
+            "cbsa_metro": 54,
+            "county": 163,
+            "nation": 1,
+            "state": 5
+          },
+          "excluded_geographies": [
+            {
+              "census_code": "11244",
+              "classification": "CANONICAL_CONCEPT_MISMATCH",
+              "disposition": "EXCLUDED_FROM_INITIAL_ACS_GOVERNED_CONTRACT",
+              "geo_id": "anaheim_ca_metro_area__cbsa_metro",
+              "level": "cbsa_metro"
+            },
+            {
+              "census_code": "15804",
+              "classification": "CANONICAL_CONCEPT_MISMATCH",
+              "disposition": "EXCLUDED_FROM_INITIAL_ACS_GOVERNED_CONTRACT",
+              "geo_id": "camden_nj_metro_area__cbsa_metro",
+              "level": "cbsa_metro"
+            },
+            {
+              "census_code": "23224",
+              "classification": "CANONICAL_CONCEPT_MISMATCH",
+              "disposition": "EXCLUDED_FROM_INITIAL_ACS_GOVERNED_CONTRACT",
+              "geo_id": "frederick_md_metro_area__cbsa_metro",
+              "level": "cbsa_metro"
+            },
+            {
+              "census_code": "31084",
+              "classification": "CANONICAL_CONCEPT_MISMATCH",
+              "disposition": "EXCLUDED_FROM_INITIAL_ACS_GOVERNED_CONTRACT",
+              "geo_id": "los_angeles_ca_metro_area__cbsa_metro",
+              "level": "cbsa_metro"
+            },
+            {
+              "census_code": "35154",
+              "classification": "CANONICAL_CONCEPT_MISMATCH",
+              "disposition": "EXCLUDED_FROM_INITIAL_ACS_GOVERNED_CONTRACT",
+              "geo_id": "new_brunswick_nj_metro_area__cbsa_metro",
+              "level": "cbsa_metro"
+            },
+            {
+              "census_code": "35084",
+              "classification": "CANONICAL_CONCEPT_MISMATCH",
+              "disposition": "EXCLUDED_FROM_INITIAL_ACS_GOVERNED_CONTRACT",
+              "geo_id": "newark_nj_metro_area__cbsa_metro",
+              "level": "cbsa_metro"
+            },
+            {
+              "census_code": "36084",
+              "classification": "CANONICAL_CONCEPT_MISMATCH",
+              "disposition": "EXCLUDED_FROM_INITIAL_ACS_GOVERNED_CONTRACT",
+              "geo_id": "oakland_ca_metro_area__cbsa_metro",
+              "level": "cbsa_metro"
+            },
+            {
+              "census_code": "41884",
+              "classification": "CANONICAL_CONCEPT_MISMATCH",
+              "disposition": "EXCLUDED_FROM_INITIAL_ACS_GOVERNED_CONTRACT",
+              "geo_id": "san_francisco_ca_metro_area__cbsa_metro",
+              "level": "cbsa_metro"
+            },
+            {
+              "census_code": "42034",
+              "classification": "CANONICAL_CONCEPT_MISMATCH",
+              "disposition": "EXCLUDED_FROM_INITIAL_ACS_GOVERNED_CONTRACT",
+              "geo_id": "san_rafael_ca_metro_area__cbsa_metro",
+              "level": "cbsa_metro"
+            },
+            {
+              "census_code": "47894",
+              "classification": "CANONICAL_CONCEPT_MISMATCH",
+              "disposition": "EXCLUDED_FROM_INITIAL_ACS_GOVERNED_CONTRACT",
+              "geo_id": "washington_dc_metro_area__cbsa_metro",
+              "level": "cbsa_metro"
+            }
+          ],
+          "membership_sha256": "b1ac4848e409b0625c8c5de4b326f0c783ce12a59544d8849827f42218043a03",
+          "metrics": [
+            {
+              "metric_id": "census_acs5_pop_total",
+              "variable": "B01003_001E"
+            },
+            {
+              "metric_id": "census_acs5_median_household_income",
+              "variable": "B19013_001E"
+            }
+          ],
+          "requested_geographies": 223
+        },
+        "config_hashes": {
+          "config/geo_manifest.generated.csv": "99d1bf72bcf4c2108824ff57751252047ee33dc211abc68c8669eeb07c8e9615",
+          "config/monthly_refresh_policy.json": "8075b7419ebb815b2632a720476b1e717212db6eacbcff40edcce76d6c6afd16",
+          "config/source_metric_registry.csv": "14acfa965907b8884dbb6225e9f97b4143e6b248cefe53e13c3b3307cf435e4f",
+          "config/source_refresh_revision_policy_v0_2.json": "8ae73b4f0bcdd80b3f03f20fb6b1db4ca1ae214af6b40ac3f97ad92872449e8a"
+        },
+        "decision": "approved",
+        "decision_rationale": "I approve the initial ACS5 historical governance scope of 2009 through 2024 inclusive, with all 16 vintages expected available and no governed whole-vintage gaps. The missing 2023 acquisition remains an acquisition-recovery obligation and must not be reclassified as provider nonpublication or removed from the expected inventory. Standard ACS1 2020 nonpublication does not create an ACS5 gap. This decision preserves ACS5 product identity and the exact existing metrics, 223 requested geographies, ten exclusions, configuration digests, and limitations below. It establishes intended governed scope, not verified package availability, complete observations, or accepted physical history. Compatibility authorization, acquisition recovery, materialization, publication, serving, and Macro remain subject to their separate authority and operational gates.",
+        "documentary_evidence": {
+          "path": "docs/audit/acs1_2020_nonpublication_sources.json",
+          "sha256": "4ad2769dc2da426cd47db8dafe7bb77b95d72dc574c4d3caa72be8596aad8b8b"
+        },
+        "limitations": [
+          "scope_and_standard_acs1_2020_nonpublication_only",
+          "acs5_2023_remains_expected_available_acquisition_recovery_required",
+          "no_2024_compatibility_exception_authorization",
+          "no_physical_state_acceptance_materialization_publication_serving_or_macro_authorization",
+          "documentary_capture_is_reference_metadata_and_excerpts_not_full_html_or_endpoint_response"
+        ],
+        "owner_comment": {
+          "author_login": "chineduezebuiroh",
+          "author_user_id": 240767978,
+          "body_sha256": "f59b0fbfc8e4a2e093a6dff3631da0e03292c23c3691ccf188cdc60e7cdd6695",
+          "comment_id": 6381854100,
+          "comment_url": "https://github.com/chineduezebuiroh/realestate-intel/pull/304#issuecomment-6381854100",
+          "created_at": "2026-10-24T08:12:35Z",
+          "snapshot_sha256": "ce1af3a0bde6b21580bc8073a0eba5c0227c012d777284be33d5fdbe07e162fe",
+          "updated_at": "2026-10-24T08:12:35Z"
+        },
+        "provenance_kind": "github_owner_decision_comment",
+        "repository": "chineduezebuiroh/realestate-intel",
+        "review_url": "https://github.com/chineduezebuiroh/realestate-intel/pull/304#issuecomment-6381854100",
+        "reviewed_at": "2026-10-24T08:12:35Z",
+        "reviewed_commit": "3df8715d12c2b2087a0c0a7439b0abd270849e61",
+        "reviewed_pr": 304,
+        "reviewer_login": "chineduezebuiroh",
+        "schema_version": "acs_historical_governance_approval_provenance_v2",
+        "subject": {
+          "proposal_identity": "acs_historical_scope_authority_v1__0bcd7e9639b2c0630fb914a1e85868bca6b632b6fdbb7df43074248ae1e91658",
+          "record_sha256": "c67f3ad3b8573df8aaf4fe279da9c29f0069427faa6c9e82a04f942338ffa0b8"
+        }
+      },
+      "authority_id": "acs_historical_scope_authority_v1__1d0cfe3c900e0cb1da7ea0b8ab5ae44ed73737b836c04e4649345d511ed092ee",
+      "config_hashes": {
+        "config/geo_manifest.generated.csv": "99d1bf72bcf4c2108824ff57751252047ee33dc211abc68c8669eeb07c8e9615",
+        "config/monthly_refresh_policy.json": "8075b7419ebb815b2632a720476b1e717212db6eacbcff40edcce76d6c6afd16",
+        "config/source_metric_registry.csv": "14acfa965907b8884dbb6225e9f97b4143e6b248cefe53e13c3b3307cf435e4f",
+        "config/source_refresh_revision_policy_v0_2.json": "8ae73b4f0bcdd80b3f03f20fb6b1db4ca1ae214af6b40ac3f97ad92872449e8a"
+      },
+      "expected_available_vintages": [
+        2009,
+        2010,
+        2011,
+        2012,
+        2013,
+        2014,
+        2015,
+        2016,
+        2017,
+        2018,
+        2019,
+        2020,
+        2021,
+        2022,
+        2023,
+        2024
+      ],
+      "governed_gaps": [],
+      "historical_range": [
+        2009,
+        2024
+      ],
+      "namespace": "production",
+      "product": "acs/acs5",
+      "schema_version": "acs_historical_scope_authority_v1",
+      "source_id": "census_acs5"
+    },
+    "acs_historical_scope_authority_v1__2a5cee821a934da59cdd420529d292e5b2183c664f16e2762b7f34915d753c79": {
+      "annual_successor": {
+        "evidence_sha256": "f90945f9afbf144f73dfdaed7fe102f8755dc961b9df8a4eea165c2f5b16c223",
+        "parent": {
+          "artifact_content_hash": "f922a4ed8b84e98abd19e866d2481f18e877838c5968fe54ce3f26b640ebc3c7",
+          "artifact_id": "src__census_acs1__2025-12__r1__f922a4ed8b84e98a",
+          "data_sha256": "701904dbccfd7076be4e394b2350994cc3224eb1cd2d240fdac134fc3dabc3b4",
+          "package_sha256": "70ad6400753cae7c912202b3662056c72ff869ff57299fb4549e1883ceed3c23",
+          "source_id": "census_acs1",
+          "vintage": 2025
+        },
+        "prior_state_id": "acs_physical_historical_state_v2__6595317ece328607538fafbd3ac113939876797550f77d72290f9892338365cb",
+        "reviewer": "chineduezebuiroh"
+      },
+      "approval_provenance": {
+        "approved_request_scope": {
+          "by_level": {
+            "cbsa_metro": 54,
+            "county": 163,
+            "nation": 1,
+            "state": 5
+          },
+          "excluded_geographies": [
+            {
+              "census_code": "11244",
+              "classification": "CANONICAL_CONCEPT_MISMATCH",
+              "disposition": "EXCLUDED_FROM_INITIAL_ACS_GOVERNED_CONTRACT",
+              "geo_id": "anaheim_ca_metro_area__cbsa_metro",
+              "level": "cbsa_metro"
+            },
+            {
+              "census_code": "15804",
+              "classification": "CANONICAL_CONCEPT_MISMATCH",
+              "disposition": "EXCLUDED_FROM_INITIAL_ACS_GOVERNED_CONTRACT",
+              "geo_id": "camden_nj_metro_area__cbsa_metro",
+              "level": "cbsa_metro"
+            },
+            {
+              "census_code": "23224",
+              "classification": "CANONICAL_CONCEPT_MISMATCH",
+              "disposition": "EXCLUDED_FROM_INITIAL_ACS_GOVERNED_CONTRACT",
+              "geo_id": "frederick_md_metro_area__cbsa_metro",
+              "level": "cbsa_metro"
+            },
+            {
+              "census_code": "31084",
+              "classification": "CANONICAL_CONCEPT_MISMATCH",
+              "disposition": "EXCLUDED_FROM_INITIAL_ACS_GOVERNED_CONTRACT",
+              "geo_id": "los_angeles_ca_metro_area__cbsa_metro",
+              "level": "cbsa_metro"
+            },
+            {
+              "census_code": "35154",
+              "classification": "CANONICAL_CONCEPT_MISMATCH",
+              "disposition": "EXCLUDED_FROM_INITIAL_ACS_GOVERNED_CONTRACT",
+              "geo_id": "new_brunswick_nj_metro_area__cbsa_metro",
+              "level": "cbsa_metro"
+            },
+            {
+              "census_code": "35084",
+              "classification": "CANONICAL_CONCEPT_MISMATCH",
+              "disposition": "EXCLUDED_FROM_INITIAL_ACS_GOVERNED_CONTRACT",
+              "geo_id": "newark_nj_metro_area__cbsa_metro",
+              "level": "cbsa_metro"
+            },
+            {
+              "census_code": "36084",
+              "classification": "CANONICAL_CONCEPT_MISMATCH",
+              "disposition": "EXCLUDED_FROM_INITIAL_ACS_GOVERNED_CONTRACT",
+              "geo_id": "oakland_ca_metro_area__cbsa_metro",
+              "level": "cbsa_metro"
+            },
+            {
+              "census_code": "41884",
+              "classification": "CANONICAL_CONCEPT_MISMATCH",
+              "disposition": "EXCLUDED_FROM_INITIAL_ACS_GOVERNED_CONTRACT",
+              "geo_id": "san_francisco_ca_metro_area__cbsa_metro",
+              "level": "cbsa_metro"
+            },
+            {
+              "census_code": "42034",
+              "classification": "CANONICAL_CONCEPT_MISMATCH",
+              "disposition": "EXCLUDED_FROM_INITIAL_ACS_GOVERNED_CONTRACT",
+              "geo_id": "san_rafael_ca_metro_area__cbsa_metro",
+              "level": "cbsa_metro"
+            },
+            {
+              "census_code": "47894",
+              "classification": "CANONICAL_CONCEPT_MISMATCH",
+              "disposition": "EXCLUDED_FROM_INITIAL_ACS_GOVERNED_CONTRACT",
+              "geo_id": "washington_dc_metro_area__cbsa_metro",
+              "level": "cbsa_metro"
+            }
+          ],
+          "membership_sha256": "b1ac4848e409b0625c8c5de4b326f0c783ce12a59544d8849827f42218043a03",
+          "metrics": [
+            {
+              "metric_id": "census_acs1_pop_total",
+              "variable": "B01003_001E"
+            },
+            {
+              "metric_id": "census_acs1_median_household_income",
+              "variable": "B19013_001E"
+            }
+          ],
+          "requested_geographies": 223
+        },
+        "config_hashes": {
+          "config/geo_manifest.generated.csv": "99d1bf72bcf4c2108824ff57751252047ee33dc211abc68c8669eeb07c8e9615",
+          "config/monthly_refresh_policy.json": "8075b7419ebb815b2632a720476b1e717212db6eacbcff40edcce76d6c6afd16",
+          "config/source_metric_registry.csv": "14acfa965907b8884dbb6225e9f97b4143e6b248cefe53e13c3b3307cf435e4f",
+          "config/source_refresh_revision_policy_v0_2.json": "8ae73b4f0bcdd80b3f03f20fb6b1db4ca1ae214af6b40ac3f97ad92872449e8a"
+        },
+        "decision": "approved",
+        "decision_rationale": "I approve the initial ACS1 historical governance scope of 2005 through 2024 inclusive. The 19 expected-available vintages and separately governed standard ACS1 2020 nonpublication gap form the complete, nonoverlapping vintage partition committed by this subject. The approval is limited to the existing population and median-household-income metrics, 223 requested geographies, ten explicit exclusions, configuration digests, and limitations below. The final installed scope must reference the separately approved gap after its identity is recomputed with genuine provenance. Scope approval does not assert acquisition completeness, original-package verification, provider eligibility for individual geographies, or physical-state acceptance. It does not approve the separate 2024 compatibility exception or alter accepted August identities.",
+        "documentary_evidence": {
+          "path": "docs/audit/acs1_2020_nonpublication_sources.json",
+          "sha256": "4ad2769dc2da426cd47db8dafe7bb77b95d72dc574c4d3caa72be8596aad8b8b"
+        },
+        "limitations": [
+          "scope_and_standard_acs1_2020_nonpublication_only",
+          "acs5_2023_remains_expected_available_acquisition_recovery_required",
+          "no_2024_compatibility_exception_authorization",
+          "no_physical_state_acceptance_materialization_publication_serving_or_macro_authorization",
+          "documentary_capture_is_reference_metadata_and_excerpts_not_full_html_or_endpoint_response"
+        ],
+        "owner_comment": {
+          "author_login": "chineduezebuiroh",
+          "author_user_id": 240767978,
+          "body_sha256": "f59b0fbfc8e4a2e093a6dff3631da0e03292c23c3691ccf188cdc60e7cdd6695",
+          "comment_id": 6381854100,
+          "comment_url": "https://github.com/chineduezebuiroh/realestate-intel/pull/304#issuecomment-6381854100",
+          "created_at": "2026-10-24T08:12:35Z",
+          "snapshot_sha256": "ce1af3a0bde6b21580bc8073a0eba5c0227c012d777284be33d5fdbe07e162fe",
+          "updated_at": "2026-10-24T08:12:35Z"
+        },
+        "provenance_kind": "github_owner_decision_comment",
+        "repository": "chineduezebuiroh/realestate-intel",
+        "review_url": "https://github.com/chineduezebuiroh/realestate-intel/pull/304#issuecomment-6381854100",
+        "reviewed_at": "2026-10-24T08:12:35Z",
+        "reviewed_commit": "3df8715d12c2b2087a0c0a7439b0abd270849e61",
+        "reviewed_pr": 304,
+        "reviewer_login": "chineduezebuiroh",
+        "schema_version": "acs_historical_governance_approval_provenance_v2",
+        "subject": {
+          "proposal_identity": "acs_historical_scope_authority_v1__58ba7be33c560fbf3eda7b89b15029474c7063b57f9a60846c23223fa84023b8",
+          "record_sha256": "76317fdcdbb1f385d6f7d5a46a155779a3939872865e031f2a83b820b35f993a"
+        }
+      },
+      "authority_id": "acs_historical_scope_authority_v1__2a5cee821a934da59cdd420529d292e5b2183c664f16e2762b7f34915d753c79",
+      "config_hashes": {
+        "config/geo_manifest.generated.csv": "99d1bf72bcf4c2108824ff57751252047ee33dc211abc68c8669eeb07c8e9615",
+        "config/monthly_refresh_policy.json": "8075b7419ebb815b2632a720476b1e717212db6eacbcff40edcce76d6c6afd16",
+        "config/source_metric_registry.csv": "14acfa965907b8884dbb6225e9f97b4143e6b248cefe53e13c3b3307cf435e4f",
+        "config/source_refresh_revision_policy_v0_2.json": "8ae73b4f0bcdd80b3f03f20fb6b1db4ca1ae214af6b40ac3f97ad92872449e8a"
+      },
+      "expected_available_vintages": [
+        2005,
+        2006,
+        2007,
+        2008,
+        2009,
+        2010,
+        2011,
+        2012,
+        2013,
+        2014,
+        2015,
+        2016,
+        2017,
+        2018,
+        2019,
+        2021,
+        2022,
+        2023,
+        2024,
+        2025
+      ],
+      "governed_gaps": [
+        {
+          "evidence_id": "acs_governed_gap_evidence_v1__b382384721c07aeecd045b901f5ccd93f237bfb694a24cc1fd767e82416cb2be",
+          "vintage": 2020
+        }
+      ],
+      "historical_range": [
+        2005,
+        2025
+      ],
+      "namespace": "production",
+      "product": "acs/acs1",
+      "schema_version": "acs_historical_scope_authority_v1",
+      "source_id": "census_acs1"
+    },
+    "acs_historical_scope_authority_v1__48b6da5ee873a6e6be1855478b840ac64521acfa0bfde75de9abcc7511f7795e": {
+      "approval_provenance": {
+        "approved_request_scope": {
+          "by_level": {
+            "cbsa_metro": 54,
+            "county": 163,
+            "nation": 1,
+            "state": 5
+          },
+          "excluded_geographies": [
+            {
+              "census_code": "11244",
+              "classification": "CANONICAL_CONCEPT_MISMATCH",
+              "disposition": "EXCLUDED_FROM_INITIAL_ACS_GOVERNED_CONTRACT",
+              "geo_id": "anaheim_ca_metro_area__cbsa_metro",
+              "level": "cbsa_metro"
+            },
+            {
+              "census_code": "15804",
+              "classification": "CANONICAL_CONCEPT_MISMATCH",
+              "disposition": "EXCLUDED_FROM_INITIAL_ACS_GOVERNED_CONTRACT",
+              "geo_id": "camden_nj_metro_area__cbsa_metro",
+              "level": "cbsa_metro"
+            },
+            {
+              "census_code": "23224",
+              "classification": "CANONICAL_CONCEPT_MISMATCH",
+              "disposition": "EXCLUDED_FROM_INITIAL_ACS_GOVERNED_CONTRACT",
+              "geo_id": "frederick_md_metro_area__cbsa_metro",
+              "level": "cbsa_metro"
+            },
+            {
+              "census_code": "31084",
+              "classification": "CANONICAL_CONCEPT_MISMATCH",
+              "disposition": "EXCLUDED_FROM_INITIAL_ACS_GOVERNED_CONTRACT",
+              "geo_id": "los_angeles_ca_metro_area__cbsa_metro",
+              "level": "cbsa_metro"
+            },
+            {
+              "census_code": "35154",
+              "classification": "CANONICAL_CONCEPT_MISMATCH",
+              "disposition": "EXCLUDED_FROM_INITIAL_ACS_GOVERNED_CONTRACT",
+              "geo_id": "new_brunswick_nj_metro_area__cbsa_metro",
+              "level": "cbsa_metro"
+            },
+            {
+              "census_code": "35084",
+              "classification": "CANONICAL_CONCEPT_MISMATCH",
+              "disposition": "EXCLUDED_FROM_INITIAL_ACS_GOVERNED_CONTRACT",
+              "geo_id": "newark_nj_metro_area__cbsa_metro",
+              "level": "cbsa_metro"
+            },
+            {
+              "census_code": "36084",
+              "classification": "CANONICAL_CONCEPT_MISMATCH",
+              "disposition": "EXCLUDED_FROM_INITIAL_ACS_GOVERNED_CONTRACT",
+              "geo_id": "oakland_ca_metro_area__cbsa_metro",
+              "level": "cbsa_metro"
+            },
+            {
+              "census_code": "41884",
+              "classification": "CANONICAL_CONCEPT_MISMATCH",
+              "disposition": "EXCLUDED_FROM_INITIAL_ACS_GOVERNED_CONTRACT",
+              "geo_id": "san_francisco_ca_metro_area__cbsa_metro",
+              "level": "cbsa_metro"
+            },
+            {
+              "census_code": "42034",
+              "classification": "CANONICAL_CONCEPT_MISMATCH",
+              "disposition": "EXCLUDED_FROM_INITIAL_ACS_GOVERNED_CONTRACT",
+              "geo_id": "san_rafael_ca_metro_area__cbsa_metro",
+              "level": "cbsa_metro"
+            },
+            {
+              "census_code": "47894",
+              "classification": "CANONICAL_CONCEPT_MISMATCH",
+              "disposition": "EXCLUDED_FROM_INITIAL_ACS_GOVERNED_CONTRACT",
+              "geo_id": "washington_dc_metro_area__cbsa_metro",
+              "level": "cbsa_metro"
+            }
+          ],
+          "membership_sha256": "b1ac4848e409b0625c8c5de4b326f0c783ce12a59544d8849827f42218043a03",
+          "metrics": [
+            {
+              "metric_id": "census_acs1_pop_total",
+              "variable": "B01003_001E"
+            },
+            {
+              "metric_id": "census_acs1_median_household_income",
+              "variable": "B19013_001E"
+            }
+          ],
+          "requested_geographies": 223
+        },
+        "config_hashes": {
+          "config/geo_manifest.generated.csv": "99d1bf72bcf4c2108824ff57751252047ee33dc211abc68c8669eeb07c8e9615",
+          "config/monthly_refresh_policy.json": "8075b7419ebb815b2632a720476b1e717212db6eacbcff40edcce76d6c6afd16",
+          "config/source_metric_registry.csv": "14acfa965907b8884dbb6225e9f97b4143e6b248cefe53e13c3b3307cf435e4f",
+          "config/source_refresh_revision_policy_v0_2.json": "8ae73b4f0bcdd80b3f03f20fb6b1db4ca1ae214af6b40ac3f97ad92872449e8a"
+        },
+        "decision": "approved",
+        "decision_rationale": "I approve the initial ACS1 historical governance scope of 2005 through 2024 inclusive. The 19 expected-available vintages and separately governed standard ACS1 2020 nonpublication gap form the complete, nonoverlapping vintage partition committed by this subject. The approval is limited to the existing population and median-household-income metrics, 223 requested geographies, ten explicit exclusions, configuration digests, and limitations below. The final installed scope must reference the separately approved gap after its identity is recomputed with genuine provenance. Scope approval does not assert acquisition completeness, original-package verification, provider eligibility for individual geographies, or physical-state acceptance. It does not approve the separate 2024 compatibility exception or alter accepted August identities.",
+        "documentary_evidence": {
+          "path": "docs/audit/acs1_2020_nonpublication_sources.json",
+          "sha256": "4ad2769dc2da426cd47db8dafe7bb77b95d72dc574c4d3caa72be8596aad8b8b"
+        },
+        "limitations": [
+          "scope_and_standard_acs1_2020_nonpublication_only",
+          "acs5_2023_remains_expected_available_acquisition_recovery_required",
+          "no_2024_compatibility_exception_authorization",
+          "no_physical_state_acceptance_materialization_publication_serving_or_macro_authorization",
+          "documentary_capture_is_reference_metadata_and_excerpts_not_full_html_or_endpoint_response"
+        ],
+        "owner_comment": {
+          "author_login": "chineduezebuiroh",
+          "author_user_id": 240767978,
+          "body_sha256": "f59b0fbfc8e4a2e093a6dff3631da0e03292c23c3691ccf188cdc60e7cdd6695",
+          "comment_id": 6381854100,
+          "comment_url": "https://github.com/chineduezebuiroh/realestate-intel/pull/304#issuecomment-6381854100",
+          "created_at": "2026-10-24T08:12:35Z",
+          "snapshot_sha256": "ce1af3a0bde6b21580bc8073a0eba5c0227c012d777284be33d5fdbe07e162fe",
+          "updated_at": "2026-10-24T08:12:35Z"
+        },
+        "provenance_kind": "github_owner_decision_comment",
+        "repository": "chineduezebuiroh/realestate-intel",
+        "review_url": "https://github.com/chineduezebuiroh/realestate-intel/pull/304#issuecomment-6381854100",
+        "reviewed_at": "2026-10-24T08:12:35Z",
+        "reviewed_commit": "3df8715d12c2b2087a0c0a7439b0abd270849e61",
+        "reviewed_pr": 304,
+        "reviewer_login": "chineduezebuiroh",
+        "schema_version": "acs_historical_governance_approval_provenance_v2",
+        "subject": {
+          "proposal_identity": "acs_historical_scope_authority_v1__58ba7be33c560fbf3eda7b89b15029474c7063b57f9a60846c23223fa84023b8",
+          "record_sha256": "76317fdcdbb1f385d6f7d5a46a155779a3939872865e031f2a83b820b35f993a"
+        }
+      },
+      "authority_id": "acs_historical_scope_authority_v1__48b6da5ee873a6e6be1855478b840ac64521acfa0bfde75de9abcc7511f7795e",
+      "config_hashes": {
+        "config/geo_manifest.generated.csv": "99d1bf72bcf4c2108824ff57751252047ee33dc211abc68c8669eeb07c8e9615",
+        "config/monthly_refresh_policy.json": "8075b7419ebb815b2632a720476b1e717212db6eacbcff40edcce76d6c6afd16",
+        "config/source_metric_registry.csv": "14acfa965907b8884dbb6225e9f97b4143e6b248cefe53e13c3b3307cf435e4f",
+        "config/source_refresh_revision_policy_v0_2.json": "8ae73b4f0bcdd80b3f03f20fb6b1db4ca1ae214af6b40ac3f97ad92872449e8a"
+      },
+      "expected_available_vintages": [
+        2005,
+        2006,
+        2007,
+        2008,
+        2009,
+        2010,
+        2011,
+        2012,
+        2013,
+        2014,
+        2015,
+        2016,
+        2017,
+        2018,
+        2019,
+        2021,
+        2022,
+        2023,
+        2024
+      ],
+      "governed_gaps": [
+        {
+          "evidence_id": "acs_governed_gap_evidence_v1__b382384721c07aeecd045b901f5ccd93f237bfb694a24cc1fd767e82416cb2be",
+          "vintage": 2020
+        }
+      ],
+      "historical_range": [
+        2005,
+        2024
+      ],
+      "namespace": "production",
+      "product": "acs/acs1",
+      "schema_version": "acs_historical_scope_authority_v1",
+      "source_id": "census_acs1"
+    }
+  },
+  "states": {
+    "acs_physical_historical_state_v2__3d2b106bcb9ef914b260857ed6c58593bc19e6bc6ad4328dd5fbdea7907b316a": {
+      "inventory": {
+        "authority_id": "acs_historical_scope_authority_v1__1d0cfe3c900e0cb1da7ea0b8ab5ae44ed73737b836c04e4649345d511ed092ee",
+        "inventory_id": "acs_historical_inventory_v2__180efc7287a8226630e9bbac99f2ebb398635c41b6b35056ff25fa0277af4288",
+        "namespace": "production",
+        "parents": [
+          {
+            "artifact_content_hash": "2e254667c7529bc8168e7ec1053fc4d529a0ac6ca62532a6483351d6cffdc434",
+            "artifact_id": "src__census_acs5__2009-12__r1__2e254667c7529bc8",
+            "data_sha256": "7cdfdad804e9ffee799af12183d16a7867ffe3a6acaf74b805874b6e9fb18bdd",
+            "package_sha256": "a1a6457c0a5fed65cd694e0ecd02f8780eaf4d015c7460cb1f8230def688ad07",
+            "source_id": "census_acs5",
+            "vintage": 2009
+          },
+          {
+            "artifact_content_hash": "8ea4bc345a40b0b2b249bbe775f53ae9f15c0d78da2f8f4637649c1113d5f508",
+            "artifact_id": "src__census_acs5__2010-12__r1__8ea4bc345a40b0b2",
+            "data_sha256": "1492a1e71a195f6cf09bfde4cc6dcc8caf9ea80482e59b11a33be0b2082979e5",
+            "package_sha256": "ca6c91b139143d5c3b2942df4ddcff6a2991d2184e138dfd2611b38f9534ba59",
+            "source_id": "census_acs5",
+            "vintage": 2010
+          },
+          {
+            "artifact_content_hash": "2f236cc886e7896080b19437f0a5502989d07c6f37b62648113955f4dfa88955",
+            "artifact_id": "src__census_acs5__2011-12__r1__2f236cc886e78960",
+            "data_sha256": "513c99000810e678f00ce552f21502c6c895e812409159321424405a68d929ba",
+            "package_sha256": "05e074dabe2b8047537459bfb98eb6d7172295333c0096f666a7edfe6f4fd75a",
+            "source_id": "census_acs5",
+            "vintage": 2011
+          },
+          {
+            "artifact_content_hash": "6c15f72f9fec90142359d6f819cd04ac5dc3708c98b41115ddcc678f9ce4f107",
+            "artifact_id": "src__census_acs5__2012-12__r1__6c15f72f9fec9014",
+            "data_sha256": "88bac42f8c7de449cae5a27f3abad1486930ad03cda508ba5042ad17e7bbf628",
+            "package_sha256": "d0f7756e84fcda48c4da263098d4789d6f7fe1740d068dd0439061c8f61b7d20",
+            "source_id": "census_acs5",
+            "vintage": 2012
+          },
+          {
+            "artifact_content_hash": "5f7de4ea2c356bfdcfcfd190233c5150bb6d2a0b9d80d3dd105375c7a229981b",
+            "artifact_id": "src__census_acs5__2013-12__r1__5f7de4ea2c356bfd",
+            "data_sha256": "18738fd1de218963f830b6db1be3706863dfa9dc63c3763ab40bf589f22ec1da",
+            "package_sha256": "4fd9622f5cf4a79a93907f5cd7bcf59659c1cbae1326959c3c5513bc5ecc1966",
+            "source_id": "census_acs5",
+            "vintage": 2013
+          },
+          {
+            "artifact_content_hash": "5ca71aa80f510f7b49f764dfaca99b1bce38dcd21daa056ed0d4af0f3a3740bf",
+            "artifact_id": "src__census_acs5__2014-12__r1__5ca71aa80f510f7b",
+            "data_sha256": "bcfe3681e120c087a0dbbbb2484e535358c2ae3707f0c56ed9d98777ba7aa8f8",
+            "package_sha256": "958f3f3a66ecbdce0dbbc366a29cb15a8cb05f78fd0381e812214e8979f3f36c",
+            "source_id": "census_acs5",
+            "vintage": 2014
+          },
+          {
+            "artifact_content_hash": "876672b8e5013c31ae68c1c5a6a534e4a6515624ccdce8d54d512593127b1e94",
+            "artifact_id": "src__census_acs5__2015-12__r1__876672b8e5013c31",
+            "data_sha256": "2c5c0dda851b174c0cf8bba68372a5be2464cfd352ba8e284730d5f97564af33",
+            "package_sha256": "9817fe4b719199509d61fb27e5b95a5d2bfaa7848743a46117cdc517283623f3",
+            "source_id": "census_acs5",
+            "vintage": 2015
+          },
+          {
+            "artifact_content_hash": "28434e639cbe45e5f81f43577d472d79192c478dac6e9acecf0b32e33759f5d0",
+            "artifact_id": "src__census_acs5__2016-12__r1__28434e639cbe45e5",
+            "data_sha256": "48d9a1c8119dfe16e7764b22f8f7b6506e07df941e5244105aa8f49f224ce1df",
+            "package_sha256": "9ab1862e457dd67edf06651324e685313785906e0696f9eaa6a92b8e5a476ea3",
+            "source_id": "census_acs5",
+            "vintage": 2016
+          },
+          {
+            "artifact_content_hash": "8e0858ab0a2b82ec9dfc5cc16cebe61dbb1e69180aa9ba382f1e75f37d31835e",
+            "artifact_id": "src__census_acs5__2017-12__r1__8e0858ab0a2b82ec",
+            "data_sha256": "68c7cc771151c3cd7139e9e2246992cc08626db8b3d28c99de230702ed013f24",
+            "package_sha256": "680f2140b800916322eeba6e2da600b11526c152599a8d1353846c9938d79ea9",
+            "source_id": "census_acs5",
+            "vintage": 2017
+          },
+          {
+            "artifact_content_hash": "1f6fc1e72d6b00db772c9a77df6a8309b1b801301d7c92a7198d2f0eeb56bce4",
+            "artifact_id": "src__census_acs5__2018-12__r1__1f6fc1e72d6b00db",
+            "data_sha256": "cc1d4327a0dc8b7bc95803a8f36cc66c4babd2a412b3e1a3b3abf47ff7ae3e18",
+            "package_sha256": "95398991ab55e7a1ebfe45b0ae86eebc67d37619c7faa335f47c07af94e8689b",
+            "source_id": "census_acs5",
+            "vintage": 2018
+          },
+          {
+            "artifact_content_hash": "912207f0765803ec7a6310300084b29c5727e31b6c8947b3f29f9357f1552259",
+            "artifact_id": "src__census_acs5__2019-12__r1__912207f0765803ec",
+            "data_sha256": "842c5049953bc19f25d4e4ff67718388d703c81652e4739f1ba7227d73a70553",
+            "package_sha256": "91b16a9efa401ce656ab18fce9721a23fe6564add591bcfcf9e7596b24f1ebda",
+            "source_id": "census_acs5",
+            "vintage": 2019
+          },
+          {
+            "artifact_content_hash": "0f9b27779aa9d076830c3d877ace47e54f11559c076ec59e5ea63942647171d4",
+            "artifact_id": "src__census_acs5__2020-12__r1__0f9b27779aa9d076",
+            "data_sha256": "94edd3f17a26e901f87c48c3ddaef692003ef1f80964420e6060acf7add0d8d7",
+            "package_sha256": "507e08bd5a76e599977ac429b8b7022cbd5a5b3841eda37d62c503cc4bb183a3",
+            "source_id": "census_acs5",
+            "vintage": 2020
+          },
+          {
+            "artifact_content_hash": "6aa1d4dfd18996350e62d403e79c5b19dbaedf96c99710804688dd251fe52b17",
+            "artifact_id": "src__census_acs5__2021-12__r1__6aa1d4dfd1899635",
+            "data_sha256": "fde9f114e66509e0a101e0eedf1b0f3ccbf0860c7605242f271dc301186af0d6",
+            "package_sha256": "c3fb0fd2f3a63a0cce27541b58c5653779cc6ea2963b445684b29b595576c892",
+            "source_id": "census_acs5",
+            "vintage": 2021
+          },
+          {
+            "artifact_content_hash": "7459b762ce717b5fe01f6f2134dc97033611001e83eb29fa5a2888c89b920208",
+            "artifact_id": "src__census_acs5__2022-12__r1__7459b762ce717b5f",
+            "data_sha256": "bb3e46d6844dbf5928ad6ece3515e5a816f5b6be1c2cad286892892e56e12c49",
+            "package_sha256": "cb7fd00250bbc67d359cd5d27c9581e1a32c6ddff41cd487000484f966bdf8aa",
+            "source_id": "census_acs5",
+            "vintage": 2022
+          },
+          {
+            "artifact_content_hash": "4de4cec871ace0a113390f13511162aa218b7e917bed21da3b1015f61a615995",
+            "artifact_id": "src__census_acs5__2023-12__r1__4de4cec871ace0a1",
+            "data_sha256": "1c22dbb3708a446c4b3bdd0ed2adfacf9b84031260dab382a2514d9cf1e36903",
+            "package_sha256": "4cc76ae8ca66e1e1d9cac272434147e1ee21a8110bee216d826058e67dcf83d8",
+            "source_id": "census_acs5",
+            "vintage": 2023
+          },
+          {
+            "artifact_content_hash": "2bebdc938d8c2fb65c5af5bd44f86936bbcf55141004a2b132c163e8c3732e69",
+            "artifact_id": "src__census_acs5__2024-12__r1__2bebdc938d8c2fb6",
+            "data_sha256": "aa8f2b32ee0cfa2f6c764a866f300f3753c7f249376d8974cee4a1e91daa31a3",
+            "package_sha256": "225bbe8ffd3a08b6ae049600f0e5fa05aa9132b83301fab54dbbcd591a3922fb",
+            "source_id": "census_acs5",
+            "vintage": 2024
+          }
+        ],
+        "schema_version": "acs_historical_inventory_v2",
+        "source_id": "census_acs5"
+      },
+      "schema_version": "acs_physical_historical_state_v2",
+      "semantic_data_sha256": "99c5e5938d6d7891049fe57f9153aa78ed28da9fa8067453c6fdb47aa4a8591d",
+      "semantic_lineage_sha256": "4ac05a47d5870a41b9e972bd11a0d004625c24d8f3ea097b1e0634d66c2d0f44",
+      "state_id": "acs_physical_historical_state_v2__3d2b106bcb9ef914b260857ed6c58593bc19e6bc6ad4328dd5fbdea7907b316a"
+    },
+    "acs_physical_historical_state_v2__43b03428ea401562a7155dcb16ad8c64710f0af40fd6b8461d240fa931514826": {
+      "inventory": {
+        "authority_id": "acs_historical_scope_authority_v1__2a5cee821a934da59cdd420529d292e5b2183c664f16e2762b7f34915d753c79",
+        "inventory_id": "acs_historical_inventory_v2__6dd081f6252469a09a7658f3ce3148ffd2dd871b04846a2a5e4aa5fd414c3c8a",
+        "namespace": "production",
+        "parents": [
+          {
+            "artifact_content_hash": "945f32a7745880410235ba505e23e5e42cf7b0b5fafcd79a02e80840182e976d",
+            "artifact_id": "src__census_acs1__2005-12__r1__945f32a774588041",
+            "data_sha256": "f9e5baeba092d34bec8f3985f9b8f1382c5361fa4e15c32eebfda8d307fcda5d",
+            "package_sha256": "ecaa1104c3de6595fe87f1107e676c611c565d714fdbd98b12387a95f676878c",
+            "source_id": "census_acs1",
+            "vintage": 2005
+          },
+          {
+            "artifact_content_hash": "5a20fe1d6687ffa9fc8f511122002602dba3ef249535b34a672b42dc3c1ceab1",
+            "artifact_id": "src__census_acs1__2006-12__r1__5a20fe1d6687ffa9",
+            "data_sha256": "6f1e8ee997761e8611e916e80c035cc225bd7d6fd95a9bca120b275163489269",
+            "package_sha256": "b066bed64d225dee027672c14e315d7f96ee089c1101b9bda7460ffd24dd487d",
+            "source_id": "census_acs1",
+            "vintage": 2006
+          },
+          {
+            "artifact_content_hash": "32fdfe11d25ecb0243e2ddcaa755141493e9f6efb9a00392a01e3b54dd4098c4",
+            "artifact_id": "src__census_acs1__2007-12__r1__32fdfe11d25ecb02",
+            "data_sha256": "de2f74e413cb07812ee727a3f7fcc0c273d74e589f9c1b5d81038e037d91a6e2",
+            "package_sha256": "c13ed17188cbdfc75a080f10a8f557349d221340c8dd85fcab0a3d1abb2cbdb3",
+            "source_id": "census_acs1",
+            "vintage": 2007
+          },
+          {
+            "artifact_content_hash": "4a6d13bdedee182108ce3d94012667b9456b772e076d2bee6dca820cf0156fd1",
+            "artifact_id": "src__census_acs1__2008-12__r1__4a6d13bdedee1821",
+            "data_sha256": "713e5973304ab455d38def1a40d24ddd3cae8c0ec3b7007238ee62b44c6e3395",
+            "package_sha256": "c47db2ec96f42c549b89ca1109d0a6405d9723cdef6934a483274933ffa53af6",
+            "source_id": "census_acs1",
+            "vintage": 2008
+          },
+          {
+            "artifact_content_hash": "088d486b4c840d666f5cf34976bdf70436c8defc99d0bd980f4ce9f5ceda44d4",
+            "artifact_id": "src__census_acs1__2009-12__r1__088d486b4c840d66",
+            "data_sha256": "bf64554041b87dd3890b701962ceff3bf21d0663d960e7b8d9e7831ed97c5855",
+            "package_sha256": "509f8a67d8e2f126f31ce924c994f2dfa70a0b0f5aace8b40c9e16e20095e1d7",
+            "source_id": "census_acs1",
+            "vintage": 2009
+          },
+          {
+            "artifact_content_hash": "a4adab4e975618500588d630bacc2da012f0ee98b7b8f8643609b93a99436988",
+            "artifact_id": "src__census_acs1__2010-12__r1__a4adab4e97561850",
+            "data_sha256": "5af4e926b8fdf26c2c16909e89453ca928aa46e0cb8ed9772467f189b6cf2ffe",
+            "package_sha256": "206d561f63bf42790d97fb759d3fa88f45cd45d5973fa3082fd912bdf1d8aadd",
+            "source_id": "census_acs1",
+            "vintage": 2010
+          },
+          {
+            "artifact_content_hash": "3f37b13e2c1069178b4d4fecfd86894f16ff5357df5066f32fb644a73b559391",
+            "artifact_id": "src__census_acs1__2011-12__r1__3f37b13e2c106917",
+            "data_sha256": "522133622fb94b9594a1d20656e674f4944c2de2db930b437ac673f6f19699d2",
+            "package_sha256": "c1556c37edfb2472c1a333968b11dd1862d21afeaa0580d28103b7d8e89833ef",
+            "source_id": "census_acs1",
+            "vintage": 2011
+          },
+          {
+            "artifact_content_hash": "d0db25a64944793a699e1736c1a182ca613bebe4d41c06b0a6c8ac6945432ad3",
+            "artifact_id": "src__census_acs1__2012-12__r1__d0db25a64944793a",
+            "data_sha256": "024c994b105417310ffc1098ff110e7b754c0143621d5bd65b4cb089dd978061",
+            "package_sha256": "34503ff0d8a04dd90bbb0584ecd5b61e6f38ac4b3097f8a3b50e4091b16add46",
+            "source_id": "census_acs1",
+            "vintage": 2012
+          },
+          {
+            "artifact_content_hash": "28c742d435ebb8db39b8cdaeb2315ae25c16794eb99f294c9542ac27acbd386d",
+            "artifact_id": "src__census_acs1__2013-12__r1__28c742d435ebb8db",
+            "data_sha256": "b7076a1f3c11bbede9746ffed804dd84aa81114b587cd7c000ec736990f93be8",
+            "package_sha256": "08540c17399beaa44dc388b97098eb2a93185de87df915a38d70273f11f49557",
+            "source_id": "census_acs1",
+            "vintage": 2013
+          },
+          {
+            "artifact_content_hash": "ddf35335d218c7da3675e5c42dee5809a618f0db873f02410d47a23981cabb6f",
+            "artifact_id": "src__census_acs1__2014-12__r1__ddf35335d218c7da",
+            "data_sha256": "d9e321f05acbaee38119c4609ef05a7bf7503557c6db0432dccf98399d70028b",
+            "package_sha256": "202901a33fe1f056384d9381d223c1e41909ed9bcfd2f045823a516afe1803e8",
+            "source_id": "census_acs1",
+            "vintage": 2014
+          },
+          {
+            "artifact_content_hash": "3953c1a3293d91ae398165951b0de3fa8aa2e53692eaa2716f0140411a9e9456",
+            "artifact_id": "src__census_acs1__2015-12__r1__3953c1a3293d91ae",
+            "data_sha256": "e98927665ca78a8d8f54e94022f4f9e1b8b1daa9afad5ba4fba3f298fbaf1a31",
+            "package_sha256": "a8a100fbded157001a41be534e1be92981115b600badc71d01cb01fb75ca3a6e",
+            "source_id": "census_acs1",
+            "vintage": 2015
+          },
+          {
+            "artifact_content_hash": "6bbb6ec98c5a791909eec55d9772d5d66fb36c79334bfb15166db6fd551881fb",
+            "artifact_id": "src__census_acs1__2016-12__r1__6bbb6ec98c5a7919",
+            "data_sha256": "30580ee532ea9953516ab0eb965a89f3dbd181cf8916899974b63b3f2b919447",
+            "package_sha256": "4aae836b5dce9a7d81749ddb13c93a5766f00453939e82eeaf62d77d898fbe29",
+            "source_id": "census_acs1",
+            "vintage": 2016
+          },
+          {
+            "artifact_content_hash": "d97cd30be77cf7ab9571c9f8fb4966f9d1d556968dee75cd57402ca25e8e9c29",
+            "artifact_id": "src__census_acs1__2017-12__r1__d97cd30be77cf7ab",
+            "data_sha256": "e92abc789ea4d3d4d8eb6deefd569bb3568ceec27b62fa39ec8dc73c618d8d5d",
+            "package_sha256": "53e80af0d85d8120e07848251c1f8e9a9c8425c1073af0b2d2af859b1d1b6c23",
+            "source_id": "census_acs1",
+            "vintage": 2017
+          },
+          {
+            "artifact_content_hash": "dbb5ce46686dc42b98b0bd8e0d1dc5fe546d691693908420fe31949758f70cc7",
+            "artifact_id": "src__census_acs1__2018-12__r1__dbb5ce46686dc42b",
+            "data_sha256": "5cfabfaffa2958b89d8f546454fb1013f29185d06866b996d467c27af2bc0b43",
+            "package_sha256": "86ccde3c54ccd0122b06a4424f12e57746e7a185ff67b43878bb2814b2e30353",
+            "source_id": "census_acs1",
+            "vintage": 2018
+          },
+          {
+            "artifact_content_hash": "62ed760231a47c33721b11dd087d68d021a994c584539735a1ddf2adfba2cb97",
+            "artifact_id": "src__census_acs1__2019-12__r1__62ed760231a47c33",
+            "data_sha256": "871b6395e9f0b355d947f0f9203bf88a5da1f6e7d45ea53287ee8dc50166e24e",
+            "package_sha256": "df8372fec8a01965d23f3c3247e01a6f3d8945f58863d43cd8a24fa7ba027b1a",
+            "source_id": "census_acs1",
+            "vintage": 2019
+          },
+          {
+            "artifact_content_hash": "556dc49198e1e3322004046252ef3fc70a6f5e5f2864135829b0e7ca7727527d",
+            "artifact_id": "src__census_acs1__2021-12__r1__556dc49198e1e332",
+            "data_sha256": "9b4d6ea16b77ffd863c0f61fa721841ee6a1e9a142a2a55831ddf77b56a74343",
+            "package_sha256": "86d4d5f39aeb57a9b7ca022b2ccffe5fc63e218a91f2c34dec299b89cc21335e",
+            "source_id": "census_acs1",
+            "vintage": 2021
+          },
+          {
+            "artifact_content_hash": "9ca493a90f42105fc28cbac203d3c9c28b223782cfbc9ab104541d48e184b32b",
+            "artifact_id": "src__census_acs1__2022-12__r1__9ca493a90f42105f",
+            "data_sha256": "de9de7439d432e234ddc9ffd0937f4c9385455958e742763af3a9ab43ea7a627",
+            "package_sha256": "079af871351acc158642759a7fc406792c2a691c5ae13fecb0640816ee72acfd",
+            "source_id": "census_acs1",
+            "vintage": 2022
+          },
+          {
+            "artifact_content_hash": "d82554a6c3739e9c05c88baf7475be7fd23ac9c6bd55470d883dbc942246d482",
+            "artifact_id": "src__census_acs1__2023-12__r1__d82554a6c3739e9c",
+            "data_sha256": "aa4cf0beeb5ef54b5d0e499202a9a5cb3037be6ccbe720ff0c7ff545232dfaf0",
+            "package_sha256": "d58396c32f7d32f852eedf0d793ab6a0dd1537aca3ce49bd12ca3f9c820d7d4f",
+            "source_id": "census_acs1",
+            "vintage": 2023
+          },
+          {
+            "artifact_content_hash": "a1f5cd392af90fcb7055efb84cceb8bdd691fcae561417a73c2974a471d68b5b",
+            "artifact_id": "src__census_acs1__2024-12__r1__a1f5cd392af90fcb",
+            "data_sha256": "d62a548785b79959bba83134f0d90e6eab2ac31cc7779d10596e8d5443c5de91",
+            "package_sha256": "7ea888ffb034decf6b9d118c029399922dccf1de2c74a0ca3d39d6720f76d600",
+            "source_id": "census_acs1",
+            "vintage": 2024
+          },
+          {
+            "artifact_content_hash": "f922a4ed8b84e98abd19e866d2481f18e877838c5968fe54ce3f26b640ebc3c7",
+            "artifact_id": "src__census_acs1__2025-12__r1__f922a4ed8b84e98a",
+            "data_sha256": "701904dbccfd7076be4e394b2350994cc3224eb1cd2d240fdac134fc3dabc3b4",
+            "package_sha256": "70ad6400753cae7c912202b3662056c72ff869ff57299fb4549e1883ceed3c23",
+            "source_id": "census_acs1",
+            "vintage": 2025
+          }
+        ],
+        "schema_version": "acs_historical_inventory_v2",
+        "source_id": "census_acs1"
+      },
+      "schema_version": "acs_physical_historical_state_v2",
+      "semantic_data_sha256": "8337bb56bc3bd9c0cc109c092f876a3be3b0ee20e61f997f164a0bc275d741b8",
+      "semantic_lineage_sha256": "68d00b26babf7fa0a713330a92ceed4557f840670e3fffa8dfd483d4909a97e5",
+      "state_id": "acs_physical_historical_state_v2__43b03428ea401562a7155dcb16ad8c64710f0af40fd6b8461d240fa931514826"
+    },
+    "acs_physical_historical_state_v2__6595317ece328607538fafbd3ac113939876797550f77d72290f9892338365cb": {
+      "inventory": {
+        "authority_id": "acs_historical_scope_authority_v1__48b6da5ee873a6e6be1855478b840ac64521acfa0bfde75de9abcc7511f7795e",
+        "inventory_id": "acs_historical_inventory_v2__4427823ca3d461b908f2cb8fe28e694700980cdf43384b786fa57c1c1acc7c8a",
+        "namespace": "production",
+        "parents": [
+          {
+            "artifact_content_hash": "945f32a7745880410235ba505e23e5e42cf7b0b5fafcd79a02e80840182e976d",
+            "artifact_id": "src__census_acs1__2005-12__r1__945f32a774588041",
+            "data_sha256": "f9e5baeba092d34bec8f3985f9b8f1382c5361fa4e15c32eebfda8d307fcda5d",
+            "package_sha256": "ecaa1104c3de6595fe87f1107e676c611c565d714fdbd98b12387a95f676878c",
+            "source_id": "census_acs1",
+            "vintage": 2005
+          },
+          {
+            "artifact_content_hash": "5a20fe1d6687ffa9fc8f511122002602dba3ef249535b34a672b42dc3c1ceab1",
+            "artifact_id": "src__census_acs1__2006-12__r1__5a20fe1d6687ffa9",
+            "data_sha256": "6f1e8ee997761e8611e916e80c035cc225bd7d6fd95a9bca120b275163489269",
+            "package_sha256": "b066bed64d225dee027672c14e315d7f96ee089c1101b9bda7460ffd24dd487d",
+            "source_id": "census_acs1",
+            "vintage": 2006
+          },
+          {
+            "artifact_content_hash": "32fdfe11d25ecb0243e2ddcaa755141493e9f6efb9a00392a01e3b54dd4098c4",
+            "artifact_id": "src__census_acs1__2007-12__r1__32fdfe11d25ecb02",
+            "data_sha256": "de2f74e413cb07812ee727a3f7fcc0c273d74e589f9c1b5d81038e037d91a6e2",
+            "package_sha256": "c13ed17188cbdfc75a080f10a8f557349d221340c8dd85fcab0a3d1abb2cbdb3",
+            "source_id": "census_acs1",
+            "vintage": 2007
+          },
+          {
+            "artifact_content_hash": "4a6d13bdedee182108ce3d94012667b9456b772e076d2bee6dca820cf0156fd1",
+            "artifact_id": "src__census_acs1__2008-12__r1__4a6d13bdedee1821",
+            "data_sha256": "713e5973304ab455d38def1a40d24ddd3cae8c0ec3b7007238ee62b44c6e3395",
+            "package_sha256": "c47db2ec96f42c549b89ca1109d0a6405d9723cdef6934a483274933ffa53af6",
+            "source_id": "census_acs1",
+            "vintage": 2008
+          },
+          {
+            "artifact_content_hash": "088d486b4c840d666f5cf34976bdf70436c8defc99d0bd980f4ce9f5ceda44d4",
+            "artifact_id": "src__census_acs1__2009-12__r1__088d486b4c840d66",
+            "data_sha256": "bf64554041b87dd3890b701962ceff3bf21d0663d960e7b8d9e7831ed97c5855",
+            "package_sha256": "509f8a67d8e2f126f31ce924c994f2dfa70a0b0f5aace8b40c9e16e20095e1d7",
+            "source_id": "census_acs1",
+            "vintage": 2009
+          },
+          {
+            "artifact_content_hash": "a4adab4e975618500588d630bacc2da012f0ee98b7b8f8643609b93a99436988",
+            "artifact_id": "src__census_acs1__2010-12__r1__a4adab4e97561850",
+            "data_sha256": "5af4e926b8fdf26c2c16909e89453ca928aa46e0cb8ed9772467f189b6cf2ffe",
+            "package_sha256": "206d561f63bf42790d97fb759d3fa88f45cd45d5973fa3082fd912bdf1d8aadd",
+            "source_id": "census_acs1",
+            "vintage": 2010
+          },
+          {
+            "artifact_content_hash": "3f37b13e2c1069178b4d4fecfd86894f16ff5357df5066f32fb644a73b559391",
+            "artifact_id": "src__census_acs1__2011-12__r1__3f37b13e2c106917",
+            "data_sha256": "522133622fb94b9594a1d20656e674f4944c2de2db930b437ac673f6f19699d2",
+            "package_sha256": "c1556c37edfb2472c1a333968b11dd1862d21afeaa0580d28103b7d8e89833ef",
+            "source_id": "census_acs1",
+            "vintage": 2011
+          },
+          {
+            "artifact_content_hash": "d0db25a64944793a699e1736c1a182ca613bebe4d41c06b0a6c8ac6945432ad3",
+            "artifact_id": "src__census_acs1__2012-12__r1__d0db25a64944793a",
+            "data_sha256": "024c994b105417310ffc1098ff110e7b754c0143621d5bd65b4cb089dd978061",
+            "package_sha256": "34503ff0d8a04dd90bbb0584ecd5b61e6f38ac4b3097f8a3b50e4091b16add46",
+            "source_id": "census_acs1",
+            "vintage": 2012
+          },
+          {
+            "artifact_content_hash": "28c742d435ebb8db39b8cdaeb2315ae25c16794eb99f294c9542ac27acbd386d",
+            "artifact_id": "src__census_acs1__2013-12__r1__28c742d435ebb8db",
+            "data_sha256": "b7076a1f3c11bbede9746ffed804dd84aa81114b587cd7c000ec736990f93be8",
+            "package_sha256": "08540c17399beaa44dc388b97098eb2a93185de87df915a38d70273f11f49557",
+            "source_id": "census_acs1",
+            "vintage": 2013
+          },
+          {
+            "artifact_content_hash": "ddf35335d218c7da3675e5c42dee5809a618f0db873f02410d47a23981cabb6f",
+            "artifact_id": "src__census_acs1__2014-12__r1__ddf35335d218c7da",
+            "data_sha256": "d9e321f05acbaee38119c4609ef05a7bf7503557c6db0432dccf98399d70028b",
+            "package_sha256": "202901a33fe1f056384d9381d223c1e41909ed9bcfd2f045823a516afe1803e8",
+            "source_id": "census_acs1",
+            "vintage": 2014
+          },
+          {
+            "artifact_content_hash": "3953c1a3293d91ae398165951b0de3fa8aa2e53692eaa2716f0140411a9e9456",
+            "artifact_id": "src__census_acs1__2015-12__r1__3953c1a3293d91ae",
+            "data_sha256": "e98927665ca78a8d8f54e94022f4f9e1b8b1daa9afad5ba4fba3f298fbaf1a31",
+            "package_sha256": "a8a100fbded157001a41be534e1be92981115b600badc71d01cb01fb75ca3a6e",
+            "source_id": "census_acs1",
+            "vintage": 2015
+          },
+          {
+            "artifact_content_hash": "6bbb6ec98c5a791909eec55d9772d5d66fb36c79334bfb15166db6fd551881fb",
+            "artifact_id": "src__census_acs1__2016-12__r1__6bbb6ec98c5a7919",
+            "data_sha256": "30580ee532ea9953516ab0eb965a89f3dbd181cf8916899974b63b3f2b919447",
+            "package_sha256": "4aae836b5dce9a7d81749ddb13c93a5766f00453939e82eeaf62d77d898fbe29",
+            "source_id": "census_acs1",
+            "vintage": 2016
+          },
+          {
+            "artifact_content_hash": "d97cd30be77cf7ab9571c9f8fb4966f9d1d556968dee75cd57402ca25e8e9c29",
+            "artifact_id": "src__census_acs1__2017-12__r1__d97cd30be77cf7ab",
+            "data_sha256": "e92abc789ea4d3d4d8eb6deefd569bb3568ceec27b62fa39ec8dc73c618d8d5d",
+            "package_sha256": "53e80af0d85d8120e07848251c1f8e9a9c8425c1073af0b2d2af859b1d1b6c23",
+            "source_id": "census_acs1",
+            "vintage": 2017
+          },
+          {
+            "artifact_content_hash": "dbb5ce46686dc42b98b0bd8e0d1dc5fe546d691693908420fe31949758f70cc7",
+            "artifact_id": "src__census_acs1__2018-12__r1__dbb5ce46686dc42b",
+            "data_sha256": "5cfabfaffa2958b89d8f546454fb1013f29185d06866b996d467c27af2bc0b43",
+            "package_sha256": "86ccde3c54ccd0122b06a4424f12e57746e7a185ff67b43878bb2814b2e30353",
+            "source_id": "census_acs1",
+            "vintage": 2018
+          },
+          {
+            "artifact_content_hash": "62ed760231a47c33721b11dd087d68d021a994c584539735a1ddf2adfba2cb97",
+            "artifact_id": "src__census_acs1__2019-12__r1__62ed760231a47c33",
+            "data_sha256": "871b6395e9f0b355d947f0f9203bf88a5da1f6e7d45ea53287ee8dc50166e24e",
+            "package_sha256": "df8372fec8a01965d23f3c3247e01a6f3d8945f58863d43cd8a24fa7ba027b1a",
+            "source_id": "census_acs1",
+            "vintage": 2019
+          },
+          {
+            "artifact_content_hash": "556dc49198e1e3322004046252ef3fc70a6f5e5f2864135829b0e7ca7727527d",
+            "artifact_id": "src__census_acs1__2021-12__r1__556dc49198e1e332",
+            "data_sha256": "9b4d6ea16b77ffd863c0f61fa721841ee6a1e9a142a2a55831ddf77b56a74343",
+            "package_sha256": "86d4d5f39aeb57a9b7ca022b2ccffe5fc63e218a91f2c34dec299b89cc21335e",
+            "source_id": "census_acs1",
+            "vintage": 2021
+          },
+          {
+            "artifact_content_hash": "9ca493a90f42105fc28cbac203d3c9c28b223782cfbc9ab104541d48e184b32b",
+            "artifact_id": "src__census_acs1__2022-12__r1__9ca493a90f42105f",
+            "data_sha256": "de9de7439d432e234ddc9ffd0937f4c9385455958e742763af3a9ab43ea7a627",
+            "package_sha256": "079af871351acc158642759a7fc406792c2a691c5ae13fecb0640816ee72acfd",
+            "source_id": "census_acs1",
+            "vintage": 2022
+          },
+          {
+            "artifact_content_hash": "d82554a6c3739e9c05c88baf7475be7fd23ac9c6bd55470d883dbc942246d482",
+            "artifact_id": "src__census_acs1__2023-12__r1__d82554a6c3739e9c",
+            "data_sha256": "aa4cf0beeb5ef54b5d0e499202a9a5cb3037be6ccbe720ff0c7ff545232dfaf0",
+            "package_sha256": "d58396c32f7d32f852eedf0d793ab6a0dd1537aca3ce49bd12ca3f9c820d7d4f",
+            "source_id": "census_acs1",
+            "vintage": 2023
+          },
+          {
+            "artifact_content_hash": "a1f5cd392af90fcb7055efb84cceb8bdd691fcae561417a73c2974a471d68b5b",
+            "artifact_id": "src__census_acs1__2024-12__r1__a1f5cd392af90fcb",
+            "data_sha256": "d62a548785b79959bba83134f0d90e6eab2ac31cc7779d10596e8d5443c5de91",
+            "package_sha256": "7ea888ffb034decf6b9d118c029399922dccf1de2c74a0ca3d39d6720f76d600",
+            "source_id": "census_acs1",
+            "vintage": 2024
+          }
+        ],
+        "schema_version": "acs_historical_inventory_v2",
+        "source_id": "census_acs1"
+      },
+      "schema_version": "acs_physical_historical_state_v2",
+      "semantic_data_sha256": "41edf2882f8769c18c6395041a3587eabe00dc38677a71961e7b9f092ba3fdb0",
+      "semantic_lineage_sha256": "f4cf4b92275723d6c50036a01025ca8c9973c5452645801c6c7b9c01989a014d",
+      "state_id": "acs_physical_historical_state_v2__6595317ece328607538fafbd3ac113939876797550f77d72290f9892338365cb"
+    }
+  }
+}
